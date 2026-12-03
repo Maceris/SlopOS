@@ -7,6 +7,7 @@
 
 package account_records
 
+import slices from "std:slices"
 import ssh from "std:ssh"
 
 /** The most keys an account has. */
@@ -108,7 +109,7 @@ has_key :: fn(keys : u8[], blob : u8[]) -> bool {
     loop {
         each :: next_line(keys, &reading) or_break
         key :: ssh.parse_key_line(each) or_continue
-        if ssh.same(ssh.blob_of(&key), blob) {
+        if slices.equal(ssh.blob_of(&key), blob) {
             return true
         }
     }
@@ -148,7 +149,7 @@ key_fingerprint :: fn(line : u8[]) -> u8[50]? {
 /** Whether a line is a key whose fingerprint is the one given. */
 line_has_fingerprint :: fn(line : u8[], fingerprint : u8[]) -> bool {
     printed :: key_fingerprint(line) or_return false
-    return ssh.same(printed[0..<50], fingerprint)
+    return slices.equal(printed[0..<50], fingerprint)
 }
 
 /**

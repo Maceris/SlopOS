@@ -7,6 +7,7 @@ package sftp_test
 
 import runtime from "base:runtime"
 import os from "std:os"
+import slices from "std:slices"
 import ssh from "std:ssh"
 import testing from "std:testing"
 import sftp from ".."
@@ -45,7 +46,7 @@ answers_init_and_refuses_a_bad_length #test :: fn(t : ptr[mut testing.T]) -> tes
     testing.require(t, sftp.serve(state), "INIT's served")?
     testing.expect_eq(t, state.inbox_count, cast[usize](0), "and taken")
     answer :: ssh.range(state.outbox[0..<sftp.OUTBOX_BYTES], 0, state.outbox_count)
-    testing.expect(t, ssh.same(answer, u8.[0, 0, 0, 5, 2, 0, 0, 0, 3]), "VERSION 3's the answer")
+    testing.expect(t, slices.equal(answer, u8.[0, 0, 0, 5, 2, 0, 0, 0, 3]), "VERSION 3's the answer")
     // A length past what a packet may be
     huge :: u8.[0x7f, 0, 0, 0, 1]
     for byte, i in huge {

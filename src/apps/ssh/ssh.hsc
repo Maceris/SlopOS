@@ -22,6 +22,7 @@ import dir from "std:os/slop_os/dir"
 import net_address from "std:os/slop_os/net_address"
 import network from "std:os/slop_os/network"
 import terminal as protocol from "std:os/slop_os/terminal"
+import slices from "std:slices"
 import ssh from "std:ssh"
 import strings from "std:strings"
 import terminal from "std:terminal"
@@ -342,11 +343,11 @@ check_host_key :: fn(client : ptr[mut Client]) -> bool {
                 space = j
             }
         }
-        if space >= line.count || !ssh.same(ssh.range(line, 0, space), host) {
+        if space >= line.count || !slices.equal(ssh.range(line, 0, space), host) {
             continue
         }
         key :: ssh.parse_key_line(ssh.range(line, space + 1, line.count)) or_continue
-        if ssh.same(ssh.blob_of(&key), offered) {
+        if slices.equal(ssh.blob_of(&key), offered) {
             return true
         }
         client.failure = FAILED_CHANGED
