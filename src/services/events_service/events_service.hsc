@@ -2,7 +2,7 @@
  * The events service (roadmap 9a, decisions/0093, design/observability.md §2): the log records of every program the
  * supervisor starts. Whoever starts a program asks for a ring for it (the events protocol's Open), named for its
  * source, and gives it to the program as its grants "events" (std's os.LaunchEvents); base's logger writes the
- * program's records there (base's runtime.SlopOsEventsRing), with each format string's text and each type's schema
+ * program's records there (base's slop_os_abi.EventsRing), with each format string's text and each type's schema
  * the first time the program uses it, and rings the ring's doorbell when the service waits for it. A program can't
  * write to another's source: the service labels what's in a ring with the name its ring was opened for.
  *
@@ -34,6 +34,7 @@ import schema from "std:schema"
 import service_kit from "../../libraries/service_kit"
 import log_line from "../../log_line"
 import events from "../../protocols/events"
+import slop_os_abi from "base:slop_os_abi"
 
 /** The most sources the service keeps records of; Open and Adopt for a new name past it are refused. */
 MAX_SOURCES :: 32
@@ -46,7 +47,7 @@ NAME_BYTES :: 32
 /** The key a ring's doorbell is bound to the port with, plus its slot: above the clients' keys. */
 DOORBELL_KEY : u64 : 1000
 /** A ring's whole size in bytes, its header included, as base's logger expects it. */
-RING_BYTES : u64 : runtime.SLOP_OS_EVENTS_RING_BYTES
+RING_BYTES : u64 : slop_os_abi.EVENTS_RING_BYTES
 /**
  * The most bytes memory keeps of a source's records before there's a directory to store them in, its file header
  * aside; records past it are dropped, and counted as dropped.
@@ -71,7 +72,7 @@ STORED_INSTANCE : u16 : 17
 /** A stored entry where a boot's records start, in a file or in memory: what follows is that boot's. */
 StoredStart :: struct {
     /** Its entry's header, kind STORED_START, its size this struct's. */
-    entry : runtime.SlopOsEventsEntry,
+    entry : slop_os_abi.EventsEntry,
     /** The boot the records after it are from: a random number the service picked when it started. */
     boot : u64,
     /** The number, among the source's records this boot, of the first record after it. */
@@ -81,7 +82,7 @@ StoredStart :: struct {
 /** A stored entry saying which of the source's rings the entries after it are from, for their format strings. */
 StoredInstance :: struct {
     /** Its entry's header, kind STORED_INSTANCE, its size this struct's. */
-    entry : runtime.SlopOsEventsEntry,
+    entry : slop_os_abi.EventsEntry,
     /** The ring, by its instance among the source's, from 1. */
     instance : u32,
     /** Unused, zero, padding the entry to 8 bytes. */
@@ -271,7 +272,7 @@ main :: fn(log : slop_os.DebugLog?, clients : os.Listener[events.Events]) -> int
                 waiting : u32 = 1
                 _ = slop_os.memory_write(
                     ring.memory,
-                    cast[u64](offset_of(runtime.SlopOsEventsRing, waiting)),
+                    cast[u64](offset_of(slop_os_abi.EventsRing, waiting)),
                     view_of(cast[ptr[u8]](&waiting), size_of(u32))
                 )
                 match read_header(ring.memory) {
@@ -450,12 +451,12 @@ open :: fn(service : ptr[mut Service], name : u8[]) -> events.Source? {
     block :: service.block
     // Made here, and its owning handle given away with the doorbell, to whoever launches the program, and on to it
     memory :: slop_os.memory_create(block.budget, RING_BYTES) or_return null
-    header := runtime.SlopOsEventsRing.{
-        magic = runtime.SLOP_OS_EVENTS_MAGIC,
-        version = runtime.SLOP_OS_EVENTS_VERSION,
-        size = RING_BYTES - cast[u64](size_of(runtime.SlopOsEventsRing)),
+    header := slop_os_abi.EventsRing.{
+        magic = slop_os_abi.EVENTS_MAGIC,
+        version = slop_os_abi.EVENTS_VERSION,
+        size = RING_BYTES - cast[u64](size_of(slop_os_abi.EventsRing)),
     }
-    if slop_os.memory_write(memory, 0, view_of(cast[ptr[u8]](&header), size_of(runtime.SlopOsEventsRing))) is_error {
+    if slop_os.memory_write(memory, 0, view_of(cast[ptr[u8]](&header), size_of(slop_os_abi.EventsRing))) is_error {
         _ = slop_os.handle_close(cast[slop_os.Handle](memory))
         return null
     }
@@ -538,10 +539,10 @@ adopt :: fn(service : ptr[mut Service], name : u8[], memory : slop_os.Memory) ->
         return false
     }
     // Its writer gives everything again, for a reader that knows nothing of it
-    reader :: (header or_else runtime.SlopOsEventsRing.{}).reader + 1
+    reader :: (header or_else slop_os_abi.EventsRing.{}).reader + 1
     _ = slop_os.memory_write(
         memory,
-        cast[u64](offset_of(runtime.SlopOsEventsRing, reader)),
+        cast[u64](offset_of(slop_os_abi.EventsRing, reader)),
         view_of(cast[ptr[u8]](&reader), size_of(u32))
     )
     source :: &service.sources[index % MAX_SOURCES]
@@ -658,7 +659,7 @@ start_pending :: fn(service : ptr[Service], source : ptr[mut Source], first : u6
  */
 add_start :: fn(service : ptr[Service], into : ptr[mut u8[..]], first : u64) {
     start := StoredStart.{boot = service.boot, first = first}
-    start.entry = runtime.SlopOsEventsEntry.{size = cast[u32](size_of(StoredStart)), kind = STORED_START}
+    start.entry = slop_os_abi.EventsEntry.{size = cast[u32](size_of(StoredStart)), kind = STORED_START}
     add_bytes(into, view_of(cast[ptr[u8]](&start), size_of(StoredStart)))
 }
 
@@ -670,7 +671,7 @@ add_start :: fn(service : ptr[Service], into : ptr[mut u8[..]], first : u64) {
  */
 add_instance :: fn(into : ptr[mut u8[..]], instance : u32) {
     marker := StoredInstance.{instance = instance}
-    marker.entry = runtime.SlopOsEventsEntry.{size = cast[u32](size_of(StoredInstance)), kind = STORED_INSTANCE}
+    marker.entry = slop_os_abi.EventsEntry.{size = cast[u32](size_of(StoredInstance)), kind = STORED_INSTANCE}
     add_bytes(into, view_of(cast[ptr[u8]](&marker), size_of(StoredInstance)))
 }
 
@@ -692,9 +693,9 @@ add_bytes :: fn(into : ptr[mut u8[..]], bytes : u8[]) {
  * @param memory The service's handle to the ring.
  * @return The header, a copy; null once its program, which owns it, has ended, or the ring's been retired.
  */
-read_header :: fn(memory : slop_os.Memory) -> runtime.SlopOsEventsRing? {
-    header := runtime.SlopOsEventsRing.{}
-    if slop_os.memory_read(memory, 0, view_of(cast[ptr[mut u8]](&header), size_of(runtime.SlopOsEventsRing))) is_error {
+read_header :: fn(memory : slop_os.Memory) -> slop_os_abi.EventsRing? {
+    header := slop_os_abi.EventsRing.{}
+    if slop_os.memory_read(memory, 0, view_of(cast[ptr[mut u8]](&header), size_of(slop_os_abi.EventsRing))) is_error {
         return null
     }
     return header
@@ -779,7 +780,7 @@ drain :: fn(service : ptr[mut Service], slot : usize) -> bool {
         return true
     }
     // Its entries, copied out whole: what's published, and nothing past it, as written is read first
-    if size == 0 || size + cast[u64](size_of(runtime.SlopOsEventsRing)) > RING_BYTES {
+    if size == 0 || size + cast[u64](size_of(slop_os_abi.EventsRing)) > RING_BYTES {
         return true
     }
     copied : u8[..]
@@ -796,14 +797,14 @@ drain :: fn(service : ptr[mut Service], slot : usize) -> bool {
     for i in cast[u64](0)..<size {
         runtime.array_add(&copied, cast[u8](0))
     }
-    if slop_os.memory_read(ring.memory, cast[u64](size_of(runtime.SlopOsEventsRing)), copied) is_error {
+    if slop_os.memory_read(ring.memory, cast[u64](size_of(slop_os_abi.EventsRing)), copied) is_error {
         release(service, slot)
         return true
     }
     data :: cast[u64](cast[uintptr](copied.data))
     add_instance(&fresh, ring.instance)
     first :: source.count
-    if written - read > size || size + cast[u64](size_of(runtime.SlopOsEventsRing)) > RING_BYTES {
+    if written - read > size || size + cast[u64](size_of(slop_os_abi.EventsRing)) > RING_BYTES {
         read = written
     }
     loop {
@@ -811,7 +812,7 @@ drain :: fn(service : ptr[mut Service], slot : usize) -> bool {
             break
         }
         at :: read % size
-        entry :: cast[ptr[runtime.SlopOsEventsEntry]](data + at)
+        entry :: cast[ptr[slop_os_abi.EventsEntry]](data + at)
         entry_size :: cast[u64](entry.size)
         if entry_size < 8 || (entry_size & 7) != 0 || entry_size > size - at {
             read = written
@@ -819,14 +820,14 @@ drain :: fn(service : ptr[mut Service], slot : usize) -> bool {
         }
         bytes :: view_of(cast[ptr[u8]](data + at), cast[usize](entry_size))
         kind :: entry.kind
-        if kind == runtime.SLOP_OS_EVENTS_FORMAT && bytes.count >= size_of(runtime.SlopOsEventsFormat) {
-            format :: cast[ptr[runtime.SlopOsEventsFormat]](entry)
+        if kind == slop_os_abi.EVENTS_FORMAT && bytes.count >= size_of(slop_os_abi.EventsFormat) {
+            format :: cast[ptr[slop_os_abi.EventsFormat]](entry)
             count :: cast[usize](format.count)
-            if count <= bytes.count - size_of(runtime.SlopOsEventsFormat) {
+            if count <= bytes.count - size_of(slop_os_abi.EventsFormat) {
                 text_at :: source.texts.count
                 add_bytes(
                     &source.texts,
-                    view_of(cast[ptr[u8]](data + at + cast[u64](size_of(runtime.SlopOsEventsFormat))), count)
+                    view_of(cast[ptr[u8]](data + at + cast[u64](size_of(slop_os_abi.EventsFormat))), count)
                 )
                 runtime.array_add(
                     &source.formats,
@@ -835,25 +836,25 @@ drain :: fn(service : ptr[mut Service], slot : usize) -> bool {
                 add_bytes(&fresh, bytes)
             }
         }
-        else if kind == runtime.SLOP_OS_EVENTS_SCHEMA && bytes.count >= size_of(runtime.SlopOsEventsSchema) {
-            given :: cast[ptr[runtime.SlopOsEventsSchema]](entry)
+        else if kind == slop_os_abi.EVENTS_SCHEMA && bytes.count >= size_of(slop_os_abi.EventsSchema) {
+            given :: cast[ptr[slop_os_abi.EventsSchema]](entry)
             count :: cast[usize](given.count)
-            if count <= bytes.count - size_of(runtime.SlopOsEventsSchema) {
+            if count <= bytes.count - size_of(slop_os_abi.EventsSchema) {
                 learn_schema(
                     service,
                     given.hash,
-                    view_of(cast[ptr[u8]](data + at + cast[u64](size_of(runtime.SlopOsEventsSchema))), count)
+                    view_of(cast[ptr[u8]](data + at + cast[u64](size_of(slop_os_abi.EventsSchema))), count)
                 )
                 note_used(source, given.hash)
                 add_bytes(&fresh, bytes)
             }
         }
-        else if kind == runtime.SLOP_OS_EVENTS_RECORD && bytes.count >= size_of(runtime.SlopOsEventsRecord) {
+        else if kind == slop_os_abi.EVENTS_RECORD && bytes.count >= size_of(slop_os_abi.EventsRecord) {
             source.count += 1
             add_bytes(&fresh, bytes)
         }
-        else if kind == runtime.SLOP_OS_EVENTS_DROPPED && bytes.count >= size_of(runtime.SlopOsEventsDropped) {
-            dropped :: cast[ptr[runtime.SlopOsEventsDropped]](entry).count
+        else if kind == slop_os_abi.EVENTS_DROPPED && bytes.count >= size_of(slop_os_abi.EventsDropped) {
+            dropped :: cast[ptr[slop_os_abi.EventsDropped]](entry).count
             source.dropped += dropped
             log_line.write(service.log, "events: % dropped % records while its ring was full", name_of(source), dropped)
             add_bytes(&fresh, bytes)
@@ -862,7 +863,7 @@ drain :: fn(service : ptr[mut Service], slot : usize) -> bool {
     }
     _ = slop_os.memory_write(
         ring.memory,
-        cast[u64](offset_of(runtime.SlopOsEventsRing, read)),
+        cast[u64](offset_of(slop_os_abi.EventsRing, read)),
         view_of(cast[ptr[u8]](&read), size_of(u64))
     )
     show(service, source, fresh)
@@ -891,7 +892,7 @@ show :: fn(service : ptr[mut Service], source : ptr[Source], entries #escaping :
         if kind == STORED_INSTANCE && size >= size_of(StoredInstance) {
             instance = cast[ptr[StoredInstance]](address_in(entries, at)).instance
         }
-        else if kind == runtime.SLOP_OS_EVENTS_RECORD {
+        else if kind == slop_os_abi.EVENTS_RECORD {
             runtime.array_reset(&text)
             level :: render(service, entries, at, &source.formats, source.texts, instance, &text)
             shown :: text_of(text)
@@ -997,8 +998,8 @@ room_to_drain :: fn(
     copied : ptr[mut u8[..]],
     fresh : ptr[mut u8[..]]
 ) -> bool {
-    formats :: size / size_of(runtime.SlopOsEventsFormat) + 1
-    schemas :: size / size_of(runtime.SlopOsEventsSchema) + 1
+    formats :: size / size_of(slop_os_abi.EventsFormat) + 1
+    schemas :: size / size_of(slop_os_abi.EventsSchema) + 1
     if !(runtime.array_try_reserve(copied, size) == null
         && runtime.array_try_reserve(fresh, size + size_of(StoredInstance) + 8) == null
         && runtime.array_try_reserve(&source.texts, source.texts.count + size) == null
@@ -1023,9 +1024,9 @@ room_to_drain :: fn(
 header_bound :: fn(service : ptr[Service], source : ptr[Source]) -> usize {
     return size_of(StoredStart)
         + cast[usize](source.instances + 2) * (size_of(StoredInstance) + 8)
-        + source.formats.capacity * (size_of(runtime.SlopOsEventsFormat) + 8)
+        + source.formats.capacity * (size_of(slop_os_abi.EventsFormat) + 8)
         + source.texts.capacity
-        + source.used.capacity * (size_of(runtime.SlopOsEventsSchema) + 8)
+        + source.used.capacity * (size_of(slop_os_abi.EventsSchema) + 8)
         + service.schema_bytes.capacity
 }
 
@@ -1062,12 +1063,12 @@ file_header :: fn(service : ptr[Service], source : ptr[Source], first : u64, int
         add_instance(into, instance)
         for format in source.formats {
             if format.instance == instance && format.at + format.count <= source.texts.count {
-                entry := runtime.SlopOsEventsFormat.{offset = format.offset, count = cast[u32](format.count)}
-                entry.entry = runtime.SlopOsEventsEntry.{
-                    size = cast[u32](padded(size_of(runtime.SlopOsEventsFormat) + format.count)),
-                    kind = runtime.SLOP_OS_EVENTS_FORMAT,
+                entry := slop_os_abi.EventsFormat.{offset = format.offset, count = cast[u32](format.count)}
+                entry.entry = slop_os_abi.EventsEntry.{
+                    size = cast[u32](padded(size_of(slop_os_abi.EventsFormat) + format.count)),
+                    kind = slop_os_abi.EVENTS_FORMAT,
                 }
-                add_bytes(into, view_of(cast[ptr[u8]](&entry), size_of(runtime.SlopOsEventsFormat)))
+                add_bytes(into, view_of(cast[ptr[u8]](&entry), size_of(slop_os_abi.EventsFormat)))
                 for byte in part(source.texts, format.at, format.count) {
                     runtime.array_add(into, byte)
                 }
@@ -1080,12 +1081,12 @@ file_header :: fn(service : ptr[Service], source : ptr[Source], first : u64, int
             case Some(found) => found
             case None => continue
         }
-        entry := runtime.SlopOsEventsSchema.{hash = used.hash, count = cast[u32](known.count)}
-        entry.entry = runtime.SlopOsEventsEntry.{
-            size = cast[u32](padded(size_of(runtime.SlopOsEventsSchema) + known.count)),
-            kind = runtime.SLOP_OS_EVENTS_SCHEMA,
+        entry := slop_os_abi.EventsSchema.{hash = used.hash, count = cast[u32](known.count)}
+        entry.entry = slop_os_abi.EventsEntry.{
+            size = cast[u32](padded(size_of(slop_os_abi.EventsSchema) + known.count)),
+            kind = slop_os_abi.EVENTS_SCHEMA,
         }
-        add_bytes(into, view_of(cast[ptr[u8]](&entry), size_of(runtime.SlopOsEventsSchema)))
+        add_bytes(into, view_of(cast[ptr[u8]](&entry), size_of(slop_os_abi.EventsSchema)))
         for byte in known {
             runtime.array_add(into, byte)
         }
@@ -1351,22 +1352,22 @@ render :: fn(
     into : ptr[mut u8[..]]
 ) -> u8 {
     size :: entry_size_at(entries, at)
-    if size < size_of(runtime.SlopOsEventsRecord) {
+    if size < size_of(slop_os_abi.EventsRecord) {
         return 0
     }
-    record :: cast[ptr[runtime.SlopOsEventsRecord]](address_in(entries, at))
+    record :: cast[ptr[slop_os_abi.EventsRecord]](address_in(entries, at))
     // On the heap: a view of them is given to render
     arguments : schema.Argument[..]
     defer runtime.array_free(&arguments)
     count : usize = 0
-    cursor := at + size_of(runtime.SlopOsEventsRecord)
+    cursor := at + size_of(slop_os_abi.EventsRecord)
     end :: at + size
     for i in cast[usize](0)..<cast[usize](record.argument_count) {
-        if cursor + size_of(runtime.SlopOsEventsArgument) > end || count >= runtime.SLOP_OS_EVENTS_MAX_ARGUMENTS {
+        if cursor + size_of(slop_os_abi.EventsArgument) > end || count >= slop_os_abi.EVENTS_MAX_ARGUMENTS {
             break
         }
-        argument :: cast[ptr[runtime.SlopOsEventsArgument]](address_in(entries, cursor))
-        value_at :: cursor + size_of(runtime.SlopOsEventsArgument)
+        argument :: cast[ptr[slop_os_abi.EventsArgument]](address_in(entries, cursor))
+        value_at :: cursor + size_of(slop_os_abi.EventsArgument)
         value_count :: cast[usize](argument.count)
         if value_at + value_count > end {
             break
@@ -1437,11 +1438,11 @@ word_of :: fn(bytes : u8[], at : usize) -> u64 {
  * @return Its size in bytes, a multiple of 8, header included; 0 if there isn't a whole one there.
  */
 entry_size_at :: fn(entries : u8[], at : usize) -> usize {
-    if at + size_of(runtime.SlopOsEventsEntry) > entries.count {
+    if at + size_of(slop_os_abi.EventsEntry) > entries.count {
         return 0
     }
-    size :: cast[usize](cast[ptr[runtime.SlopOsEventsEntry]](address_in(entries, at)).size)
-    if size < size_of(runtime.SlopOsEventsEntry) || (size & 7) != 0 || size > entries.count - at {
+    size :: cast[usize](cast[ptr[slop_os_abi.EventsEntry]](address_in(entries, at)).size)
+    if size < size_of(slop_os_abi.EventsEntry) || (size & 7) != 0 || size > entries.count - at {
         return 0
     }
     return size
@@ -1452,10 +1453,10 @@ entry_size_at :: fn(entries : u8[], at : usize) -> usize {
  *
  * @param entries Entries as a ring or a file holds them; there has to be a whole entry at at (entry_size_at).
  * @param at Where the entry starts, in bytes.
- * @return Its kind: one of the ring's SLOP_OS_EVENTS_ kinds, or STORED_START or STORED_INSTANCE.
+ * @return Its kind: one of the ring's EVENTS_ kinds (slop_os_abi), or STORED_START or STORED_INSTANCE.
  */
 kind_at :: fn(entries : u8[], at : usize) -> u16 {
-    return cast[ptr[runtime.SlopOsEventsEntry]](address_in(entries, at)).kind
+    return cast[ptr[slop_os_abi.EventsEntry]](address_in(entries, at)).kind
 }
 
 /**
@@ -1588,38 +1589,38 @@ find :: fn(service : ptr[mut Service], bytes : u8[], scan : ptr[mut Scan], from 
         else if kind == STORED_INSTANCE && size >= size_of(StoredInstance) {
             scan.instance = cast[ptr[StoredInstance]](address_in(bytes, at)).instance
         }
-        else if kind == runtime.SLOP_OS_EVENTS_FORMAT && size >= size_of(runtime.SlopOsEventsFormat) {
-            format :: cast[ptr[runtime.SlopOsEventsFormat]](address_in(bytes, at))
-            if cast[usize](format.count) <= size - size_of(runtime.SlopOsEventsFormat) {
+        else if kind == slop_os_abi.EVENTS_FORMAT && size >= size_of(slop_os_abi.EventsFormat) {
+            format :: cast[ptr[slop_os_abi.EventsFormat]](address_in(bytes, at))
+            if cast[usize](format.count) <= size - size_of(slop_os_abi.EventsFormat) {
                 // Without the memory to keep it, its records are shown without their format string
                 _ = runtime.array_try_add(
                     &scan.formats,
                     FormatText.{
                         instance = scan.instance,
                         offset = format.offset,
-                        at = at + size_of(runtime.SlopOsEventsFormat),
+                        at = at + size_of(slop_os_abi.EventsFormat),
                         count = cast[usize](format.count),
                     }
                 )
             }
         }
-        else if kind == runtime.SLOP_OS_EVENTS_SCHEMA && size >= size_of(runtime.SlopOsEventsSchema) {
-            given :: cast[ptr[runtime.SlopOsEventsSchema]](address_in(bytes, at))
+        else if kind == slop_os_abi.EVENTS_SCHEMA && size >= size_of(slop_os_abi.EventsSchema) {
+            given :: cast[ptr[slop_os_abi.EventsSchema]](address_in(bytes, at))
             count :: cast[usize](given.count)
-            if count <= size - size_of(runtime.SlopOsEventsSchema) && count > 0 {
+            if count <= size - size_of(slop_os_abi.EventsSchema) && count > 0 {
                 learn_schema(
                     service,
                     given.hash,
-                    view_of(cast[ptr[u8]](address_in(bytes, at + size_of(runtime.SlopOsEventsSchema))), count)
+                    view_of(cast[ptr[u8]](address_in(bytes, at + size_of(slop_os_abi.EventsSchema))), count)
                 )
             }
         }
-        else if kind == runtime.SLOP_OS_EVENTS_RECORD
-            && size >= size_of(runtime.SlopOsEventsRecord)
+        else if kind == slop_os_abi.EVENTS_RECORD
+            && size >= size_of(slop_os_abi.EventsRecord)
             && scan.boot_matches {
             number :: scan.number
             scan.number += 1
-            if number >= from && cast[ptr[runtime.SlopOsEventsRecord]](address_in(bytes, at)).level >= level {
+            if number >= from && cast[ptr[slop_os_abi.EventsRecord]](address_in(bytes, at)).level >= level {
                 return at
             }
         }
@@ -1648,7 +1649,7 @@ send_found :: fn(
     text : u8[..]
     defer runtime.array_free(&text)
     level :: render(service, bytes, at, &scan.formats, bytes, scan.instance, &text)
-    record :: cast[ptr[runtime.SlopOsEventsRecord]](address_in(bytes, at))
+    record :: cast[ptr[slop_os_abi.EventsRecord]](address_in(bytes, at))
     count :: if text.count < TEXT_LIMIT { text.count } else { TEXT_LIMIT }
     out := os.Outgoing.{}
     response :: os.begin[events.Response](&out)
@@ -1726,22 +1727,22 @@ ArgumentAt :: struct {
 first_argument :: fn(bytes : u8[], at : usize) -> ArgumentAt {
     none :: ArgumentAt.{}
     size :: entry_size_at(bytes, at)
-    if size < size_of(runtime.SlopOsEventsRecord) {
+    if size < size_of(slop_os_abi.EventsRecord) {
         return none
     }
-    record :: cast[ptr[runtime.SlopOsEventsRecord]](address_in(bytes, at))
+    record :: cast[ptr[slop_os_abi.EventsRecord]](address_in(bytes, at))
     // The format string's the first argument unless it's named
     skip : usize = if record.named == 0 { 1 } else { 0 }
     if cast[usize](record.argument_count) <= skip {
         return none
     }
-    cursor := at + size_of(runtime.SlopOsEventsRecord)
+    cursor := at + size_of(slop_os_abi.EventsRecord)
     for i in cast[usize](0)..<cast[usize](record.argument_count) {
-        if cursor + size_of(runtime.SlopOsEventsArgument) > at + size {
+        if cursor + size_of(slop_os_abi.EventsArgument) > at + size {
             return none
         }
-        argument :: cast[ptr[runtime.SlopOsEventsArgument]](address_in(bytes, cursor))
-        value :: cursor + size_of(runtime.SlopOsEventsArgument)
+        argument :: cast[ptr[slop_os_abi.EventsArgument]](address_in(bytes, cursor))
+        value :: cursor + size_of(slop_os_abi.EventsArgument)
         count :: cast[usize](argument.count)
         if value + count > at + size {
             return none

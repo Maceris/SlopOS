@@ -1,6 +1,6 @@
 /**
  * The clock service (roadmap 9a, decisions/0093): the real-time clock's driver, which keeps the clock page every
- * program reads the time from (base's runtime.SlopOsClockPage, given to each as its grant "clock").
+ * program reads the time from (base's slop_os_abi.ClockPage, given to each as its grant "clock").
  *
  * It reads the clock when it starts, and puts that time on the page at the monotonic reading it was read at; from
  * there base's runtime counts on with the monotonic clock. Who holds a connection to its listener (the clock_setting
@@ -37,6 +37,7 @@ import text_buffer from "std:text_buffer"
 import time from "std:time"
 import service_kit from "../../libraries/service_kit"
 import clock_setting from "../../protocols/clock_setting"
+import slop_os_abi from "base:slop_os_abi"
 
 /** Nanoseconds in a second, what the clock page's time is counted in. */
 NANOSECONDS : i64 : 1_000_000_000
@@ -104,7 +105,7 @@ Clock :: struct {
     /** The real-time clock it drives. */
     rtc : Rtc,
     /** The clock page, mapped readable and writable; it's the only writer, every program a reader. */
-    page : ptr[mut runtime.SlopOsClockPage],
+    page : ptr[mut slop_os_abi.ClockPage],
     /** The time last put on the page, in nanoseconds since 1970 UTC, and the monotonic reading it was the time at. */
     utc : i64,
     at : u64,
@@ -164,7 +165,7 @@ main :: fn(
     read_write :: cast[slop_os.Protection](cast[u32](slop_os.PROTECTION_READ) | cast[u32](slop_os.PROTECTION_WRITE))
     page_address :: runtime.reserve_addresses(cast[usize](PAGE)) or_return 1
     slop_os.memory_map(clock, block.space, page_address, 0, PAGE, read_write) or_return 1
-    service.page = cast[ptr[mut runtime.SlopOsClockPage]](page_address)
+    service.page = cast[ptr[mut slop_os_abi.ClockPage]](page_address)
     match rtc_registers {
         case Some(registers) => {
             address :: runtime.reserve_addresses(cast[usize](PAGE)) or_return 2
@@ -500,14 +501,14 @@ set :: fn(service : ptr[mut Clock], utc : i64) -> bool {
 }
 
 /**
- * Put a time on the clock page, under its sequence (runtime.SlopOsClockPage): odd while it's written, so a reader that
+ * Put a time on the clock page, under its sequence (slop_os_abi.ClockPage): odd while it's written, so a reader that
  * sees it change, or odd, reads again.
  *
  * @param page The clock page, written only by this service.
  * @param utc The time, in nanoseconds since 1970 UTC.
  * @param at The monotonic clock's reading, in nanoseconds, that utc was the time at; readers count on from it.
  */
-publish :: fn(page : ptr[mut runtime.SlopOsClockPage], utc : i64, at : u64) {
+publish :: fn(page : ptr[mut slop_os_abi.ClockPage], utc : i64, at : u64) {
     sequence :: intrinsics.atomic_load_u64_no_fence(&page.sequence)
     // Odd while it's written; from 0 to 1 the first time
     writing :: if (sequence & 1) == 0 { sequence + 1 } else { sequence + 2 }

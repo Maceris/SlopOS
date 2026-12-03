@@ -3,6 +3,7 @@ package events
 import os from "std:os"
 import slop_os from "std:os/slop_os"
 import dir from "std:os/slop_os/dir"
+import slop_os_abi from "base:slop_os_abi"
 
 /*
  * The events service's protocol (roadmap 9a, decisions/0093, design/observability.md §2). Who starts a program asks for
@@ -28,7 +29,7 @@ Events :: struct {}
  */
 PROTOCOL :: os.Protocol.{name = "events", major_version = 1, lending = .Server}
 
-/** A program's ring for its records (base's runtime.SlopOsEventsRing), and the doorbell base's logger rings. */
+/** A program's ring for its records (base's slop_os_abi.EventsRing), and the doorbell base's logger rings. */
 Source :: struct {
     /**
      * The ring, shared memory its header written already: the owning handle, which the launcher keeps and gives back
