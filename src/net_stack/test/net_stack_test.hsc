@@ -11,7 +11,6 @@ package net_stack_test
 import runtime from "base:runtime"
 import testing from "std:testing"
 import net_stack from ".."
-import random from "std:random"
 
 /** How many frames can be on the link at once; past them, the newest are lost. */
 IN_FLIGHT :: 256
@@ -55,7 +54,7 @@ World :: struct {
     router         : net_stack.Stack,
     flying         : Flying[IN_FLIGHT],
     now            : u64,
-    generator      : random.Generator,
+    random         : u64,
     faults         : Faults,
     leased         : bool,
     lease          : net_stack.Lease,
@@ -75,6 +74,21 @@ World :: struct {
 }
 
 /**
+ * Draw a number from the world's generator (xorshift64*).
+ *
+ * @param world The world.
+ * @return The number.
+ */
+draw :: fn(world : ptr[mut World]) -> u64 {
+    x := world.random
+    x = x ~ (x >> 12)
+    x = x ~ (x << 25)
+    x = x ~ (x >> 27)
+    world.random = x
+    return x * 0x2545f4914f6cdd1d
+}
+
+/**
  * Set up a world: the host started with DHCP and IPv6, the router with its addresses set by hand.
  *
  * @param seed The link's and the stacks' seed.
@@ -83,7 +97,7 @@ World :: struct {
  */
 make_world :: fn(seed : u64, faults : Faults) -> ptr[mut World] {
     world :: runtime.new(World)
-    world.generator = random.seeded(seed)
+    world.random = seed | 1
     world.faults = faults
     net_stack.start(&world.host, net_stack.Setup.{mac = HOST_MAC, key = key_of(seed * 3 + 1)}, 0)
     net_stack.start(&world.router, net_stack.Setup.{mac = ROUTER_MAC, key = key_of(seed * 5 + 2), dhcp = false}, 0)
@@ -99,14 +113,14 @@ make_world :: fn(seed : u64, faults : Faults) -> ptr[mut World] {
  * @param to 0 for the host, 1 for the router.
  */
 send :: fn(world : ptr[mut World], bytes : u8[], to : u32) {
-    if random.generator_u64(&world.generator) % 100 < world.faults.drop {
+    if draw(world) % 100 < world.faults.drop {
         return void
     }
-    copies :: if random.generator_u64(&world.generator) % 100 < world.faults.duplicate { 2 } else { 1 }
+    copies :: if draw(world) % 100 < world.faults.duplicate { 2 } else { 1 }
     for copy in 0..<copies {
         for &slot in world.flying {
             if slot.length == 0 {
-                delay :: if world.faults.most_delay == 0 { cast[u64](0) } else { random.generator_u64(&world.generator) % world.faults.most_delay }
+                delay :: if world.faults.most_delay == 0 { cast[u64](0) } else { draw(world) % world.faults.most_delay }
                 slot.length = bytes.count
                 slot.to = to
                 slot.arrives = world.now + delay
