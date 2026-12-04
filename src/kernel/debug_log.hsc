@@ -88,7 +88,7 @@ sys_debug_log :: fn(
         slop_os.RIGHT_DEBUG_LOG_WRITE
     )?
     bytes : u8[slop_os.DEBUG_LOG_LINE]
-    count :: min_u64(text.count, slop_os.DEBUG_LOG_LINE)
+    count :: min(text.count, slop_os.DEBUG_LOG_LINE)
     if count > 0 && !copy_from_user(kernel, thread.space, text.address, cast[u64](&bytes[0]), count) {
         return .Error(.BadBuffer)
     }

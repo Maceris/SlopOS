@@ -1033,7 +1033,7 @@ set_input :: fn(service : ptr[mut Service], bytes : u8[], cursor : usize) {
             view(service).input[i] = byte
         }
     }
-    view(service).input_cursor = if cursor < count { cursor } else { count }
+    view(service).input_cursor = min(cursor, count)
     show_input(service)
 }
 
@@ -1055,7 +1055,7 @@ keep_line :: fn(service : ptr[mut Service], index : usize, bytes : u8[], cursor 
             view(service).kept[i] = byte
         }
     }
-    view(service).kept_cursor = if cursor < count { cursor } else { count }
+    view(service).kept_cursor = min(cursor, count)
 }
 
 /**
@@ -2030,7 +2030,7 @@ pump :: fn(service : ptr[mut Service]) {
             break
         }
         chunk : u8[serial.MAX_BYTES]
-        taken :: if service.output_count < chunk.count { service.output_count } else { chunk.count }
+        taken :: min(service.output_count, chunk.count)
         for i in 0..<taken {
             at :: (service.output_start + i) % service.output.count
             if i < chunk.count {
@@ -3544,10 +3544,10 @@ draw_setup :: fn(service : ptr[mut Service], whole : bool) {
     }
     else if service.setup == .Password { name_row + 1 } else { name_row + 2 }
     shown :: if service.setup == .Name {
-        cast[u16](min_count(service.field_count, 40))
+        cast[u16](min(service.field_count, 40))
     }
     else {
-        cast[u16](min_count(clusters(field_bytes(service)), 40))
+        cast[u16](min(clusters(field_bytes(service)), 40))
     }
     panel.column = field_column + shown
     if whole {
@@ -3610,7 +3610,7 @@ draw_login :: fn(service : ptr[mut Service], whole : bool) {
     }
     panel.row = if service.setup == .LoginName { name_row } else { name_row + 1 }
     panel.column = field_column
-        + cast[u16](min_count(if service.setup == .LoginName { typed.count } else { clusters(typed) }, 40))
+        + cast[u16](min(if service.setup == .LoginName { typed.count } else { clusters(typed) }, 40))
     if whole {
         redraw(service)
     }
@@ -3658,7 +3658,7 @@ password_bytes :: fn(service : ptr[Service]) -> u8[] {
  * @param count How many dots; past 40, 40.
  */
 dots :: fn(panel : ptr[mut screen.Grid], row : u16, column : u16, count : usize) {
-    for i in 0..<min_count(count, 40) {
+    for i in 0..<min(count, 40) {
         screen.write_at(panel, row, column + cast[u16](i), "•", terminal.Style.{})
     }
 }
@@ -3684,17 +3684,6 @@ clusters :: fn(bytes : u8[]) -> usize {
         count += 1
     }
     return count
-}
-
-/**
- * Take the smaller of two counts.
- *
- * @param a A count, any value.
- * @param b A count, any value; the order doesn't matter.
- * @return Whichever is smaller.
- */
-min_count :: fn(a : usize, b : usize) -> usize {
-    return if a < b { a } else { b }
 }
 
 /**

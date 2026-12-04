@@ -545,10 +545,10 @@ draw_power_elevation :: fn(service : ptr[mut Service], whole : bool, restart : b
     screen.write_at(panel, top + 8, 2, "Enter goes on, Backspace takes back what was typed last.", plain)
     panel.row = if step == .AdminName { top } else { top + 1 }
     shown :: if step == .AdminName {
-        cast[u16](min_count(typed.count, 40))
+        cast[u16](min(typed.count, 40))
     }
     else {
-        cast[u16](min_count(clusters(typed), 40))
+        cast[u16](min(clusters(typed), 40))
     }
     panel.column = column + shown
     if whole {
@@ -676,10 +676,10 @@ draw_elevation :: fn(service : ptr[mut Service], whole : bool) {
     }
     else if step == .Name { top + 2 } else if step == .Password { top + 3 } else { top + 4 }
     shown :: if step == .AdminName || step == .Name {
-        cast[u16](min_count(typed.count, 40))
+        cast[u16](min(typed.count, 40))
     }
     else {
-        cast[u16](min_count(clusters(typed), 40))
+        cast[u16](min(clusters(typed), 40))
     }
     panel.column = column + shown
     if whole {

@@ -326,7 +326,7 @@ send_ipv4 :: fn(stack : ptr[mut Stack], to : Ipv4, protocol : u8, payload : u8[]
     packet : u8[MAX_FRAME]
     most :: cast[usize](stack.mtu)
     total :: if IPV4_HEADER + payload.count < most { IPV4_HEADER + payload.count } else { most }
-    bytes :: view_of(&packet[0], if total < packet.count { total } else { packet.count })
+    bytes :: view_of(&packet[0], min(total, packet.count))
     put_u8(bytes, 0, 0x45)
     put_u16(bytes, 2, cast[u16](bytes.count))
     stack.ip_identification += 1

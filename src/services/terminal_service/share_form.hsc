@@ -225,7 +225,7 @@ draw_share_form :: fn(service : ptr[mut Service], whole : bool) {
     }
     screen.write_at(panel, top + 5, 2, "Enter shares it with them, Delete takes them out of it, Esc goes back.", plain)
     panel.row = if service.setup == .ShareName { top } else { top + 1 }
-    panel.column = column + cast[u16](min_count(typed.count, 40))
+    panel.column = column + cast[u16](min(typed.count, 40))
     if whole {
         redraw(service)
     }

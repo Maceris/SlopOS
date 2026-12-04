@@ -268,7 +268,7 @@ set_cpu_budget :: fn(
     budget.time.priority = cast[u8](priority)
     budget.time.period = ticks_of(kernel, period_ns)
     budget.time.budget = ticks_of(kernel, time_ns)
-    budget.time.available = min_u64(budget.time.available, budget.time.budget)
+    budget.time.available = min(budget.time.available, budget.time.budget)
     unlock_at(&budget.time.lock, .CpuTime)
     return .Ok
 }

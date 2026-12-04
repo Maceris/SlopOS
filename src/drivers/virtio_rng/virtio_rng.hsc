@@ -195,7 +195,7 @@ fill :: fn(driver : ptr[mut Driver], count : u32) -> u32 {
     deadline :: (slop_os.clock_monotonic() or_else 0) + FILL_NANOSECONDS
     loop {
         match virtio.take_used(&driver.queue) {
-            case Some(used) => return if used.length < count { used.length } else { count }
+            case Some(used) => return min(used.length, count)
             case None => {}
         }
         packets : slop_os.Packet[4]

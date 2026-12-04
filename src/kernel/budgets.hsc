@@ -186,22 +186,11 @@ replenish :: fn(budget : ptr[mut CpuTime], now : u64) {
         if refill.at > now {
             break
         }
-        paid :: min_u64(budget.debt, refill.amount)
+        paid :: min(budget.debt, refill.amount)
         budget.debt -= paid
-        budget.available = min_u64(budget.available + refill.amount - paid, budget.budget)
+        budget.available = min(budget.available + refill.amount - paid, budget.budget)
         budget.first = (budget.first + 1) % MAX_REFILLS
         budget.count -= 1
     }
     while budget.count > 0
-}
-
-/**
- * Find the smaller of two values.
- *
- * @param a One value, any u64.
- * @param b The other value, any u64.
- * @return The smaller, or either when they're equal.
- */
-min_u64 :: fn(a, b : u64) -> u64 {
-    return if a < b { a } else { b }
 }

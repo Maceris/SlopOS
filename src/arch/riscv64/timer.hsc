@@ -52,7 +52,7 @@ TEST_DEVICE_HZ : u64 : 100
  * @param cpu The calling hart's.
  */
 write_compare :: fn(cpu : ptr[ArchCpu]) {
-    riscv64.csrw(.STIMECMP, if cpu.deadline < cpu.test_deadline { cpu.deadline } else { cpu.test_deadline })
+    riscv64.csrw(.STIMECMP, min(cpu.deadline, cpu.test_deadline))
 }
 
 /**

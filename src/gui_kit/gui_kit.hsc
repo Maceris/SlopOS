@@ -359,7 +359,7 @@ wait :: fn(window : ptr[mut Window], deadline : u64 = slop_os.NO_DEADLINE) {
     until := deadline
     if !window.reading {
         soon :: (slop_os.clock_monotonic() or_else 0) + READ_RETRY
-        until = if soon < deadline { soon } else { deadline }
+        until = min(soon, deadline)
     }
     packets : slop_os.Packet[4]
     _ = slop_os.port_wait(window.port, packets, until)

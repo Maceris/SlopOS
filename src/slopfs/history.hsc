@@ -83,7 +83,7 @@ note_change :: fn(
         }
     }
     most :: cast[usize](NAME_BYTES)
-    count :: if name.count > most { most } else { name.count }
+    count :: min(name.count, most)
     record :: cast[ptr[mut ChangeRecord]](&value.bytes[0])
     record^ = ChangeRecord.{
         transaction = cast[u64le](transaction),
@@ -190,7 +190,7 @@ changes_since :: fn(
                 are = .Found,
                 kind = kind_of_change(kind),
                 object = cast[u64](record.object),
-                name_bytes = if count < name.count { count } else { name.count },
+                name_bytes = min(count, name.count),
                 transaction = cast[u64](record.transaction),
                 next = sequence + 1,
             }

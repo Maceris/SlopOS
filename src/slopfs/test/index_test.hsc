@@ -84,7 +84,7 @@ task_value :: fn(size : u64, level : i32, done : bool, name : string) -> Value {
     made := Value.{}
     fixed :: size_of(Task)
     room :: VALUE_BYTES - fixed
-    count :: if name.count < room { name.count } else { room }
+    count :: min(name.count, room)
     task := Task.{size = size, level = level, done = done, weight = 1.5}
     task.name.offset = cast[u32](fixed)
     task.name.count = cast[u32](count)
@@ -172,7 +172,7 @@ compare :: fn(index : u64, comparison : slopfs.Comparison, number : u64) -> slop
 compare_text :: fn(index : u64, comparison : slopfs.Comparison, text : string) -> slopfs.Term {
     term := slopfs.Term.{kind = .Compare, comparison = comparison, index = index}
     slopfs.copy_bytes(term.text, 0, string_bytes(text))
-    term.text_bytes = if text.count < term.text.count { text.count } else { term.text.count }
+    term.text_bytes = min(text.count, term.text.count)
     return term
 }
 

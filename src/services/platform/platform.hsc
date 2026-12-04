@@ -447,7 +447,7 @@ scan_bus :: fn(state : ptr[mut Platform], bus : u8, parent : u32) {
     if bus > state.host.last_bus {
         return void
     }
-    state.highest_bus = if bus > state.highest_bus { bus } else { state.highest_bus }
+    state.highest_bus = max(bus, state.highest_bus)
     for device in 0..<32 {
         for function in 0..<8 {
             config :: state.ecam + pci.function_offset(&state.host, bus, cast[u8](device), cast[u8](function))
@@ -804,7 +804,7 @@ find_place :: fn(state : ptr[Platform], index : usize, function : ptr[Function],
  *     BAR doesn't fit in the range.
  */
 first_fit :: fn(state : ptr[Platform], index : usize, bar : Bar, start : u64, size : u64) -> u64? {
-    at := pci.round_up(start, bar.size)
+    at := align_up(start, bar.size)
     loop {
         if free_at(state, index, at, bar.size) {
             return at
@@ -1199,7 +1199,7 @@ bundle_of :: fn(
                 platform,
                 block.budget,
                 cpu & ~(PAGE - 1),
-                pci.round_up(bar.size + (cpu & (PAGE - 1)), PAGE),
+                align_up(bar.size + (cpu & (PAGE - 1)), PAGE),
                 .Device
             )
                 or_else cast[slop_os.Memory](slop_os.NO_HANDLE)

@@ -644,7 +644,7 @@ oldest_quiescent :: fn(kernel : ptr[Kernel]) -> u64 {
         if index < per_cpus.count && per_cpus[index] != 0 {
             other :: cast[ptr[mut PerCpu]](per_cpus[index])
             seen :: intrinsics.atomic_load_u64(&other.quiescent_epoch)
-            oldest = if seen < oldest { seen } else { oldest }
+            oldest = min(seen, oldest)
         }
     }
     return oldest

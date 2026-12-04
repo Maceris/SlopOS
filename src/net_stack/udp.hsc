@@ -270,7 +270,7 @@ take_datagram :: fn(stack : ptr[mut Stack], socket : u32, into : mut u8[]) -> Da
                 0,
                 view_of(
                     &datagram.bytes[0],
-                    if datagram.length < datagram.bytes.count { datagram.length } else { datagram.bytes.count }
+                    min(datagram.length, datagram.bytes.count)
                 )
             )
             return DatagramFrom.{from = datagram.from, from_port = datagram.from_port, length = datagram.length}

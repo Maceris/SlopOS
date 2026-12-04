@@ -826,10 +826,10 @@ transferred :: fn(driver : ptr[mut Driver], slot : u32, dci : u32, code : u32, r
     ok :: code == CODE_SUCCESS || code == CODE_SHORT
     // Bytes moved by the TRB the event's for: the first data TRB's, or all of them for the last
     moved :: if trb == endpoint.first_trb {
-        endpoint.first_bytes - smaller(residue, endpoint.first_bytes)
+        endpoint.first_bytes - min(residue, endpoint.first_bytes)
     }
     else {
-        endpoint.bytes - smaller(residue, endpoint.bytes)
+        endpoint.bytes - min(residue, endpoint.bytes)
     }
     if ok && endpoint.control {
         // A control transfer's data stage ended, short or not; its status stage's event ends it
@@ -1186,7 +1186,7 @@ set_up :: fn(driver : ptr[mut Driver], index : usize) -> bool {
     data :: device.memory_at + DATA_PAGE * PAGE
     get_descriptor(driver, index, DESCRIPTOR_DEVICE << 8, 8) or_return false
     given :: cast[u32](byte_at(data, 7))
-    real_packet :: if device.speed >= SPEED_SUPER { cast[u32](1) << smaller(given, 15) } else { given }
+    real_packet :: if device.speed >= SPEED_SUPER { cast[u32](1) << min(given, 15) } else { given }
     if real_packet != packet && real_packet >= 8 {
         packet = real_packet
         clear_input(driver, device)
@@ -1205,7 +1205,7 @@ set_up :: fn(driver : ptr[mut Driver], index : usize) -> bool {
     if (get_descriptor(driver, index, DESCRIPTOR_CONFIGURATION << 8, 9) or_else 0) < 9 {
         return false
     }
-    total :: smaller(cast[u32](word_at(data, 2)), cast[u32](HUB_STATUS_OFFSET))
+    total :: min(cast[u32](word_at(data, 2)), cast[u32](HUB_STATUS_OFFSET))
     configuration :: byte_at(data, 5)
     got :: get_descriptor(driver, index, DESCRIPTOR_CONFIGURATION << 8, cast[u16](total)) or_return false
     parse_configuration(device, data, got)
@@ -1218,7 +1218,7 @@ set_up :: fn(driver : ptr[mut Driver], index : usize) -> bool {
         if got_hub < 7 || device.depth + 1 > MAX_DEPTH {
             return false
         }
-        device.hub_ports = smaller(cast[u32](byte_at(data, 2)), MAX_HUB_PORTS)
+        device.hub_ports = min(cast[u32](byte_at(data, 2)), MAX_HUB_PORTS)
         good_after = cast[u64](byte_at(data, 5)) * 2_000_000
     }
     if !configure_endpoints(driver, index) {
@@ -1365,7 +1365,7 @@ configure_endpoints :: fn(driver : ptr[mut Driver], index : usize) -> bool {
             continue
         }
         adds |= cast[u32](1) << endpoint.dci
-        last = larger(last, endpoint.dci)
+        last = max(last, endpoint.dci)
         write_endpoint_context(driver, device, &device.endpoints[i])
     }
     if adds == 1 && !device.hub {
@@ -1426,7 +1426,7 @@ check_hub_port :: fn(driver : ptr[mut Driver], hub : usize, port : u32) {
     pause(RESET_RECOVERY)
     speed :: if status & HUB_LOW_SPEED != 0 { SPEED_LOW } else if status & HUB_HIGH_SPEED != 0 { SPEED_HIGH } else { SPEED_FULL }
     parent :: driver.devices[hub]
-    route :: parent.route | (smaller(port, 15) << (4 * parent.depth))
+    route :: parent.route | (min(port, 15) << (4 * parent.depth))
     _ = enumerate(driver, speed, parent.root_port, route, parent.depth + 1, hub, port)
 }
 
@@ -1487,7 +1487,7 @@ watch_hub :: fn(driver : ptr[mut Driver], hub : usize) {
         if endpoint.halted && !reset_ring(driver, hub, endpoint) {
             return void
         }
-        bytes :: smaller(cast[u32](endpoint.max_packet), 4)
+        bytes :: min(cast[u32](endpoint.max_packet), 4)
         intrinsics.volatile_store_u32(cast[ptr[mut u32]](device.memory_at + DATA_PAGE * PAGE + HUB_STATUS_OFFSET), 0)
         endpoint.own = true
         endpoint.own_done = false
@@ -1685,7 +1685,7 @@ write_endpoint_context :: fn(driver : ptr[Driver], device : ptr[Device], endpoin
     if endpoint.kind == .Interrupt {
         if device.speed == SPEED_FULL || device.speed == SPEED_LOW {
             // bInterval in frames, as 125 µs times a power of 2: 2^3 is a frame
-            frames :: larger(cast[u32](endpoint.interval), 1)
+            frames :: max(cast[u32](endpoint.interval), 1)
             interval = 3
             loop {
                 if interval >= 10 || (cast[u32](1) << (interval + 1)) > frames * 8 {
@@ -1695,7 +1695,7 @@ write_endpoint_context :: fn(driver : ptr[Driver], device : ptr[Device], endpoin
             }
         }
         else {
-            interval = smaller(larger(cast[u32](endpoint.interval), 1) - 1, 15)
+            interval = min(max(cast[u32](endpoint.interval), 1) - 1, 15)
         }
     }
     write_u32(at, 0, interval << 16)
@@ -2547,28 +2547,6 @@ pause :: fn(nanoseconds : u64) {
         }
         intrinsics.spin_hint()
     }
-}
-
-/**
- * The smaller of two values.
- *
- * @param a One.
- * @param b The other.
- * @return The smaller.
- */
-smaller :: fn(a : u32, b : u32) -> u32 {
-    return if a < b { a } else { b }
-}
-
-/**
- * The larger of two values.
- *
- * @param a One.
- * @param b The other.
- * @return The larger.
- */
-larger :: fn(a : u32, b : u32) -> u32 {
-    return if a > b { a } else { b }
 }
 
 /**

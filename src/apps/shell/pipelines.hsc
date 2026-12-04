@@ -530,10 +530,10 @@ write_given :: fn(
         }
         need :: stream.RECORD_HEADER + stream.padded(cast[u64](bytes.count))
         total += need
-        largest = if need > largest { need } else { largest }
+        largest = max(need, largest)
         runtime.array_add(&encoded, bytes)
     }
-    ring :: (if total > largest { total } else { largest }) * 2 + 4096
+    ring :: (max(total, largest)) * 2 + 4096
     writer := match stream.untyped_writer_on(
         running.into,
         schema.hash_rooted(&call.manifest, reading.records),

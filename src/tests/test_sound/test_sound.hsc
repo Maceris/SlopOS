@@ -278,7 +278,7 @@ record :: fn(control : os.Channel[microphone.Microphone]) -> int {
         for sample, i in samples {
             if i < count {
                 size :: if sample < 0.0 { -sample } else { sample }
-                loudest = if size > loudest { size } else { loudest }
+                loudest = max(size, loudest)
             }
         }
         if recorded + opened.periods <= wanted {

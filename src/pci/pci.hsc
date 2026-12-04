@@ -255,9 +255,9 @@ from_mcfg :: fn(mcfg : u64, ram : slop_os.PhysicalRange[]) -> Host {
         }
     }
     ecam_end :: host.ecam + ecam_size(&host)
-    high = if ecam_end > high { ecam_end } else { high }
-    low = round_up(low, 1 << 20)
-    high = round_up(high, 1 << 30)
+    high = max(ecam_end, high)
+    low = align_up(low, 1 << 20)
+    high = align_up(high, 1 << 30)
     // The ECAM is usually inside the low gap, which is a window on each side of it
     if host.ecam >= low && ecam_end <= X86_DEVICE_TOP {
         if low < host.ecam {
@@ -342,17 +342,6 @@ add_window :: fn(host : ptr[mut Host], window : Window) {
         host.windows[index] = window
         host.window_count += 1
     }
-}
-
-/**
- * Round a value up to a multiple of an alignment.
- *
- * @param value The value; one within alignment of 2^64 wraps.
- * @param alignment The alignment, a power of two.
- * @return The least multiple of alignment at least value.
- */
-round_up :: fn(value : u64, alignment : u64) -> u64 {
-    return (value + alignment - 1) & ~(alignment - 1)
 }
 
 /**

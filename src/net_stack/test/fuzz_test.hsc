@@ -106,7 +106,7 @@ drawn_v4 :: fn(stack : ptr[net_stack.Stack], source : ptr[mut testing.Source], i
     payload :: part_of(into, 34)
     length := fill(payload, body)
     if protocol == net_stack.PROTOCOL_ICMP {
-        length = at_least(length, 8)
+        length = max(length, 8)
         net_stack.put_u8(
             payload,
             0,
@@ -119,7 +119,7 @@ drawn_v4 :: fn(stack : ptr[net_stack.Stack], source : ptr[mut testing.Source], i
         // DHCP's answer to the host, its transaction ID and hardware address right, half the time
         dhcp :: testing.draw_bool(source)
         if dhcp {
-            length = at_least(length, 8 + 240)
+            length = max(length, 8 + 240)
             net_stack.put_u16(payload, 0, 67)
             net_stack.put_u16(payload, 2, 68)
             net_stack.put_u8(payload, 8, 2)
@@ -127,7 +127,7 @@ drawn_v4 :: fn(stack : ptr[net_stack.Stack], source : ptr[mut testing.Source], i
             net_stack.put_mac(payload, 8 + 28, HOST_MAC)
             net_stack.put_u32(payload, 8 + 236, 0x63825363)
         }
-        length = at_least(length, 8)
+        length = max(length, 8)
         net_stack.put_u16(payload, 4, cast[u16](length))
         net_stack.put_u16(payload, 6, 0)
         net_stack.put_u16(
@@ -140,7 +140,7 @@ drawn_v4 :: fn(stack : ptr[net_stack.Stack], source : ptr[mut testing.Source], i
         )
     }
     else {
-        length = at_least(length, 20)
+        length = max(length, 20)
         net_stack.put_u8(payload, 12, cast[u8](5 + testing.draw_below(source, 11)) << 4)
         net_stack.put_u16(payload, 16, 0)
         net_stack.put_u16(
@@ -186,14 +186,14 @@ drawn_v6 :: fn(stack : ptr[net_stack.Stack], source : ptr[mut testing.Source], i
     length := fill(payload, body)
     checksum_at := cast[usize](16)
     if next == net_stack.PROTOCOL_ICMPV6 {
-        length = at_least(length, 16)
+        length = max(length, 16)
         kinds :: u8.[133, 134, 134, 135, 136, 137, 128, 129]
         kind :: kinds[cast[usize](testing.draw_below(source, cast[u64](kinds.count))) % kinds.count]
         net_stack.put_u8(payload, 0, kind)
         net_stack.put_u8(payload, 1, 0)
         // A router advertisement with a prefix to take an address from, a short lifetime, and DNS servers
         if kind == 134 && testing.draw_bool(source) {
-            length = at_least(length, 16 + 32 + 40)
+            length = max(length, 16 + 32 + 40)
             net_stack.put_u16(payload, 6, cast[u16](testing.draw_below(source, 3)) * 600)
             prefix :: part_of(payload, 16)
             net_stack.put_u8(prefix, 0, 3)
@@ -212,12 +212,12 @@ drawn_v6 :: fn(stack : ptr[net_stack.Stack], source : ptr[mut testing.Source], i
         checksum_at = 2
     }
     else if next == net_stack.PROTOCOL_UDP {
-        length = at_least(length, 8)
+        length = max(length, 8)
         net_stack.put_u16(payload, 4, cast[u16](length))
         checksum_at = 6
     }
     else {
-        length = at_least(length, 20)
+        length = max(length, 20)
         net_stack.put_u8(payload, 12, cast[u8](5 + testing.draw_below(source, 11)) << 4)
     }
     net_stack.put_u16(payload, checksum_at, 0)
@@ -260,11 +260,6 @@ fill :: fn(into : mut u8[], body : u8[]) -> usize {
         }
     }
     return count
-}
-
-/** A length raised to a least, its bytes past what was drawn zeros as the frame was. */
-at_least :: fn(length : usize, least : usize) -> usize {
-    return if length < least { least } else { length }
 }
 
 // ---- TCP
@@ -417,7 +412,7 @@ takes_any_answer #test :: fn(t : ptr[mut testing.T], source : ptr[mut testing.So
             query.socket,
             .V4(ROUTER_V4),
             net_stack.DNS_PORT,
-            part(bytes, 0, at_least(length, 12 + 23))
+            part(bytes, 0, max(length, 12 + 23))
         )
     }
     // Answered or not, it's done within its tries' time, and what it found fits

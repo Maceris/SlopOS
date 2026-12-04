@@ -436,7 +436,7 @@ run_terms :: fn(
     from : usize,
     to : usize
 ) -> Result[Flow, Error] {
-    cursor := Cursor.{code = code, at = from, end = if to <= code.count { to } else { code.count }}
+    cursor := Cursor.{code = code, at = from, end = min(to, code.count)}
     loop {
         if cursor.at >= cursor.end {
             break
@@ -837,7 +837,7 @@ run_extended_statement :: fn(
     if opcode == 0x21 {
         // Stall, in microseconds, at most 100
         microseconds :: evaluate_integer(interpreter, frame, cursor)?
-        interpreter.host.stall(interpreter.host.state, if microseconds < 100 { microseconds } else { 100 })
+        interpreter.host.stall(interpreter.host.state, min(microseconds, 100))
         return .Ok(.Next)
     }
     if opcode == 0x24 || opcode == 0x26 || opcode == 0x27 {

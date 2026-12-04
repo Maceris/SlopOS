@@ -145,7 +145,7 @@ realloc #export #calling_convention(.c) :: fn(block : ptr[u8]?, size : usize) ->
         return cast[ptr[mut u8]](given)
     }
     moved :: allocate(size, cast[usize](header.offset)) or_return null
-    kept :: if size < held { size } else { held }
+    kept :: min(size, held)
     into :: view_of(moved, kept)
     from :: view_of(given, kept)
     for i in 0..<into.count {

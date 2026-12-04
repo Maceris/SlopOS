@@ -837,7 +837,7 @@ take_recorded :: fn(driver : ptr[mut Driver]) {
                  * short write doesn't hand on what an earlier one left
                  */
                 written :: if cast[u64](used.length) >= 8 { cast[u64](used.length) - 8 } else { cast[u64](0) }
-                heard :: if written < bytes { written } else { bytes }
+                heard :: min(written, bytes)
                 from :: view_of(cast[ptr[u8]](here(driver, CAPTURE_FRAMES_PAGE, cast[u64](slot) * bytes)), cast[usize](heard))
                 samples :: cast[usize](audio.PERIOD_FRAMES * audio.CHANNELS)
                 into :: view_of(

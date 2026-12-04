@@ -196,7 +196,7 @@ main :: fn() -> int {
             }
         }
         partition.first = next
-        next = align(next + partition.count)
+        next = align_up(next + partition.count, ALIGN_SECTORS)
         runtime.array_add(&wanted, partition)
     }
     for &partition in wanted {
@@ -294,16 +294,6 @@ fat_image :: fn(output : string, sectors : u64) -> int {
         return 6
     }
     return 0
-}
-
-/**
- * Round a sector up to where a partition may start.
- *
- * @param sector A sector of the image, from 0.
- * @return The least multiple of ALIGN_SECTORS at least sector.
- */
-align :: fn(sector : u64) -> u64 {
-    return (sector + ALIGN_SECTORS - 1) / ALIGN_SECTORS * ALIGN_SECTORS
 }
 
 /**

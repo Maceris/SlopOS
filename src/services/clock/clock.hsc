@@ -341,7 +341,7 @@ read_saved :: fn(service : ptr[mut Clock]) -> i64 {
     defer os.close(file)
     storage : u8[32]
     count :: os.read(file, view_of(&storage[0], storage.count)) or_else 0
-    length := if count < storage.count { count } else { storage.count }
+    length := min(count, storage.count)
     // Its number, a line feed after it or not
     if length > 0 && length <= storage.count && storage[length - 1] == 10 {
         length -= 1

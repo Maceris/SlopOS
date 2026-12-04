@@ -1520,7 +1520,7 @@ delete_from :: fn(
     }
     if node_used(child) * 4 < NODE_SIZE - HEADER_SIZE && count_of(node) > 1 {
         neighbour :: if index + 1 < count_of(node) { index + 1 } else { index - 1 }
-        merge(nodes, tree, node, if neighbour > index { index } else { neighbour })?
+        merge(nodes, tree, node, min(neighbour, index))?
     }
     return .Ok
 }

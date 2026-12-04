@@ -574,7 +574,7 @@ copy_memory :: fn(
         }
         at :: offset + done
         within :: at % frames.FRAME_SIZE
-        part :: min_u64(frames.FRAME_SIZE - within, count - done)
+        part :: min(frames.FRAME_SIZE - within, count - done)
         page :: at / frames.FRAME_SIZE
         frame := cast[u64](0)
         if root.pager_binding != 0 {

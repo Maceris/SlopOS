@@ -377,7 +377,7 @@ file_size :: fn(file : u8[]) -> u64 {
     for i in cast[u64](0)..<count {
         header :: headers + i * 56
         last :: word_of(file, header + 8, 8) + word_of(file, header + 32, 8)
-        end = if last > end { last } else { end }
+        end = max(last, end)
     }
     return if end <= cast[u64](file.count) { end } else { 0 }
 }

@@ -145,11 +145,11 @@ make :: fn(memory_map : boot_info.MemoryRegion[], direct_map_offset : u64) -> Re
     end : u64 = 0
     for region in memory_map {
         if is_reclaimable_ram(region.kind) {
-            end = max_of(end, cast[u64](region.range.base) + region.range.size)
+            end = max(end, cast[u64](region.range.base) + region.range.size)
         }
     }
     frame_count :: end >> FRAME_SHIFT
-    state_size :: round_up(frame_count, FRAME_SIZE)
+    state_size :: align_up(frame_count, FRAME_SIZE)
     state_base : u64 = 0
     for region in memory_map {
         if region.kind == .Usable && region.range.size >= state_size {
@@ -730,37 +730,4 @@ take_first :: fn(allocator : ptr[mut FrameAllocator], order : u64) -> u64 {
     frame :: allocator.lists[order].first >> FRAME_SHIFT
     unlink(allocator, frame, order)
     return frame
-}
-
-/**
- * Round a value up to a multiple of an alignment.
- *
- * @param value The value; within alignment of u64's top, it wraps.
- * @param alignment The alignment, a power of two.
- * @return The smallest multiple of alignment at least value.
- */
-round_up :: fn(value : u64, alignment : u64) -> u64 {
-    return (value + alignment - 1) & ~(alignment - 1)
-}
-
-/**
- * Find the larger of two values.
- *
- * @param a One value, any u64.
- * @param b The other value, any u64.
- * @return The larger, or either when they're equal.
- */
-max_of :: fn(a, b : u64) -> u64 {
-    return if a > b { a } else { b }
-}
-
-/**
- * Find the smaller of two values.
- *
- * @param a One value, any u64.
- * @param b The other value, any u64.
- * @return The smaller, or either when they're equal.
- */
-min_of :: fn(a, b : u64) -> u64 {
-    return if a < b { a } else { b }
 }

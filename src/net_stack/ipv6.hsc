@@ -387,7 +387,7 @@ receive_icmpv6 :: fn(
     if kind == ICMPV6_ECHO_REQUEST && is_ours_v6(stack, destination, false) {
         reply : u8[MAX_FRAME]
         most :: reply.count - IPV6_HEADER - ETHERNET_HEADER
-        bytes :: view_of(&reply[0], if message.count < most { message.count } else { most })
+        bytes :: view_of(&reply[0], min(message.count, most))
         put_bytes(bytes, 0, message)
         put_u8(bytes, 0, ICMPV6_ECHO_REPLY)
         send_icmpv6(stack, destination, source, bytes, stack.hop_limit)
@@ -904,5 +904,5 @@ format_ipv6 :: fn(address : Ipv6, into : mut u8[]) -> usize {
         group += 1
     }
     while true
-    return if written < into.count { written } else { into.count }
+    return min(written, into.count)
 }

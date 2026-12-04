@@ -1257,7 +1257,7 @@ write :: fn(volume : ptr[mut Volume], entry : ptr[mut Entry], offset : u64, from
     if offset > cast[u64](entry.size) {
         old_end :: cast[u64](entry.size)
         cluster_end :: (old_end + volume.cluster_bytes - 1) / volume.cluster_bytes * volume.cluster_bytes
-        zero_range(volume, entry, old_end, if offset < cluster_end { offset } else { cluster_end })?
+        zero_range(volume, entry, old_end, min(offset, cluster_end))?
     }
     done := cast[u64](0)
     cluster := cluster_at(volume, entry.first_cluster, offset / volume.cluster_bytes)? or_return .Error(.Corrupt)

@@ -121,7 +121,7 @@ plan_of :: fn(
                 return files.FileError.WrongType
             }
             text :: slopfs.part(texts, cast[usize](start), cast[usize](end))
-            kept :: if text.count < made.text.count { text.count } else { made.text.count }
+            kept :: min(text.count, made.text.count)
             slopfs.copy_bytes(made.text, 0, slopfs.part(text, 0, kept))
             made.text_bytes = kept
             // Longer than a record keeps: kept whole in the plan, which compares it whole (slopfs.holds)

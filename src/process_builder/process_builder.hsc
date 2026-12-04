@@ -146,7 +146,7 @@ staged :: fn(staging : ptr[mut Staging]?, area : usize, size : u64) -> u64? {
             if kept.addresses[area] != 0 && kept.sizes[area] >= size {
                 return kept.addresses[area]
             }
-            wanted :: if kept.sizes[area] * 2 > size { kept.sizes[area] * 2 } else { page_up(size) }
+            wanted :: if kept.sizes[area] * 2 > size { kept.sizes[area] * 2 } else { align_up(size, PAGE) }
             address :: runtime.reserve_addresses(cast[usize](wanted)) or_return null
             kept.addresses[area] = address
             kept.sizes[area] = wanted
@@ -212,7 +212,7 @@ build :: fn(
         or_return .Error(.Failed))
     defer _ = slop_os.handle_close(cast[slop_os.Handle](space))
     grants_at :: (cast[u64](size_of(slop_os.StartupBlock)) + 7) & ~cast[u64](7)
-    block_size :: page_up(grants_at + cast[u64](grants.count) * cast[u64](size_of(slop_os.Grant)))
+    block_size :: align_up(grants_at + cast[u64](grants.count) * cast[u64](size_of(slop_os.Grant)), PAGE)
     layout :: choose_layout(random, executable.size, block_size)
 
     // The image, loaded and relocated where the builder can reach it, then mapped a segment at a time
@@ -400,13 +400,13 @@ map_segments :: fn(
         }
         segment :: executable.segments[i]
         start :: segment.address & ~(PAGE - 1)
-        end :: page_up(segment.address + segment.memory_size)
+        end :: align_up(segment.address + segment.memory_size, PAGE)
         protection :: segment.protection
         writable :: cast[u32](protection) & cast[u32](slop_os.PROTECTION_WRITE) != 0
         if writable && relro_start < end && relro_end > start {
             // Before the RELRO pages, the RELRO pages read-only, and after
-            middle_start :: max_u64(start, relro_start)
-            middle_end :: min_u64(end, relro_end)
+            middle_start :: max(start, relro_start)
+            middle_end :: min(end, relro_end)
             map_part(image, space, base, start, middle_start, protection)?
             map_part(image, space, base, middle_start, middle_end, slop_os.PROTECTION_READ)?
             map_part(image, space, base, middle_end, end, protection)?
@@ -481,36 +481,4 @@ random_place :: fn(random : ptr[mut random_stream.Stream], start : u64, room : u
         return start
     }
     return start + random_stream.below(random, (room - size) / PAGE + 1) * PAGE
-}
-
-/**
- * Round a size or address up to a whole number of pages.
- *
- * @param value The bytes to round up; at most 2^64 - 4096, or the result wraps.
- * @return value rounded up to a multiple of PAGE, value itself if it's one already.
- */
-page_up :: fn(value : u64) -> u64 {
-    return (value + PAGE - 1) & ~(PAGE - 1)
-}
-
-/**
- * Give the smaller of two numbers.
- *
- * @param a One number, any value.
- * @param b The other number, any value; it's what comes back when the two are equal.
- * @return The smaller, b when they're equal.
- */
-min_u64 :: fn(a : u64, b : u64) -> u64 {
-    return if a < b { a } else { b }
-}
-
-/**
- * Give the larger of two numbers.
- *
- * @param a One number, any value.
- * @param b The other number, any value; it's what comes back when the two are equal.
- * @return The larger, b when they're equal.
- */
-max_u64 :: fn(a : u64, b : u64) -> u64 {
-    return if a > b { a } else { b }
 }

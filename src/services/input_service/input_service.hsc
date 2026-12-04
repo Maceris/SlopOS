@@ -589,9 +589,9 @@ point :: fn(service : ptr[mut Service], index : usize, kind : input.EventKind, e
 /** An absolute axis's value spread from its range to 0 to seat.POSITION_MAX; taken as that range itself without one. */
 spread :: fn(value : i32, low : i32, high : i32) -> i32 {
     if high <= low {
-        return if value < 0 { 0 } else if value > seat.POSITION_MAX { seat.POSITION_MAX } else { value }
+        return clamp(value, 0, seat.POSITION_MAX)
     }
-    clamped :: if value < low { low } else if value > high { high } else { value }
+    clamped :: clamp(value, low, high)
     return cast[i32]((cast[i64](clamped) - cast[i64](low))
         * cast[i64](seat.POSITION_MAX)
         / (cast[i64](high) - cast[i64](low)))

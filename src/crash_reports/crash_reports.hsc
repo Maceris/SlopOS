@@ -316,7 +316,7 @@ make_crash :: fn(process : slop_os.Process, ping : slop_os.Channel?) -> Result[v
     loop {
         ids : u64[64]
         count :: slop_os.process_threads(process, from, ids)?
-        written :: if count < 64 { count } else { 64 }
+        written :: min(count, 64)
         if written == 0 {
             break
         }

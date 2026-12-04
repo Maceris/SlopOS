@@ -86,7 +86,7 @@ Window :: struct {
  */
 start_window :: fn(kernel : ptr[mut Kernel], info : ptr[boot_info.BootInfo], direct_end : u64) {
     direct_start :: info.direct_map_offset & ~(WINDOW_ALIGNMENT - 1)
-    direct_last :: frames.round_up(info.direct_map_offset + direct_end, WINDOW_ALIGNMENT)
+    direct_last :: align_up(info.direct_map_offset + direct_end, WINDOW_ALIGNMENT)
     below :: if direct_start >= KERNEL_HALF_LOW + WINDOW_SIZE {
         (direct_start - KERNEL_HALF_LOW - WINDOW_SIZE) / WINDOW_ALIGNMENT + 1
     }
@@ -166,7 +166,7 @@ map_device :: fn(
     size : u64
 ) -> Result[u64, WindowError] {
     start :: cast[u64](physical) & ~(frames.FRAME_SIZE - 1)
-    end :: frames.round_up(cast[u64](physical) + size, frames.FRAME_SIZE)
+    end :: align_up(cast[u64](physical) + size, frames.FRAME_SIZE)
     address :: map_in_window(kernel, start, end - start, DEVICE_MAPPING)?
     return .Ok(address + (cast[u64](physical) - start))
 }
@@ -183,7 +183,7 @@ map_device :: fn(
  */
 unmap_device :: fn(kernel : ptr[mut Kernel], address : u64, size : u64) {
     start :: address & ~(frames.FRAME_SIZE - 1)
-    unmap_from_window(kernel, start, frames.round_up(address + size, frames.FRAME_SIZE) - start)
+    unmap_from_window(kernel, start, align_up(address + size, frames.FRAME_SIZE) - start)
 }
 
 /**

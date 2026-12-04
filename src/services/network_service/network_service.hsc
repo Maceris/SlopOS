@@ -369,7 +369,7 @@ pump :: fn(service : ptr[mut Service], stack : ptr[mut net_stack.Stack]) {
     }
     stack_deadline :: net_stack.next_deadline(stack)
     racing :: race_deadline(service)
-    deadline :: if racing < stack_deadline { racing } else { stack_deadline }
+    deadline :: min(racing, stack_deadline)
     if deadline != ~cast[u64](0) {
         _ = slop_os.port_set_timer(service.port, TIMER_KEY, deadline)
     }
@@ -1925,7 +1925,7 @@ answer_receive :: fn(service : ptr[mut Service], index : usize) {
     }
     while true
     slot.receiving = false
-    count :: if got.length < payload.count { got.length } else { payload.count }
+    count :: min(got.length, payload.count)
     out := os.Outgoing.{}
     made :: os.begin[datagrams.Response](&out)
     made^ = .Datagram(

@@ -395,7 +395,7 @@ threads_of :: fn(
 ) -> u32 {
     lock_at(&kernel.threads_lock, .Threads)
     defer unlock_at(&kernel.threads_lock, .Threads)
-    kept :: cast[usize](if capacity < 64 { capacity } else { 64 })
+    kept :: cast[usize](min(capacity, 64))
     count := cast[u32](0)
     listed := cast[usize](0)
     with {

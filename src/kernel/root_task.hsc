@@ -161,9 +161,9 @@ start_in :: fn(
     }
     // Room for as many grants as it can be given, which add_grant doesn't pass
     grant_count :: MAX_ROOT_GRANTS
-    block_size :: page_up(
+    block_size :: align_up(
         cast[u64](size_of(slop_os.StartupBlock)) + cast[u64](grant_count + 1) * cast[u64](size_of(slop_os.Grant))
-    )
+    , PAGE)
     layout :: choose_layout(kernel, executable.size, block_size)
     not_loaded :: load_image(kernel, process, space, executable, file, layout.image)
     if (not_loaded is_some) {
@@ -221,7 +221,7 @@ start_in :: fn(
  */
 choose_layout :: fn(kernel : ptr[Kernel], image_size : u64, block_size : u64) -> RootLayout {
     low_address, high_address :: arch.user_address_range()
-    low :: page_up(cast[u64](low_address))
+    low :: align_up(cast[u64](low_address), PAGE)
     high :: cast[u64](high_address) & ~(PAGE - 1)
     quarter :: ((high - low) / 4) & ~(PAGE - 1)
     stack_and_block :: ROOT_STACK_SIZE + PAGE + block_size
@@ -275,27 +275,6 @@ random_bits :: fn(kernel : ptr[Kernel]) -> u64 {
 }
 
 /**
- * Round a number of bytes, or an address, up to whole pages.
- *
- * @param value The bytes or address, at most a page below 2^64, where it would wrap.
- * @return The smallest multiple of PAGE at least value.
- */
-page_up :: fn(value : u64) -> u64 {
-    return (value + PAGE - 1) & ~(PAGE - 1)
-}
-
-/**
- * Find the larger of two numbers.
- *
- * @param a One number, any u64.
- * @param b The number compared with a, any u64.
- * @return Whichever is larger, b when they're equal.
- */
-max_u64 :: fn(a, b : u64) -> u64 {
-    return if a > b { a } else { b }
-}
-
-/**
  * Load the root task's image: the executable, loaded and relocated for base, in a memory object the process owns,
  * mapped in its space a segment at a time with each one's protection, and its RELRO pages read-only.
  *
@@ -344,13 +323,13 @@ load_image :: fn(
         }
         segment :: executable.segments[i]
         start :: segment.address & ~(PAGE - 1)
-        end :: page_up(segment.address + segment.memory_size)
+        end :: align_up(segment.address + segment.memory_size, PAGE)
         protection :: cast[u32](segment.protection)
         writable :: protection & cast[u32](slop_os.PROTECTION_WRITE) != 0
         if writable && relro_start < end && relro_end > start {
             // Before the RELRO pages, the RELRO pages read-only, and after
-            middle_start :: max_u64(start, relro_start)
-            middle_end :: min_u64(end, relro_end)
+            middle_start :: max(start, relro_start)
+            middle_end :: min(end, relro_end)
             failure := map_part(kernel, image, space, base, start, middle_start, protection)
             if (failure is_none) {
                 failure = map_part(
@@ -419,13 +398,13 @@ map_part :: fn(
  */
 copy_into :: fn(kernel : ptr[mut Kernel], memory : ptr[mut Memory], bytes : u8[]) -> bool {
     count :: cast[u64](bytes.count)
-    for page in 0..<page_up(count) / PAGE {
+    for page in 0..<align_up(count, PAGE) / PAGE {
         frame :: frame_for(kernel, memory, page)
         if frame == 0 {
             return false
         }
         offset :: page * PAGE
-        size :: min_u64(PAGE, count - offset)
+        size :: min(PAGE, count - offset)
         intrinsics.mem_copy_non_overlapping(
             cast[mut rawptr](frames.virtual_of(&kernel.frames, cast[boot_info.PhysicalAddress](frame))),
             cast[rawptr](cast[u64](bytes.data) + offset),
@@ -516,7 +495,7 @@ write_startup_block :: fn(
             cast[u64](process),
             kernel.root_budget,
             cast[u64](module.contents.base),
-            page_up(module.contents.size)
+            align_up(module.contents.size, PAGE)
         )
             or_return "no memory object for a module"
         handle :: handle_for(kernel, process, cast[u64](memory), .Memory, true) or_return "no handle to a module"
@@ -551,7 +530,7 @@ write_startup_block :: fn(
  */
 copy_of_command_line :: fn(kernel : ptr[mut Kernel], process : ptr[mut Process]) -> slop_os.Handle? {
     text :: kernel.command_line
-    memory :: create_memory(kernel, cast[u64](process), kernel.root_budget, page_up(cast[u64](text.count) + 1))
+    memory :: create_memory(kernel, cast[u64](process), kernel.root_budget, align_up(cast[u64](text.count) + 1, PAGE))
         or_return null
     if !copy_into(kernel, memory, string_bytes(text)) {
         return null

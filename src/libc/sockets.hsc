@@ -360,7 +360,7 @@ give_endpoint :: fn(into : ptr[mut u8]?, length : ptr[mut u32]?, endpoint : net_
     }
     match into {
         case Some(place) => {
-            count :: if room < whole { room } else { whole }
+            count :: min(room, whole)
             out :: view_of(place, cast[usize](count))
             for &byte, i in out {
                 if i < made.count {
@@ -834,7 +834,7 @@ take_datagram :: fn(socket : ptr[mut Socket]) -> i32 {
                     continue
                 }
                 bytes :: os.items(&into, arrived.bytes)
-                count :: if bytes.count < socket.stash.count { bytes.count } else { socket.stash.count }
+                count :: min(bytes.count, socket.stash.count)
                 for i in 0..<count {
                     if i < bytes.count && i < socket.stash.count {
                         socket.stash[i] = bytes[i]
@@ -909,7 +909,7 @@ receive_udp :: fn(
             return failed(E_AGAIN)
         }
     }
-    count :: if into.count < socket.stash_count { into.count } else { socket.stash_count }
+    count :: min(into.count, socket.stash_count)
     for i in 0..<count {
         if i < into.count && i < socket.stash.count {
             into[i] = socket.stash[i]
@@ -1359,7 +1359,7 @@ describe_udp :: fn(socket : ptr[mut Socket]) -> net_address.Endpoint? {
                 socket.asked_receive = false
                 if !socket.has_stash && !(socket.has_peer && !same_endpoint(arrived.from, socket.peer)) {
                     bytes :: os.items(&into, arrived.bytes)
-                    count :: if bytes.count < socket.stash.count { bytes.count } else { socket.stash.count }
+                    count :: min(bytes.count, socket.stash.count)
                     for i in 0..<count {
                         if i < bytes.count && i < socket.stash.count {
                             socket.stash[i] = bytes[i]

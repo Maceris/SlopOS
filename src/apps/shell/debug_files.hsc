@@ -353,7 +353,7 @@ show_value :: fn(showing : ptr[mut Showing], place : usize, value : u8[], depth 
         show_value(showing, type.base, value, depth)
     }
     else if kind == .Integer {
-        bits :: number_at(value, 0, if type.size <= 8 { type.size } else { 8 })
+        bits :: number_at(value, 0, min(type.size, 8))
         if type.is_signed && type.size < 8 && type.size > 0 && bits >> (type.size * 8 - 1) & 1 != 0 {
             add_shown(showing, message("%", cast[i64](bits | (~cast[u64](0) << (type.size * 8)))))
         }
@@ -385,7 +385,7 @@ show_value :: fn(showing : ptr[mut Showing], place : usize, value : u8[], depth 
         }
     }
     else if kind == .Enum {
-        raw :: number_at(value, 0, if type.size <= 8 { type.size } else { 8 })
+        raw :: number_at(value, 0, min(type.size, 8))
         for constant in type.constants {
             if constant.value == raw {
                 add_shown(showing, message(".%", constant.name))
@@ -454,7 +454,7 @@ show_union :: fn(showing : ptr[mut Showing], type : ptr[schema.Type], value : u8
         return void
     }
     tag_size :: if type.tag < showing.types.types.count { showing.types.types[type.tag].size } else { 0 }
-    index :: number_at(value, 0, if tag_size <= 8 { tag_size } else { 8 })
+    index :: number_at(value, 0, min(tag_size, 8))
     if index >= cast[u64](type.variants.count) {
         add_shown(showing, message("%(tag %)", type.name, index))
         return void

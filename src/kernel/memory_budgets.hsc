@@ -92,8 +92,8 @@ make_root_budget :: fn(kernel : ptr[mut Kernel]) -> u64 {
  * @return The bytes kept, never more than half of free.
  */
 kernel_reserve :: fn(free : u64, mib : u64) -> u64 {
-    asked :: if mib != 0 { mib * MIB } else { max_u64(free / 16, MIN_KERNEL_RESERVE) }
-    return min_u64(asked, free / 2)
+    asked :: if mib != 0 { mib * MIB } else { max(free / 16, MIN_KERNEL_RESERVE) }
+    return min(asked, free / 2)
 }
 
 /**
@@ -419,8 +419,8 @@ move_locked :: fn(object : u64, from_address : u64, to_address : u64, checked : 
  * @param second The other's, or 0 for none; with both 0, nothing is locked.
  */
 lock_budgets :: fn(first : u64, second : u64) {
-    low :: if first < second { first } else { second }
-    high :: if first < second { second } else { first }
+    low :: min(first, second)
+    high :: max(first, second)
     if low == high || low == 0 {
         lock_budget(high)
         return void

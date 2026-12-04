@@ -726,7 +726,7 @@ issued_link :: fn(
         if object != directory && length == 0 {
             continue
         }
-        shown :: if length < path.count { length } else { path.count }
+        shown :: min(length, path.count)
         return .Issued(
             files.IssuedLink.{
                 number = found.number,

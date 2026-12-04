@@ -301,7 +301,7 @@ field_bytes :: fn(interpreter : ptr[mut Interpreter], value #escaping : Value) -
  */
 field_value :: fn(interpreter : ptr[mut Interpreter], bytes : ptr[mut Bytes], bits : u64) -> Value {
     if bits <= 8 * cast[u64](integer_bytes(interpreter)) {
-        return .Integer(take_bits(bytes.data, 0, if bits < 64 { bits } else { 64 }))
+        return .Integer(take_bits(bytes.data, 0, min(bits, 64)))
     }
     return .Buffer(bytes)
 }
@@ -387,7 +387,7 @@ read_field :: fn(
         value :: access_unit(interpreter, frame, node, unit * width, width, false, 0)?
         // The bits of this unit that are the field's
         unit_start :: unit * unit_bits
-        from :: if node.bit_offset > unit_start { node.bit_offset } else { unit_start }
+        from :: max(node.bit_offset, unit_start)
         to :: if node.bit_offset + node.bit_length < unit_start + unit_bits {
             node.bit_offset + node.bit_length
         }
@@ -427,7 +427,7 @@ write_field :: fn(
     last :: (node.bit_offset + node.bit_length - 1) / unit_bits
     for unit in first..=last {
         unit_start :: unit * unit_bits
-        from :: if node.bit_offset > unit_start { node.bit_offset } else { unit_start }
+        from :: max(node.bit_offset, unit_start)
         to :: if node.bit_offset + node.bit_length < unit_start + unit_bits {
             node.bit_offset + node.bit_length
         }

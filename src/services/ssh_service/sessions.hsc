@@ -150,7 +150,7 @@ channel_input :: fn(remote : ptr[mut Remote], number : u32) {
          */
         events_room :: remote.decoded.events.count - remote.decoded.count
         text_room :: remote.decoded.text.count - remote.decoded.text_count
-        room :: if events_room < text_room { events_room } else { text_room }
+        room :: min(events_room, text_room)
         if room < 4 || room > chunk.count {
             break
         }

@@ -954,7 +954,7 @@ close_stream :: fn(service : ptr[mut Service], index : usize) {
         else {
             _ = slop_os.memory_unmap(slop_os.startup_block().space, stream.ring_at)
             _ = slop_os.handle_close(cast[slop_os.Handle](stream.ring))
-            service.ring_bytes -= if stream.ring_bytes <= service.ring_bytes { stream.ring_bytes } else { service.ring_bytes }
+            service.ring_bytes -= min(stream.ring_bytes, service.ring_bytes)
         }
     }
     match stream.resampler {
@@ -1013,7 +1013,7 @@ let_go_retired :: fn(service : ptr[mut Service], oldest : bool) {
         service.retired_count -= 1
         _ = slop_os.memory_unmap(slop_os.startup_block().space, first.at)
         _ = slop_os.handle_close(cast[slop_os.Handle](first.ring))
-        service.ring_bytes -= if first.bytes <= service.ring_bytes { first.bytes } else { service.ring_bytes }
+        service.ring_bytes -= min(first.bytes, service.ring_bytes)
         if oldest {
             return void
         }
@@ -1412,7 +1412,7 @@ mix_one :: fn(service : ptr[mut Service]) -> bool {
     took :: (slop_os.clock_monotonic() or_else began) - began
     if mixed {
         service.total_mix += took
-        service.worst_mix = if took > service.worst_mix { took } else { service.worst_mix }
+        service.worst_mix = max(took, service.worst_mix)
     }
     return mixed
 }

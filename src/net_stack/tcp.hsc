@@ -1066,7 +1066,7 @@ tcp_output :: fn(stack : ptr[mut Stack], tcb : ptr[mut Tcb]) {
         data_end :: tcb.snd_una + cast[u32](tcb.written - tcb.acknowledged)
         unsent :: if seq_lt(tcb.snd_nxt, data_end) { cast[u64](data_end - tcb.snd_nxt) } else { cast[u64](0) }
         flight :: in_flight(tcb)
-        window :: if tcb.snd_wnd < tcb.cwnd { tcb.snd_wnd } else { tcb.cwnd }
+        window :: min(tcb.snd_wnd, tcb.cwnd)
         room :: if window > flight { window - flight } else { cast[u64](0) }
         if unsent > 0 {
             if room == 0 {
@@ -1077,7 +1077,7 @@ tcp_output :: fn(stack : ptr[mut Stack], tcb : ptr[mut Tcb]) {
                 break
             }
             most :: if room < cast[u64](segment_data(tcb)) { room } else { cast[u64](segment_data(tcb)) }
-            length :: if unsent < most { unsent } else { most }
+            length :: min(unsent, most)
             if !send_data(stack, tcb, tcb.snd_nxt, cast[u32](length)) {
                 tcp_abort(stack, connection_number(tcb))
                 return void
@@ -1317,7 +1317,7 @@ send_segment :: fn(stack : ptr[mut Stack], tcb : ptr[mut Tcb], seq : u32, flags 
         put_bytes(bytes, header, payload)
         total += payload.count
     }
-    whole :: view_of(&segment[0], if total < segment.count { total } else { segment.count })
+    whole :: view_of(&segment[0], min(total, segment.count))
     send_tcp(stack, tcb.remote, whole)
 }
 

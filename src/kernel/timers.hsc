@@ -218,7 +218,7 @@ program_deadline :: fn(cpu : ptr[mut PerCpu]) {
     entries :: heap.entries
     if heap.count > 0 && entries.count > 0 {
         earliest :: cast[ptr[TimerEntry]](entries[0]).deadline
-        deadline = if earliest < deadline { earliest } else { deadline }
+        deadline = min(earliest, deadline)
     }
     unlock_at(&heap.lock, .Timers)
     arch.set_deadline(deadline)

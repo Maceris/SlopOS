@@ -316,7 +316,7 @@ axes_of :: fn(transport : ptr[virtio.Transport]) -> input.Axes {
         }
         low :: bit_cast[i32](virtio.read_u32(device, CONFIG_UNION))
         high_read :: bit_cast[i32](virtio.read_u32(device, CONFIG_UNION + 4))
-        high :: if high_read < low { low } else { high_read }
+        high :: max(high_read, low)
         if axis == 0 {
             axes.x_min = low
             axes.x_max = high

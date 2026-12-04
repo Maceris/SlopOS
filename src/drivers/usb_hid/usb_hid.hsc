@@ -428,7 +428,7 @@ parse_layout :: fn(descriptor : u8[]) -> Layout {
                 relative :: data & 4 != 0
                 if page == PAGE_BUTTON {
                     layout.buttons = Field.{offset = bit, size = size}
-                    layout.button_count = if count < 8 { count } else { 8 }
+                    layout.button_count = min(count, 8)
                 }
                 else if page == PAGE_DESKTOP {
                     for i in 0..<cast[usize](count) {

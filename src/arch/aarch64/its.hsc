@@ -205,7 +205,7 @@ device_table_size :: fn(system : ptr[ArchSystem]) -> u64 {
         baser :: read_u64(base, GITS_BASER + cast[u64](n) * 8)
         if (baser >> 56) & 7 == BASER_TYPE_DEVICES {
             entry_size :: ((baser >> 48) & 0x1f) + 1
-            return round_up_64k(entry_size << device_bits_of(read_u64(base, GITS_TYPER)))
+            return align_up(entry_size << device_bits_of(read_u64(base, GITS_TYPER)), 0x10000)
         }
     }
     return 0
@@ -220,16 +220,6 @@ device_table_size :: fn(system : ptr[ArchSystem]) -> u64 {
 device_bits_of :: fn(typer : u64) -> u64 {
     bits :: ((typer >> 13) & 0x1f) + 1
     return if bits > MAX_DEVICE_BITS { MAX_DEVICE_BITS } else { bits }
-}
-
-/**
- * Round a size up to a multiple of 64 KiB.
- *
- * @param value The size in bytes, below 2^64 - 0xffff.
- * @return The smallest multiple of 0x10000 at least value.
- */
-round_up_64k :: fn(value : u64) -> u64 {
-    return (value + 0xffff) & ~cast[u64](0xffff)
 }
 
 /**

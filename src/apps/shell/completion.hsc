@@ -35,7 +35,7 @@ MAX_SUMMARIES :: 32
  *     description, added with context.allocator, for the editor to free.
  */
 complete_line :: fn(shell : ptr[mut Shell], line : u8[], cursor : usize, into : ptr[mut terminal.Completions]) {
-    end :: if cursor < line.count { cursor } else { line.count }
+    end :: min(cursor, line.count)
     start := end
     loop {
         if start == 0 || start > line.count || ends_word(line[start - 1]) {

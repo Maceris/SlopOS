@@ -650,7 +650,7 @@ middle :: fn(
         case _ => return .Error(.WrongType)
     }
     count :: cast[u64](data.count)
-    start :: if index < count { index } else { count }
+    start :: min(index, count)
     stop :: if length < count - start { start + length } else { count }
     from :: cast[usize](start)
     to :: cast[usize](stop)

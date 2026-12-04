@@ -263,7 +263,7 @@ show_first_line :: fn(echo : ptr[mut Echo], into : ptr[mut os.Incoming]) {
             buffer : u8[200]
             read :: os.read(file, buffer[0..<buffer.count]) or_else 0
             os.close(file)
-            count :: if read <= buffer.count { read } else { buffer.count }
+            count :: min(read, buffer.count)
             first := count
             for byte, i in buffer {
                 if i >= count {

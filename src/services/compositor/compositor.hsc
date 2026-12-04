@@ -1483,8 +1483,8 @@ scaled :: fn(value : i32, size : u32) -> i32 {
 move_pointer :: fn(compositor : ptr[mut Compositor], x : i32, y : i32) {
     top :: cast[i32](compositor.info.width) - 1
     bottom :: cast[i32](compositor.info.height) - 1
-    compositor.pointer_x = if x < 0 { 0 } else if x > top { top } else { x }
-    compositor.pointer_y = if y < 0 { 0 } else if y > bottom { bottom } else { y }
+    compositor.pointer_x = clamp(x, 0, top)
+    compositor.pointer_y = clamp(y, 0, bottom)
     tell(compositor, .MoveCursor(display.Position.{x = compositor.pointer_x, y = compositor.pointer_y}))
     if compositor.dragging < MAX_WINDOWS {
         window :: &compositor.windows[compositor.dragging]

@@ -528,7 +528,7 @@ undo :: fn(editor : ptr[mut Editor]) {
  */
 splice_in :: fn(editor : ptr[mut Editor], at : usize, bytes : u8[]) {
     made : u8[..]
-    place :: if at < editor.text.count { at } else { editor.text.count }
+    place :: min(at, editor.text.count)
     for byte, i in editor.text {
         if i == place {
             for each in bytes {
@@ -723,7 +723,7 @@ column_of :: fn(editor : ptr[Editor], at : usize) -> usize {
  * @param keep_column Whether the column it's in becomes the one up and down keep to.
  */
 move_to :: fn(editor : ptr[mut Editor], at : usize, keep_column : bool) {
-    editor.at = if at < editor.text.count { at } else { editor.text.count }
+    editor.at = min(at, editor.text.count)
     if keep_column {
         editor.goal = column_of(editor, editor.at)
     }

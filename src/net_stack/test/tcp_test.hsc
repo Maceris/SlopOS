@@ -284,7 +284,7 @@ run_app :: fn(stack : ptr[mut net_stack.Stack], app : ptr[mut App], accepting : 
     if status.state == .Established || status.state == .CloseWait {
         room :: RING_BYTES - (app.written - status.acknowledged)
         wanted :: app.to_send - app.written
-        count :: if wanted < room { wanted } else { room }
+        count :: min(wanted, room)
         if count > 0 {
             for offset in app.written..<app.written + count {
                 app.send[cast[usize](offset % RING_BYTES)] = pattern(app.sends_seed, offset)

@@ -276,7 +276,7 @@ identify :: fn(
     }
     iommu.registers = base
     iommu.levels = if widest == 48 { 4 } else { 3 }
-    iommu.address_bits = if guest_width < widest { guest_width } else { widest }
+    iommu.address_bits = min(guest_width, widest)
     iommu.iotlb = iotlb
     iommu.faults = faults
     iommu.fault_count = fault_count

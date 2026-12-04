@@ -306,7 +306,7 @@ show_error :: fn(shell : ptr[mut Shell], line : string, at : usize, message : st
     say(shell, text_buffer.as_string(&pointer))
     pointer = text_buffer.make(storage)
     text_buffer.append(&pointer, "  ")
-    before :: language.slice(line, 0, if at < line.count { at } else { line.count })
+    before :: language.slice(line, 0, min(at, line.count))
     language.pad(&pointer, unicode.text_width(string_bytes(before)))
     text_buffer.append(&pointer, "^")
     say(shell, text_buffer.as_string(&pointer))

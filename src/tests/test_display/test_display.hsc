@@ -420,8 +420,8 @@ take_input :: fn(client : ptr[mut Client], index : usize, into : ptr[mut os.Inco
                         moved = true
                     }
                     else if kind == .Motion {
-                        client.x = clamped(client.x + event.x, client.info.width)
-                        client.y = clamped(client.y + event.y, client.info.height)
+                        client.x = clamp(client.x + event.x, 0, cast[i32](client.info.width) - 1)
+                        client.y = clamp(client.y + event.y, 0, cast[i32](client.info.height) - 1)
                         moved = true
                     }
                     else if kind == .Button && event.code == 0 && input.is_pressed(event) {
@@ -441,16 +441,10 @@ take_input :: fn(client : ptr[mut Client], index : usize, into : ptr[mut os.Inco
 /** An absolute axis's value as a pixel across a screen size, its range spread over it. */
 scaled :: fn(value : i32, low : i32, high : i32, size : u32) -> i32 {
     if high <= low {
-        return clamped(value, size)
+        return clamp(value, 0, cast[i32](size) - 1)
     }
     spread :: (cast[i64](value) - cast[i64](low)) * cast[i64](size) / (cast[i64](high) - cast[i64](low) + 1)
-    return clamped(cast[i32](spread), size)
-}
-
-/** A pixel kept on a screen of a size. */
-clamped :: fn(value : i32, size : u32) -> i32 {
-    top :: cast[i32](size) - 1
-    return if value < 0 { 0 } else if value > top { top } else { value }
+    return clamp(cast[i32](spread), 0, cast[i32](size) - 1)
 }
 
 /**

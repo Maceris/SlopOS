@@ -270,7 +270,7 @@ entries_of :: fn(copy : u8[]) -> slop_os.FirmwareTable[] {
     }
     count :: cast[usize](tables.count)
     room :: (copy.count - header) / size_of(slop_os.FirmwareTable)
-    return view_of(cast[ptr[slop_os.FirmwareTable]](&copy[header]), if count < room { count } else { room })
+    return view_of(cast[ptr[slop_os.FirmwareTable]](&copy[header]), min(count, room))
 }
 
 /**

@@ -911,7 +911,7 @@ msi_doorbell :: fn() -> arch_interface.MsiDoorbell? {
     lowest := ~cast[u64](0)
     for i in 0..<cast[usize](system.hart_count) {
         file :: system.harts[i].imsic_file
-        lowest = if file < lowest { file } else { lowest }
+        lowest = min(file, lowest)
     }
     // With groups, each group's files are as far past the lowest group's as its number says, group_stride each
     group_stride :: if system.imsic_group_bits == 0 { cast[u64](0) } else { cast[u64](1) << cast[u64](system.imsic_group_shift) }

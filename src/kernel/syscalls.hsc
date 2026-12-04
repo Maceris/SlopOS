@@ -872,7 +872,7 @@ sys_port_wait :: fn(
             thread,
             found,
             packets.address,
-            cast[u32](min_u64(packets.count, 0xffffffff)),
+            cast[u32](min(packets.count, 0xffffffff)),
             ticks_at(kernel, deadline)
         )
     )
@@ -1231,7 +1231,7 @@ sys_channel_write :: fn(
             thread,
             found,
             bytes.address,
-            cast[u32](min_u64(bytes.count, 0xffffffff)),
+            cast[u32](min(bytes.count, 0xffffffff)),
             batch
         )
     )
@@ -1266,7 +1266,7 @@ sys_channel_read :: fn(
 ) -> Result[slop_os.MessageInfo, slop_os.ChannelError] {
     kernel :: per_cpu().kernel
     found :: end_of(thread, end, cast[slop_os.Rights](0))?
-    match channel_read(kernel, thread, found, buffer.address, cast[u32](min_u64(buffer.count, 0xffffffff))) {
+    match channel_read(kernel, thread, found, buffer.address, cast[u32](min(buffer.count, 0xffffffff))) {
         case Read(read, flags_and_batch) => {
             if !tell(kernel, thread, size, read) {
                 return .Error(.BadBuffer)
@@ -1334,7 +1334,7 @@ sys_channel_send_handles :: fn(
             thread,
             found,
             handles.address,
-            cast[u32](min_u64(handles.count, 0xffffffff)),
+            cast[u32](min(handles.count, 0xffffffff)),
             batch
         )
     )
@@ -1377,7 +1377,7 @@ sys_channel_take_handles :: fn(
         found,
         batch,
         handles.address,
-        cast[u32](min_u64(handles.count, 0xffffffff))
+        cast[u32](min(handles.count, 0xffffffff))
     ) {
         case Taken(taken) => {
             if !tell(kernel, thread, count, taken) {
@@ -1447,7 +1447,7 @@ sys_channel_notify_and_wait :: fn(
             thread,
             cast[ptr[mut Port]](waited),
             packets.address,
-            cast[u32](min_u64(packets.count, 0xffffffff)),
+            cast[u32](min(packets.count, 0xffffffff)),
             ticks_at(kernel, deadline)
         )
     )
@@ -2800,9 +2800,9 @@ sys_process_threads :: fn(
     kernel :: per_cpu().kernel
     target :: target_of(thread, process, slop_os.RIGHT_PROCESS_INSPECT)?
     found : u64[64]
-    capacity :: cast[u32](min_u64(ids.count, 64))
+    capacity :: cast[u32](min(ids.count, 64))
     count :: threads_of(kernel, cast[u64](target), from, &found, capacity)
-    written :: min_u64(cast[u64](count), cast[u64](capacity))
+    written :: min(cast[u64](count), cast[u64](capacity))
     if !copy_to_user(kernel, thread.space, ids.address, cast[u64](&found[0]), written * 8) {
         return .Error(.BadBuffer)
     }

@@ -64,7 +64,7 @@ heap_blocks_keep_their_contents_grown_shrunk_and_freed #test :: fn(t : ptr[mut t
         )
         testing.require(t, error == null, "the heap has room to resize every block, freeing each one's old space")?
         address :: cast[u64](bytes.data)
-        kept :: if size < old_size { size } else { old_size }
+        kept :: min(size, old_size)
         testing.expect(
             t,
             holds(address, kept, cast[u64](i)),

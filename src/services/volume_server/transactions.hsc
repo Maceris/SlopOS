@@ -701,7 +701,7 @@ changes_of :: fn(server : ptr[mut Server], directory : u64, cursor : u64, out : 
         length = found.name_bytes
     }
     kind :: cast[files.ChangeKind](cast[u32](found.kind))
-    shown :: if length < path.count { length } else { path.count }
+    shown :: min(length, path.count)
     return .Changed(files.Change.{kind = kind, name = os.append(out, path[0..<shown]), next = found.next})
 }
 

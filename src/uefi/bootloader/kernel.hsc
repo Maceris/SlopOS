@@ -126,8 +126,8 @@ load_kernel :: fn(file : Pages, random : ptr[Random]) -> LoadedKernel? {
             continue
         }
         end :: address + read_at(file, at + 40, 8)
-        lowest = if address < lowest { address } else { lowest }
-        highest = if end > highest { end } else { highest }
+        lowest = min(address, lowest)
+        highest = max(end, highest)
     }
     lowest = lowest & ~cast[u64](4095)
     highest = (highest + 4095) & ~cast[u64](4095)

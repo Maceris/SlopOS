@@ -231,7 +231,7 @@ map_image :: fn(kernel : ptr[mut Kernel], image : ptr[boot_info.KernelImage], ma
             "no segment of the kernel image is both writable and executable (W^X)"
         )
         start :: cast[u64](segment.virtual_base) & ~(frames.FRAME_SIZE - 1)
-        end :: frames.round_up(cast[u64](segment.virtual_base) + segment.size, frames.FRAME_SIZE)
+        end :: align_up(cast[u64](segment.virtual_base) + segment.size, frames.FRAME_SIZE)
         runtime.assert(
             start >= image_base && end - image_base <= image.physical.size,
             "each segment is inside the kernel image"

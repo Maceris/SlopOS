@@ -767,7 +767,7 @@ read_addresses :: fn(message : u8[], at : usize, count : u16, name : u8[], kind 
             if record.kind == TYPE_CNAME
                 && (name_equals(message, record.owner, view_of(&target[0], target_length)) is_some) {
                 target_length = read_name(message, record.data, view_of(&target[0], target.count)) or_else 0
-                lowest = if record.ttl < lowest { record.ttl } else { lowest }
+                lowest = min(record.ttl, lowest)
                 followed = true
                 break
             }
@@ -798,7 +798,7 @@ read_addresses :: fn(message : u8[], at : usize, count : u16, name : u8[], kind 
             }
             query.count = slot + 1
         }
-        lowest = if record.ttl < lowest { record.ttl } else { lowest }
+        lowest = min(record.ttl, lowest)
     }
     query.life = if lowest == ~cast[u32](0) { cast[u64](0) } else { cast[u64](lowest) * SECOND }
 }

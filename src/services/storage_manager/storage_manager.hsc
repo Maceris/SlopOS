@@ -996,7 +996,7 @@ volume_gone :: fn(state : ptr[mut Manager], slot : usize) {
     }
     served.gone = true
     served.unlocked = false
-    count :: if served.name_bytes < served.name.count { served.name_bytes } else { served.name.count }
+    count :: min(served.name_bytes, served.name.count)
     runtime.log_info(
         "the volume server for the % volume ended",
         if count > 0 { string_of(&served.name[0], count) } else { "" }

@@ -101,12 +101,12 @@ copy_firmware_tables :: fn(
     total := header_bytes
     for table, i in found.tables {
         if i < found.count {
-            total = frames.round_up(total, 8) + table.size
+            total = align_up(total, 8) + table.size
         }
     }
-    total = frames.round_up(total, 8) + ram_bytes
+    total = align_up(total, 8) + ram_bytes
     if own == 2 {
-        total = frames.round_up(total, 8) + cast[u64](size_of(slop_os.FramebufferLayout))
+        total = align_up(total, 8) + cast[u64](size_of(slop_os.FramebufferLayout))
     }
     if total > MAX_FIRMWARE_BYTES {
         runtime.log_error("the firmware tables are too big to copy: % bytes", total)
@@ -117,7 +117,7 @@ copy_firmware_tables :: fn(
         kernel,
         0,
         0,
-        frames.round_up(total, frames.FRAME_SIZE),
+        align_up(total, frames.FRAME_SIZE),
         0,
         cast[u32](slop_os.PROTECTION_READ)
     ) {
@@ -141,7 +141,7 @@ copy_firmware_tables :: fn(
         if i >= found.count || i >= entries.count {
             break
         }
-        offset = frames.round_up(offset, 8)
+        offset = align_up(offset, 8)
         entries[i] = slop_os.FirmwareTable.{
             signature = table.signature,
             size = cast[u32](table.size),
@@ -161,7 +161,7 @@ copy_firmware_tables :: fn(
         offset += table.size
     }
     // The RAM the kernel owns, which wasn't anywhere before, so at physical address 0
-    offset = frames.round_up(offset, 8)
+    offset = align_up(offset, 8)
     last :: found.count
     if last < entries.count {
         entries[last] = slop_os.FirmwareTable.{
@@ -180,7 +180,7 @@ copy_firmware_tables :: fn(
     // The first framebuffer, whose pixels the platform service gives the terminal service
     next :: last + 1
     if own == 2 && next < entries.count && framebuffers.count > 0 {
-        offset = frames.round_up(offset + ram_bytes, 8)
+        offset = align_up(offset + ram_bytes, 8)
         shown :: &framebuffers[0]
         entries[next] = slop_os.FirmwareTable.{
             signature = signature_of("FB  "),

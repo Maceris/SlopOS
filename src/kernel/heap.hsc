@@ -130,7 +130,7 @@ heap_function : runtime.AllocatorFn : fn(
             intrinsics.mem_copy(
                 cast[mut rawptr](result.data),
                 old_memory,
-                if old_size < size { old_size } else { size }
+                min(old_size, size)
             )
         }
         free_block(kernel, cast[u64](old_memory), block_bytes(cast[u64](old_size), cast[u64](alignment)))
@@ -148,7 +148,7 @@ heap_function : runtime.AllocatorFn : fn(
  *     which can be more than LARGEST_BLOCK when the size is.
  */
 block_bytes :: fn(size : u64, alignment : u64) -> u64 {
-    wanted :: if alignment > size { alignment } else { size }
+    wanted :: max(alignment, size)
     if wanted > LARGEST_SMALL {
         return frames.FRAME_SIZE << frames.order_for(wanted)
     }
