@@ -349,16 +349,8 @@ resolve_path :: fn(shell : ptr[Shell], given #escaping : string) -> Result[strin
         add_parts(&parts, shell.directory)?
     }
     add_parts(&parts, rest)?
-    joined : u8[..]
-    for part, i in parts {
-        if i > 0 {
-            runtime.array_add(&joined, cast[u8]('/'))
-        }
-        for byte in string_bytes(part) {
-            runtime.array_add(&joined, byte)
-        }
-    }
-    return .Ok(string_of_bytes(joined))
+    joined :: strings.join(parts[0..<parts.count], "/") or_return .Error("no memory for the path")
+    return .Ok(joined)
 }
 
 /**
