@@ -1,5 +1,7 @@
 package net_stack
 
+import slices from "std:slices"
+
 /*
  * The resolver (decisions/0188, 13e): a stub resolver (RFC 1035, AAAA in RFC 3596) asking recursive servers over UDP,
  * with a cache. resolve starts a lookup of a name's IPv4 or IPv6 addresses or both; each kind is a query of its own,
@@ -404,7 +406,7 @@ normal_name :: fn(name : u8[], into : mut u8[]) -> usize? {
 from_cache :: fn(stack : ptr[mut Stack], lookup : ptr[Lookup], query : ptr[mut Query], v6 : bool) -> bool {
     name :: view_of(&lookup.name[0], lookup.name_length)
     for &entry in stack.resolver.cache {
-        if !entry.used || entry.v6 != v6 || !same_name(view_of(&entry.name[0], entry.name_length), name) {
+        if !entry.used || entry.v6 != v6 || !slices.equal(view_of(&entry.name[0], entry.name_length), name) {
             continue
         }
         if stack.now >= entry.expires {
@@ -442,7 +444,7 @@ cache_answer :: fn(stack : ptr[mut Stack], lookup : ptr[Lookup], query : ptr[Que
     chosen := cast[usize](0)
     soonest := ~cast[u64](0)
     for entry, i in stack.resolver.cache {
-        if entry.used && entry.v6 == v6 && same_name(view_of(&entry.name[0], entry.name_length), name) {
+        if entry.used && entry.v6 == v6 && slices.equal(view_of(&entry.name[0], entry.name_length), name) {
             chosen = i
             break
         }
@@ -464,19 +466,6 @@ cache_answer :: fn(stack : ptr[mut Stack], lookup : ptr[Lookup], query : ptr[Que
     entry.addresses = query.addresses
     entry.count = query.count
     entry.expires = stack.now + life
-}
-
-/** Tell whether two names in the resolver's form are the same: they're lower case already. */
-same_name :: fn(a : u8[], b : u8[]) -> bool {
-    if a.count != b.count {
-        return false
-    }
-    for byte, i in a {
-        if byte != b[i] {
-            return false
-        }
-    }
-    return true
 }
 
 /** Count the active servers. */
@@ -814,7 +803,7 @@ read_addresses :: fn(message : u8[], at : usize, count : u16, name : u8[], kind 
 name_equals :: fn(message : u8[], at : usize, name : u8[]) -> usize? {
     read : u8[MAX_NAME]
     length :: read_name(message, at, view_of(&read[0], read.count)) or_return null
-    if !same_name(view_of(&read[0], length), name) {
+    if !slices.equal(view_of(&read[0], length), name) {
         return null
     }
     return skip_name(message, at)

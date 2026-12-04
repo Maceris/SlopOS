@@ -180,7 +180,7 @@ links_reach_another_volume_and_grant_nothing_further #test :: fn(t : ptr[mut tes
                 testing.require_lt(t, i, 2, "the encrypted volume issued two links, so it lists two")?
                 testing.expect(
                     t,
-                    same_text(path, expected),
+                    string_of_bytes(path) == expected,
                     "a volume lists the links it issued in the order it issued them, by path"
                 )
                 testing.expect_eq(
@@ -332,7 +332,7 @@ lists_link :: fn(end : slop_os.Channel, port : slop_os.Port, name : string) -> b
         listing^ = .List(cursor)
         match ask_dir(end, port, &out, &into) {
             case Listed(entry) => {
-                if same_text(os.items(&into, entry.name), name) {
+                if string_of_bytes(os.items(&into, entry.name)) == name {
                     return entry.kind == .Link
                 }
                 cursor = entry.next

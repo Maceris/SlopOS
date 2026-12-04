@@ -155,7 +155,7 @@ a_path_walks_up_to_its_first_link_and_no_further #test :: fn(t : ptr[mut testing
     walked := testing.require_ok(t, through, "a path through a link walks")?
     testing.expect(t, walked.link, "a path through a link stops at the link")
     testing.expect_eq(t, walked.object, made.docs_link, "the link a path stops at is the one it names")
-    testing.expect(t, same_text(walked.rest, "note"), "what's past the link is the link's to follow")
+    testing.expect(t, walked.rest == "note", "what's past the link is the link's to follow")
     to :: slopfs.walk(home, slopfs.ROOT_OBJECT, "links/docs")
     walked = testing.require_ok(t, to, "a path to a link walks")?
     testing.expect(t, walked.link, "a path ending at a link stops at the link")
@@ -304,23 +304,4 @@ a_link_removed_takes_its_record_with_it #test :: fn(t : ptr[mut testing.T]) -> t
     testing.expect(t, !still, "a link removed takes its record with it")
     _ = commits(t, made.container, "a link's removal commits")
     return .Ok
-}
-
-/**
- * Tell whether two strings are the same.
- *
- * @param a A string, of any length, compared byte for byte.
- * @param b The other string, of any length.
- * @return True if they're the same length and byte for byte alike.
- */
-same_text :: fn(a : string, b : string) -> bool {
-    if a.count != b.count {
-        return false
-    }
-    for character, i in a {
-        if i < b.count && character != b[i] {
-            return false
-        }
-    }
-    return true
 }

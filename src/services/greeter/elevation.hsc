@@ -31,6 +31,7 @@ import events from "../../protocols/events"
 import power as power_protocol from "../../protocols/power"
 import prompt from "../../protocols/prompt"
 import trace from "../../protocols/trace"
+import slices from "std:slices"
 
 /** What's to be asked of the account service once the prompt window's said so, the ask's next frame. */
 Pending :: enum {
@@ -209,7 +210,7 @@ go_on :: fn(greeter : ptr[mut Greeter]) {
             say_asked(asking, "Type the new account's name and password.")
             return void
         }
-        if !same_bytes(ui.contents(&asking.new_password), ui.contents(&asking.again)) {
+        if !slices.equal(ui.contents(&asking.new_password), ui.contents(&asking.again)) {
             say_asked(asking, "The passwords aren't the same. Type them again.")
             wipe(&asking.new_password)
             wipe(&asking.again)
@@ -641,17 +642,4 @@ wipe :: fn(bytes : ptr[mut u8[..]]) {
         byte^ = 0
     }
     runtime.array_free(bytes)
-}
-
-/** Tell whether two byte slices hold the same bytes. */
-same_bytes :: fn(a : u8[], b : u8[]) -> bool {
-    if a.count != b.count {
-        return false
-    }
-    for byte, i in a {
-        if i >= b.count || b[i] != byte {
-            return false
-        }
-    }
-    return true
 }

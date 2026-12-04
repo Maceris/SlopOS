@@ -30,6 +30,7 @@ import service_kit from "../../libraries/service_kit"
 import powerbox from "../../protocols/powerbox"
 import programs from "../../protocols/programs"
 import prompt from "../../protocols/prompt"
+import slices from "std:slices"
 
 /** No channel: what home_end is without a home, and prompt_end once the trusted path's gone. */
 NONE : slop_os.Channel : cast[slop_os.Channel](slop_os.NO_HANDLE)
@@ -793,7 +794,7 @@ spend :: fn(box : ptr[mut Box], name : u8[], cost : u64) -> bool {
     oldest := cast[usize](0)
     for asker, i in box.askers {
         if asker.count == name.count
-            && same_text(asker.name[0..<asker.count], name) {
+            && slices.equal(asker.name[0..<asker.count], name) {
             place = i
         }
         if asker.at < box.askers[oldest].at {
@@ -861,23 +862,10 @@ give_back :: fn(box : ptr[mut Box], name : u8[], amount : u64) {
     most :: ASKS_PER_MINUTE * 1000
     for &asker in box.askers {
         if asker.count == name.count
-            && same_text(asker.name[0..<asker.count], name) {
+            && slices.equal(asker.name[0..<asker.count], name) {
             asker.credit = if asker.credit + amount > most { most } else { asker.credit + amount }
         }
     }
-}
-
-/** Tell whether two byte slices hold the same bytes. */
-same_text :: fn(a : u8[], b : u8[]) -> bool {
-    if a.count != b.count {
-        return false
-    }
-    for byte, i in a {
-        if i >= b.count || b[i] != byte {
-            return false
-        }
-    }
-    return true
 }
 
 /**

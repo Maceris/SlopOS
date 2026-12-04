@@ -336,7 +336,7 @@ open_read_only :: fn(
 holds :: fn(end : slop_os.Channel, port : slop_os.Port, path : string, text : string, buffer : ptr[Buffer]) -> bool {
     bytes : u8[..]
     defer runtime.array_free(&bytes)
-    return read_whole(end, port, path, buffer, &bytes) && same_text(bytes, text)
+    return read_whole(end, port, path, buffer, &bytes) && string_of_bytes(bytes) == text
 }
 
 /**
@@ -365,31 +365,12 @@ connection_holds :: fn(end : slop_os.Channel, port : slop_os.Port, text : string
                 if cast[usize](count) != text.count || cast[usize](count) > window.count {
                     return false
                 }
-                return same_text(window[0..<cast[usize](count)], text)
+                return string_of_bytes(window[0..<cast[usize](count)]) == text
             }
             case _ => return false
         }
     }
     return false
-}
-
-/**
- * Tell whether bytes are a text's.
- *
- * @param bytes The bytes compared, as read back from a file; only read.
- * @param text The text they should be, compared byte for byte; only read.
- * @return Whether they're as long as each other, with the same bytes.
- */
-same_text :: fn(bytes : u8[], text : string) -> bool {
-    if bytes.count != text.count {
-        return false
-    }
-    for character, i in text {
-        if i < bytes.count && bytes[i] != cast[u8](character) {
-            return false
-        }
-    }
-    return true
 }
 
 /**

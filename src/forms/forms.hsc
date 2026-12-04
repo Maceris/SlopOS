@@ -12,6 +12,7 @@ import runtime from "base:runtime"
 import schema from "std:schema"
 import ui from "std:ui"
 import shell_language as language from "../shell_language"
+import slices from "std:slices"
 
 /** The most fields a form has; a program's parameters past them aren't asked for. */
 MAX_FIELDS :: 16
@@ -312,7 +313,7 @@ is_plain_word :: fn(value : u8[]) -> bool {
     }
     word :: value[0..<word_end]
     for keyword in KEYWORDS {
-        if same_bytes(word, string_bytes(keyword)) {
+        if slices.equal(word, string_bytes(keyword)) {
             return false
         }
     }
@@ -321,19 +322,6 @@ is_plain_word :: fn(value : u8[]) -> bool {
 
 /** The shell's keywords, and the names it reads as values, which a bare word mustn't be. */
 KEYWORDS :: string.["catch", "false", "fn", "let", "not", "null", "or", "param", "return", "true", "try"]
-
-/** Tell whether two byte slices hold the same bytes. */
-same_bytes :: fn(a : u8[], b : u8[]) -> bool {
-    if a.count != b.count {
-        return false
-    }
-    for byte, i in a {
-        if i >= b.count || b[i] != byte {
-            return false
-        }
-    }
-    return true
-}
 
 /** Add bytes to the end of an array. */
 add_bytes :: fn(line : ptr[mut u8[..]], bytes : u8[]) {

@@ -52,6 +52,7 @@ import container_service from "../container_service"
 import fat_server from "../fat_server"
 import partition_server from "../partition_server"
 import volume_server from "../volume_server"
+import slices from "std:slices"
 
 /** How often each writable volume served gets an automatic snapshot, in nanoseconds: an hour (decisions/0179). */
 SNAPSHOT_EVERY : u64 : 3600 * 1000000000
@@ -1412,31 +1413,12 @@ served_volume :: fn(state : ptr[mut Manager], index : usize, name : u8[]) -> ptr
                 && each.partition == index
                 && each.name_bytes == name.count
                 && each.name_bytes <= each.name.count
-                && same_bytes(each.name[0..<each.name_bytes], name) {
+                && slices.equal(each.name[0..<each.name_bytes], name) {
                 return each
             }
         }
     }
     return null
-}
-
-/**
- * Tell whether two byte arrays hold the same bytes.
- *
- * @param a One array's bytes, read only.
- * @param b The other's bytes, read only; a different count is never the same.
- * @return Whether they're as long as each other, with the same bytes.
- */
-same_bytes :: fn(a : u8[], b : u8[]) -> bool {
-    if a.count != b.count {
-        return false
-    }
-    for byte, i in a {
-        if i < b.count && byte != b[i] {
-            return false
-        }
-    }
-    return true
 }
 
 /**

@@ -165,7 +165,7 @@ indexes_answer_queries_and_live_queries_follow_commits #test :: fn(t : ptr[mut t
     added :: next_event(t, &live, name)?
     testing.expect_eq(t, added.kind, query.EventKind.Added, "a note committed that matches is Added")
     shown :: if added.name_bytes <= name.count { added.name_bytes } else { cast[usize](0) }
-    testing.expect(t, same_text(view_of(&name[0], shown), "four"), "the note added is named as it's written")
+    testing.expect(t, string_of_bytes(view_of(&name[0], shown)) == "four", "the note added is named as it's written")
     testing.require_none(t, os.delete_file_in(notes, "two"), "a note that matched is removed")?
     testing.require(t, synced(system.end, port), "the removal commits")?
     gone :: next_event(t, &live, name)?

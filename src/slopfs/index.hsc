@@ -441,7 +441,7 @@ same_field :: fn(record : ptr[IndexRecord], field : string) -> bool {
     if count != field.count || count > record.field.count {
         return false
     }
-    return same_bytes(record.field[0..<count], field)
+    return string_of_bytes(record.field[0..<count]) == field
 }
 
 /**

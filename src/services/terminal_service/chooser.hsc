@@ -19,6 +19,7 @@ import text_buffer from "std:text_buffer"
 import account_records from "../../account_records"
 import prompt from "../../protocols/prompt"
 import screen from "../../screen"
+import slices from "std:slices"
 
 /**
  * The first of the port keys the views' prompt connections are bound under: view i's is PROMPT_KEY + i, for i below
@@ -628,7 +629,7 @@ items_of :: fn(service : ptr[mut Service], items : ptr[mut Item[CHOOSER_ENTRIES 
         if (asked.kind == .Directory && !entry.directory) || !contains(name, filter) {
             continue
         }
-        exact = exact || same_bytes(name, filter)
+        exact = exact || slices.equal(name, filter)
         made[count] = Item.{kind = .Entry, entry = i}
         count += 1
     }
@@ -661,7 +662,7 @@ select_best :: fn(service : ptr[mut Service]) {
         }
         if item.kind == .Entry && item.entry < chooser.entries.count {
             entry :: &chooser.entries[item.entry]
-            if same_bytes(first_of(entry.name[0..<entry.name.count], entry.count), filter) {
+            if slices.equal(first_of(entry.name[0..<entry.name.count], entry.count), filter) {
                 chosen = i
                 break
             }
@@ -858,7 +859,7 @@ contains :: fn(name : u8[], part : u8[]) -> bool {
     }
     for start in 0..<(name.count - part.count + 1) {
         end :: start + part.count
-        if start <= end && end <= name.count && same_bytes(name[start..<end], part) {
+        if start <= end && end <= name.count && slices.equal(name[start..<end], part) {
             return true
         }
     }

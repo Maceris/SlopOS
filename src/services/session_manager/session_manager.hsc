@@ -56,6 +56,7 @@ import sound from "../../protocols/sound"
 import surface from "../../protocols/surface"
 import system_records from "../../system_records"
 import powerbox_service from "../powerbox_service"
+import slices from "std:slices"
 
 /** No channel: what a channel field is when there's none. */
 NONE : slop_os.Channel : cast[slop_os.Channel](slop_os.NO_HANDLE)
@@ -1395,7 +1396,7 @@ start_program :: fn(
     refused :: if !is_gui_session(sessions, number) {
         programs.Response.Refused(.NotAllowed)
     }
-    else if name.count == 0 || name.count > programs.MAX_NAME || same_bytes(name, string_bytes("launcher")) {
+    else if name.count == 0 || name.count > programs.MAX_NAME || slices.equal(name, string_bytes("launcher")) {
         programs.Response.Missing
     }
     else if open.count > programs.MAX_OPEN { programs.Response.Refused(.Failed) } else { programs.Response.Done }
@@ -1406,7 +1407,7 @@ start_program :: fn(
             return refused
         }
     }
-    if same_bytes(name, string_bytes("terminal_window")) {
+    if slices.equal(name, string_bytes("terminal_window")) {
         return start_terminal(sessions, number, starting.home, open, starting.activation)
     }
     return launch_gui(
@@ -2480,7 +2481,7 @@ hand_out :: fn(sessions : ptr[mut Manager], executable : slop_os.Memory, name : 
     for &handed in sessions.handed {
         if cast[slop_os.Handle](handed.executable) != slop_os.NO_HANDLE
             && handed.count == name.count
-            && same_bytes(handed.name[0..<handed.count], name)
+            && slices.equal(handed.name[0..<handed.count], name)
             && (slop_os.handle_same(cast[slop_os.Handle](handed.executable), cast[slop_os.Handle](executable))
                 or_else false) {
             given :: slop_os.handle_duplicate(cast[slop_os.Handle](handed.window), info.rights) or_return executable

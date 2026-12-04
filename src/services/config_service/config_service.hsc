@@ -19,6 +19,7 @@ import dir from "std:os/slop_os/dir"
 import time from "std:time"
 import service_kit from "../../libraries/service_kit"
 import config from "../../protocols/config"
+import slices from "std:slices"
 
 /**
  * The most values connections reach at once, since the store started; a ValueFor for another value past this many is
@@ -492,10 +493,10 @@ declare :: fn(
     stored :: read_version(service, value, value.newest) or_return config.ConfigError.NotKept
     defer runtime.free_array(stored)
     held :: os.typed_value[Stored](stored)
-    if !same_bytes(held.schema, schema) {
+    if !slices.equal(held.schema, schema) {
         return write_stored(service, value, schema, default, 0, string_bytes(""))
     }
-    if same_bytes(os.items_of(stored, held.default), default) {
+    if slices.equal(os.items_of(stored, held.default), default) {
         return null
     }
     return write_stored(service, value, schema, default, held.fields, os.items_of(stored, held.override))
@@ -526,7 +527,7 @@ write_version :: fn(
     stored :: read_version(service, value, value.newest) or_return .Error(.NotDeclared)
     defer runtime.free_array(stored)
     held :: os.typed_value[Stored](stored)
-    if checked && !same_bytes(schema, held.schema) {
+    if checked && !slices.equal(schema, held.schema) {
         return .Error(.WrongType)
     }
     match write_stored(service, value, held.schema, os.items_of(stored, held.default), fields, override) {
@@ -940,17 +941,6 @@ valid_name :: fn(name : string) -> bool {
         }
     }
     return true
-}
-
-/**
- * Tell whether two byte arrays hold the same bytes.
- *
- * @param a The first bytes compared; only read.
- * @param b The second bytes compared; only read.
- * @return Whether they're as long as each other, with the same bytes.
- */
-same_bytes :: fn(a : u8[], b : u8[]) -> bool {
-    return string_of_bytes(a) == string_of_bytes(b)
 }
 
 /**

@@ -63,6 +63,7 @@ import sound from "../../protocols/sound"
 import safe_text from "../../safe_text"
 import screen from "../../screen"
 import vt from "../../vt"
+import slices from "std:slices"
 
 /**
  * How long the trusted path waits for the session manager's or the audio service's answer, in nanoseconds, before it
@@ -3237,7 +3238,7 @@ setup_enter :: fn(service : ptr[mut Service]) {
             setup_step(service, .Again)
         }
         case .Again => {
-            if !same_bytes(typed, service.password[0..<service.password_count]) {
+            if !slices.equal(typed, service.password[0..<service.password_count]) {
                 say(service, "The two didn't match. Type the password again.")
                 setup_step(service, .Password)
                 return void
@@ -3684,25 +3685,6 @@ clusters :: fn(bytes : u8[]) -> usize {
         count += 1
     }
     return count
-}
-
-/**
- * Tell whether two byte strings are the same, byte for byte.
- *
- * @param a Bytes compared, only read.
- * @param b Bytes compared with a, only read; the order doesn't matter.
- * @return True if they're the same length and every byte matches; it isn't constant-time.
- */
-same_bytes :: fn(a : u8[], b : u8[]) -> bool {
-    if a.count != b.count {
-        return false
-    }
-    for byte, i in a {
-        if i < b.count && byte != b[i] {
-            return false
-        }
-    }
-    return true
 }
 
 /**

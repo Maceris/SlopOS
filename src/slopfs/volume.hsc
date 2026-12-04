@@ -892,7 +892,7 @@ find_volume :: fn(container : ptr[mut Container], name : string) -> Result[u64?,
         id :: next_volume_id(container, at)? or_return .Ok(null)
         record :: volume_record(container, id)?
         length :: cast[usize](cast[u16](record.name_bytes))
-        if length == name.count && length <= record.name.count && same_bytes(record.name[0..<length], name) {
+        if length == name.count && length <= record.name.count && string_of_bytes(record.name[0..<length]) == name {
             return .Ok(id)
         }
         if id == 0xffffffffffffffff {
@@ -1268,25 +1268,6 @@ entry_name :: fn(list : ptr[EntryList], at : usize, head : ptr[EntryHead]) -> u8
 }
 
 /**
- * Tell whether bytes are a string's.
- *
- * @param a The bytes, as a list's name holds them.
- * @param b The string, as a caller's name.
- * @return True if they're the same length and byte for byte alike.
- */
-same_bytes :: fn(a : u8[], b : string) -> bool {
-    if a.count != b.count {
-        return false
-    }
-    for byte, i in a {
-        if i < b.count && cast[u8](b[i]) != byte {
-            return false
-        }
-    }
-    return true
-}
-
-/**
  * Find an entry in a list by its name, compared byte for byte.
  *
  * @param list The list, as get_entries filled it.
@@ -1297,7 +1278,7 @@ find_in_list :: fn(list : ptr[EntryList], name : string) -> EntryAt? {
     at : usize = 0
     loop {
         head :: entry_head(list, at) or_return null
-        if same_bytes(entry_name(list, at, &head), name) {
+        if string_of_bytes(entry_name(list, at, &head)) == name {
             return EntryAt.{at = at, head = head}
         }
         at = next_entry_at(list, at) or_return null

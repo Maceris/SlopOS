@@ -11,6 +11,7 @@ import powerbox from "../../protocols/powerbox"
 import programs from "../../protocols/programs"
 import session from "../../protocols/session"
 import system_records from "../../system_records"
+import slices from "std:slices"
 
 /*
  * What a session's shell asks of its own session (decisions/0179, 11e4): its programs running, an installation of it
@@ -452,7 +453,7 @@ user_sessions :: fn(sessions : ptr[mut Manager], number : u32) -> u32[] {
     }
     user :: user_of(&sessions.sessions[cast[usize](number)])
     for &other, i in sessions.sessions {
-        if other.in_use && same_bytes(user_of(other), user) {
+        if other.in_use && slices.equal(user_of(other), user) {
             runtime.array_add(&found, cast[u32](i))
         }
     }
@@ -493,25 +494,6 @@ record_of :: fn(name : string, into : ptr[mut u8[system_records.NAME_BYTES]]) ->
         }
     }
     return system_records.valid_name(into, false)
-}
-
-/**
- * Tell whether two byte strings are the same.
- *
- * @param a One.
- * @param b The other.
- * @return True if they have the same bytes.
- */
-same_bytes :: fn(a : u8[], b : u8[]) -> bool {
-    if a.count != b.count {
-        return false
-    }
-    for byte, i in a {
-        if i < b.count && byte != b[i] {
-            return false
-        }
-    }
-    return true
 }
 
 /**

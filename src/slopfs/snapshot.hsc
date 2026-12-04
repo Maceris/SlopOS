@@ -1,6 +1,7 @@
 package slopfs
 
 import runtime from "base:runtime"
+import slices from "std:slices"
 
 /*
  * Snapshots and clones (roadmap 8e, design/storage.md §3), as ZFS has them, by birth times and dead lists. A snapshot
@@ -114,7 +115,7 @@ find_snapshot :: fn(container : ptr[mut Container], id : u64, name : u8[]) -> Re
     snapshot_records(container, id, &snapshots)?
     for each in snapshots {
         record := each.record
-        if equal_bytes(name_of_snapshot(&record), name) {
+        if slices.equal(name_of_snapshot(&record), name) {
             return .Ok(each)
         }
     }
@@ -168,7 +169,7 @@ take_snapshot :: fn(container : ptr[mut Container], id : u64, name : u8[], now :
     number : u64 = 1
     for each in snapshots {
         candidate := each.record
-        if equal_bytes(name_of_snapshot(&candidate), name) {
+        if slices.equal(name_of_snapshot(&candidate), name) {
             return .Error(.AlreadyExists)
         }
         if each.number >= number {
@@ -601,25 +602,6 @@ open_snapshot :: fn(
 }
 
 /**
- * Tell whether two byte strings are the same.
- *
- * @param a A byte string, of any length.
- * @param b The other byte string, of any length.
- * @return True if they're the same length and byte for byte alike.
- */
-equal_bytes :: fn(a : u8[], b : u8[]) -> bool {
-    if a.count != b.count {
-        return false
-    }
-    for byte, i in a {
-        if i < b.count && b[i] != byte {
-            return false
-        }
-    }
-    return true
-}
-
-/**
  * Find a volume in the container by its name, as bytes.
  *
  * @param container The container, mounted: what it reads includes its transaction's changes not yet committed.
@@ -635,7 +617,7 @@ find_volume_named :: fn(container : ptr[mut Container], name : u8[]) -> Result[u
         id :: next_volume_id(container, at)? or_return .Ok(null)
         record :: volume_record(container, id)?
         length :: cast[usize](cast[u16](record.name_bytes))
-        if length <= record.name.count && equal_bytes(record.name[0..<length], name) {
+        if length <= record.name.count && slices.equal(record.name[0..<length], name) {
             return .Ok(id)
         }
         if id == 0xffffffffffffffff {

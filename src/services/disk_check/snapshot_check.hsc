@@ -109,7 +109,7 @@ snapshots_read_as_the_volume_was_and_clone #test :: fn(t : ptr[mut testing.T]) -
                 name :: os.items(&into, info.name)
                 testing.expect(
                     t,
-                    same_text(name, SNAPSHOT),
+                    string_of_bytes(name) == SNAPSHOT,
                     "the system volume's first snapshot is the one just taken, its only one"
                 )
             }
@@ -180,7 +180,7 @@ snapshots_read_as_the_volume_was_and_clone #test :: fn(t : ptr[mut testing.T]) -
             defer runtime.array_free(&back)
             testing.expect(
                 t,
-                read_whole_read_only(root.end, sealed_port, SEALED_FILE, buffer, &back) && same_text(back, text),
+                read_whole_read_only(root.end, sealed_port, SEALED_FILE, buffer, &back) && string_of_bytes(back) == text,
                 "a snapshot of an encrypted volume reads, decrypted, as the volume did"
             )
         }

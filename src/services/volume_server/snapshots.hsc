@@ -10,6 +10,7 @@ import strings from "std:strings"
 import time from "std:time"
 import container from "../../protocols/container"
 import slopfs from "../../slopfs"
+import slices from "std:slices"
 
 /*
  * Snapshots through dir (decisions/0179): Snapshot takes one of the whole volume, Snapshots lists them, and
@@ -187,7 +188,7 @@ past_named :: fn(server : ptr[mut Server], name : u8[]) -> Result[usize, files.F
             case Some(_) => {
                 if past.name_length == name.count
                     && past.name_length <= past.name.count
-                    && same_name(past.name[0..<past.name_length], name) {
+                    && slices.equal(past.name[0..<past.name_length], name) {
                     return .Ok(i)
                 }
             }
@@ -272,25 +273,6 @@ past_named :: fn(server : ptr[mut Server], name : u8[]) -> Result[usize, files.F
         }
     }
     return .Ok(free)
-}
-
-/**
- * Tell whether two names have the same bytes.
- *
- * @param a One name's bytes.
- * @param b The other's; a different count is never the same.
- * @return Whether they're as long as each other, with the same bytes.
- */
-same_name :: fn(a : u8[], b : u8[]) -> bool {
-    if a.count != b.count {
-        return false
-    }
-    for byte, i in a {
-        if i < b.count && byte != b[i] {
-            return false
-        }
-    }
-    return true
 }
 
 /**
