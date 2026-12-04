@@ -39,7 +39,7 @@ run_chaos :: fn(supervisor : ptr[mut Supervisor], kills : u64, given_seed : u64)
     killed : bool[MAX_STARTED]
     failed := 0
     made := cast[u64](0)
-    state := seed
+    generator := random.seeded(seed)
     for round in 0..<(if kills < MAX_CHAOS { kills } else { cast[u64](MAX_CHAOS) }) {
         // The candidates left: running, started again when they end, and not killed yet
         count := cast[u64](0)
@@ -51,8 +51,7 @@ run_chaos :: fn(supervisor : ptr[mut Supervisor], kills : u64, given_seed : u64)
         if count == 0 {
             break
         }
-        state = next_state(state)
-        pick := state % count
+        pick := random.generator_below(&generator, count)
         index := NOWHERE
         for entry, i in supervisor.started {
             if i < supervisor.started_count && i < killed.count && !killed[i] && may_kill(supervisor, i) {
@@ -190,18 +189,4 @@ answers :: fn(supervisor : ptr[mut Supervisor], index : usize) -> bool {
         }
         pause(supervisor, 10_000_000)
     }
-}
-
-/**
- * Step a xorshift64 generator: test_chaos's choices, from its seed.
- *
- * @param state The state, not 0.
- * @return The next state.
- */
-next_state :: fn(state : u64) -> u64 {
-    x := state
-    x ~= x << 13
-    x ~= x >> 7
-    x ~= x << 17
-    return x
 }

@@ -3,6 +3,7 @@ package slopfs_test
 import runtime from "base:runtime"
 import testing from "std:testing"
 import slopfs from ".."
+import random from "std:random"
 
 /*
  * The container and its volumes: an empty disk isn't mounted, and a formatted one is; a volume made with directories
@@ -640,19 +641,19 @@ files_match_a_model_through_random_writes_cuts_and_mounts #test :: fn(t : ptr[mu
         model.object = testing.require_ok(t, making, "a file is made for each model")?
         model.size = 0
     }
-    random := Random.{state = 0x1234567887654321}
+    generator := random.seeded(0x1234567887654321)
     data :: made.data
     for step in 0..<600 {
-        which :: cast[usize](next_random(&random) % FILES)
+        which :: cast[usize](random.generator_u64(&generator) % FILES)
         if which >= models.files.count {
             continue
         }
         model :: &models.files[which]
-        choice :: next_random(&random) % 10
+        choice :: random.generator_u64(&generator) % 10
         if choice < 6 {
-            offset :: cast[usize](next_random(&random) % (MODEL_BYTES - 1))
+            offset :: cast[usize](random.generator_u64(&generator) % (MODEL_BYTES - 1))
             room :: MODEL_BYTES - offset
-            length := cast[usize](next_random(&random) % 70000) + 1
+            length := cast[usize](random.generator_u64(&generator) % 70000) + 1
             if length > room {
                 length = room
             }
@@ -660,7 +661,7 @@ files_match_a_model_through_random_writes_cuts_and_mounts #test :: fn(t : ptr[mu
                 testing.fail(t, "a write is at most 70000 bytes, which the buffer holds")
                 return .Error(.Failed)
             }
-            pattern(data.bytes[0..<length], next_random(&random))
+            pattern(data.bytes[0..<length], random.generator_u64(&generator))
             writing :: slopfs.write(made.volume, model.object, cast[u64](offset), data.bytes[0..<length])
             require_done(t, writing, "a write within a modelled file's 300000 bytes fits the disk")?
             for i in 0..<length {
@@ -679,7 +680,7 @@ files_match_a_model_through_random_writes_cuts_and_mounts #test :: fn(t : ptr[mu
             }
         }
         else if choice < 8 {
-            size :: cast[usize](next_random(&random) % MODEL_BYTES)
+            size :: cast[usize](random.generator_u64(&generator) % MODEL_BYTES)
             sizing :: slopfs.set_size(made.volume, model.object, cast[u64](size))
             require_done(t, sizing, "a modelled file is cut or grown")?
             for i in model.size..<size {

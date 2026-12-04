@@ -6,6 +6,7 @@ import os from "std:os"
 import testing from "std:testing"
 import slopfs from ".."
 import memory from "std:memory"
+import random from "std:random"
 
 /*
  * The fuzzer (design/storage.md §9): an image with a volume of files and directories in it, damaged in many ways, each
@@ -111,8 +112,8 @@ check_drawn :: fn(
     }
     else {
         // A node changed and resealed, as mutate_sealed's generator chooses from the seed drawn
-        random := Random.{state = testing.draw[u64](source) | 1}
-        mutate_sealed(disk, &random)
+        generator := random.seeded(testing.draw[u64](source) | 1)
+        mutate_sealed(disk, &generator)
     }
     survived := Survived.{}
     exercise(&image.device, &survived, image.sealed)
@@ -236,25 +237,25 @@ check_fuzz :: fn(t : ptr[mut testing.T], sealed : bool) -> testing.Outcome {
         case Ok(text) => rounds = number_of(text) or_else rounds
         case Error(failure) => {}
     }
-    random := Random.{state = 0xf0f0f0f00f0f0f0f}
+    generator := random.seeded(0xf0f0f0f00f0f0f0f)
     survived := Survived.{}
     for round in 0..<rounds {
         memory.copy(disk.bytes, base)
         way :: round % 3
         if way == 0 {
-            flips :: next_random(&random) % 8 + 1
+            flips :: random.generator_u64(&generator) % 8 + 1
             for flip_index in 0..<flips {
-                at :: cast[usize](next_random(&random) % cast[u64](disk.bytes.count))
-                change :: cast[u8](next_random(&random) % 255 + 1)
+                at :: cast[usize](random.generator_u64(&generator) % cast[u64](disk.bytes.count))
+                change :: cast[u8](random.generator_u64(&generator) % 255 + 1)
                 if at < disk.bytes.count {
                     disk.bytes[at] = disk.bytes[at] ~ change
                 }
             }
         }
         else if way == 1 {
-            from :: next_random(&random) % FUZZ_BLOCKS
-            to :: next_random(&random) % FUZZ_BLOCKS
-            zero :: next_random(&random) % 4 == 0
+            from :: random.generator_u64(&generator) % FUZZ_BLOCKS
+            to :: random.generator_u64(&generator) % FUZZ_BLOCKS
+            zero :: random.generator_u64(&generator) % 4 == 0
             for i in 0..<cast[usize](slopfs.BLOCK_BYTES) {
                 source :: cast[usize](from * slopfs.BLOCK_BYTES) + i
                 target :: cast[usize](to * slopfs.BLOCK_BYTES) + i
@@ -264,7 +265,7 @@ check_fuzz :: fn(t : ptr[mut testing.T], sealed : bool) -> testing.Outcome {
             }
         }
         else {
-            mutate_sealed(disk, &random)
+            mutate_sealed(disk, &generator)
         }
         exercise(&device, &survived, sealed)
         survived.rounds += 1
@@ -370,9 +371,9 @@ use_volume :: fn(volume : ptr[mut slopfs.Volume]) {
  * Only BLAKE3 seals are made again, so on an encrypted volume a node of its own tree changed this way doesn't open.
  *
  * @param disk The disk, changed in place.
- * @param random The generator choosing what changes.
+ * @param generator The generator choosing what changes.
  */
-mutate_sealed :: fn(disk : ptr[mut Disk], random : ptr[mut Random]) {
+mutate_sealed :: fn(disk : ptr[mut Disk], generator : ptr[mut random.Generator]) {
     newest : usize = 0
     newest_transaction : u64 = 0
     for slot in 0..<slopfs.RING_BLOCKS {
@@ -390,15 +391,15 @@ mutate_sealed :: fn(disk : ptr[mut Disk], random : ptr[mut Random]) {
         return void
     }
     checkpoint :: cast[ptr[mut slopfs.Checkpoint]](&disk.bytes[newest])
-    which :: next_random(random) % 3
+    which :: random.generator_u64(generator) % 3
     if which == 0 {
-        mutate_at(disk, &checkpoint.space_map, false, random, 0)
+        mutate_at(disk, &checkpoint.space_map, false, generator, 0)
     }
     else if which == 1 {
-        mutate_at(disk, &checkpoint.owners, false, random, 0)
+        mutate_at(disk, &checkpoint.owners, false, generator, 0)
     }
     else {
-        mutate_at(disk, &checkpoint.volumes, true, random, 0)
+        mutate_at(disk, &checkpoint.volumes, true, generator, 0)
     }
     if newest < disk.bytes.count {
         slopfs.seal_record(view_of(&disk.bytes[newest], slopfs.size_of_checkpoint()), &checkpoint.seal)
@@ -413,7 +414,7 @@ mutate_sealed :: fn(disk : ptr[mut Disk], random : ptr[mut Random]) {
  * @param disk The disk, changed in place.
  * @param pointer The node's pointer, its seal changed.
  * @param volumes Whether it's of the volumes tree, whose leaves' values may start with a volume's root.
- * @param random The generator choosing what changes.
+ * @param generator The generator choosing what changes.
  * @param depth How far down it is, from 0; nothing goes past 8 down.
  * @return True if the node, or one beneath it, was changed; false if the pointer points nowhere on the disk.
  */
@@ -421,7 +422,7 @@ mutate_at :: fn(
     disk : ptr[mut Disk],
     pointer : ptr[mut slopfs.BlockPointer],
     volumes : bool,
-    random : ptr[mut Random],
+    generator : ptr[mut random.Generator],
     depth : int
 ) -> bool {
     start :: cast[usize](cast[u64](pointer.address) * slopfs.BLOCK_BYTES)
@@ -440,30 +441,30 @@ mutate_at :: fn(
     count :: slopfs.count_of(node)
     level :: slopfs.level_of(node)
     descended := false
-    if next_random(random) % 4 != 0 && depth < 8 {
+    if random.generator_u64(generator) % 4 != 0 && depth < 8 {
         if level > 0 && count > 0 && count <= slopfs.BRANCH_CAPACITY {
-            entry :: slopfs.entry_at(node, cast[usize](next_random(random)) % count)
-            descended = mutate_at(disk, &entry.child, volumes, random, depth + 1)
+            entry :: slopfs.entry_at(node, cast[usize](random.generator_u64(generator)) % count)
+            descended = mutate_at(disk, &entry.child, volumes, generator, depth + 1)
         }
         else if level == 0 && volumes && count > 0 && count <= slopfs.LEAF_CAPACITY {
-            index :: cast[usize](next_random(random)) % count
+            index :: cast[usize](random.generator_u64(generator)) % count
             value :: slopfs.value_of(node, index)
             if value.count >= 64 {
                 root :: cast[ptr[mut slopfs.BlockPointer]](value.data)
-                descended = mutate_at(disk, root, false, random, depth + 1)
+                descended = mutate_at(disk, root, false, generator, depth + 1)
             }
         }
     }
     if !descended {
         // Mostly the header and items, where the structure is, now and then anywhere
         span := slopfs.HEADER_SIZE + count * slopfs.ITEM_SIZE + 64
-        if span > node.bytes.count || next_random(random) % 4 == 0 {
+        if span > node.bytes.count || random.generator_u64(generator) % 4 == 0 {
             span = node.bytes.count
         }
-        flips :: next_random(random) % 4 + 1
+        flips :: random.generator_u64(generator) % 4 + 1
         for flip_index in 0..<flips {
-            at :: cast[usize](next_random(random)) % span
-            change :: cast[u8](next_random(random) % 255 + 1)
+            at :: cast[usize](random.generator_u64(generator)) % span
+            change :: cast[u8](random.generator_u64(generator) % 255 + 1)
             if at < node.bytes.count {
                 node.bytes[at] = node.bytes[at] ~ change
             }

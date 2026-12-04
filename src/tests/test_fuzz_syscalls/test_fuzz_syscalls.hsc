@@ -27,6 +27,7 @@ import process_manager from "std:os/slop_os/process_manager"
 import testing from "std:testing"
 import log_line from "../../log_line"
 import test_kit from "../../test_kit"
+import random from "std:random"
 
 /** The test's name, which starts each line it logs. */
 NAME :: "test_fuzz_syscalls"
@@ -152,8 +153,8 @@ Fuzzer :: struct {
     seen : mut u8[],
     /** The inputs kept. */
     kept : Input[..],
-    /** The random generator for changing inputs, xorshift64*. */
-    random : u64,
+    /** The random generator for changing inputs. */
+    generator : random.Generator,
     totals : Totals,
 }
 
@@ -326,7 +327,7 @@ survives_calls_drawn_from_the_abi_table #test :: fn(t : ptr[mut testing.T]) -> t
     given :: test_kit.given(t, Given)?
     seed :: if FUZZ_SEED != 0 { FUZZ_SEED } else { 0x9e3779b97f4a7c15 ~ (slop_os.clock_monotonic() or_else 1) }
     log_line.write(given.log, "%: seed % (fuzz_seed=% replays it)", NAME, seed, seed)
-    fuzzer := Fuzzer.{log = given.log, random = seed}
+    fuzzer := Fuzzer.{log = given.log, generator = random.seeded(seed)}
     defer {
         runtime.array_free(&fuzzer.kept)
         if fuzzer.counters.count > 0 {
@@ -522,39 +523,39 @@ draw_pooled :: fn(fuzzer : ptr[Fuzzer], source : ptr[mut testing.Source], wanted
  * @param input Where it goes.
  */
 choose_input :: fn(fuzzer : ptr[mut Fuzzer], input : ptr[mut Input]) {
-    if fuzzer.kept.count == 0 || next_random(fuzzer) % 8 == 0 {
+    if fuzzer.kept.count == 0 || random.generator_u64(&fuzzer.generator) % 8 == 0 {
         input.count = INPUT_BYTES
         for i in 0..<input.bytes.count {
-            input.bytes[i] = cast[u8](next_random(fuzzer))
+            input.bytes[i] = cast[u8](random.generator_u64(&fuzzer.generator))
         }
         return void
     }
-    from :: cast[usize](next_random(fuzzer) % cast[u64](fuzzer.kept.count))
+    from :: cast[usize](random.generator_u64(&fuzzer.generator) % cast[u64](fuzzer.kept.count))
     if from < fuzzer.kept.count {
         input^ = fuzzer.kept[from]
     }
-    changes :: next_random(fuzzer) % 4 + 1
+    changes :: random.generator_u64(&fuzzer.generator) % 4 + 1
     for change in 0..<changes {
-        at :: cast[usize](next_random(fuzzer) % INPUT_BYTES)
+        at :: cast[usize](random.generator_u64(&fuzzer.generator) % INPUT_BYTES)
         if at >= input.bytes.count {
             continue
         }
-        way :: next_random(fuzzer) % 4
+        way :: random.generator_u64(&fuzzer.generator) % 4
         if way == 0 {
-            input.bytes[at] = cast[u8](next_random(fuzzer))
+            input.bytes[at] = cast[u8](random.generator_u64(&fuzzer.generator))
         }
         else if way == 1 {
-            input.bytes[at] = input.bytes[at] ~ cast[u8](1 << (next_random(fuzzer) % 8))
+            input.bytes[at] = input.bytes[at] ~ cast[u8](1 << (random.generator_u64(&fuzzer.generator) % 8))
         }
         else if way == 2 {
-            edge :: cast[usize](next_random(fuzzer) % cast[u64](EDGE_BYTES.count))
+            edge :: cast[usize](random.generator_u64(&fuzzer.generator) % cast[u64](EDGE_BYTES.count))
             if edge < EDGE_BYTES.count {
                 input.bytes[at] = EDGE_BYTES[edge]
             }
         }
         else {
             // A run of bytes from another kept input
-            other :: cast[usize](next_random(fuzzer) % cast[u64](fuzzer.kept.count))
+            other :: cast[usize](random.generator_u64(&fuzzer.generator) % cast[u64](fuzzer.kept.count))
             if other < fuzzer.kept.count {
                 from_other :: fuzzer.kept[other]
                 for byte, i in from_other.bytes {
@@ -798,7 +799,7 @@ keep :: fn(fuzzer : ptr[mut Fuzzer], input : ptr[Input]) {
         runtime.array_add(&fuzzer.kept, input^)
         return void
     }
-    at :: cast[usize](next_random(fuzzer) % MOST_KEPT)
+    at :: cast[usize](random.generator_u64(&fuzzer.generator) % MOST_KEPT)
     if at < fuzzer.kept.count {
         fuzzer.kept[at] = input^
     }
@@ -823,21 +824,6 @@ report_progress :: fn(fuzzer : ptr[Fuzzer]) {
         fuzzer.kept.count,
         fuzzer.pool_count
     )
-}
-
-/**
- * Get the next random number, xorshift64*.
- *
- * @param fuzzer The fuzzer, whose generator moves on.
- * @return A number, any u64.
- */
-next_random :: fn(fuzzer : ptr[mut Fuzzer]) -> u64 {
-    x := fuzzer.random | 1
-    x = x ~ (x >> 12)
-    x = x ~ (x << 25)
-    x = x ~ (x >> 27)
-    fuzzer.random = x
-    return x * 0x2545f4914f6cdd1d
 }
 
 main :: fn(

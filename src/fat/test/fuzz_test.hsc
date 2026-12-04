@@ -4,6 +4,7 @@ import runtime from "base:runtime"
 import os from "std:os"
 import testing from "std:testing"
 import fat from ".."
+import random from "std:random"
 
 /*
  * The fuzzer for FAT's mount path (design/storage.md §9): a volume with directories and files, damaged where its
@@ -195,19 +196,19 @@ check_fuzz :: fn(t : ptr[mut testing.T], image : ptr[mut Image], device : fat.De
         case Error(failure) => {}
     }
     regions :: structure_regions(&volume)
-    random := Random.{state = 0xfa7fa7fa7fa7fa7f}
+    generator := random.seeded(0xfa7fa7fa7fa7fa7f)
     image.undoing = true
     mounted : u64 = 0
     for round in 0..<rounds {
-        flips :: next_random(&random) % 6 + 1
+        flips :: random.generator_u64(&generator) % 6 + 1
         for flip_index in 0..<flips {
-            region :: cast[usize](next_random(&random) % 4) * 2
+            region :: cast[usize](random.generator_u64(&generator) % 4) * 2
             if region >= regions.count - 1 {
                 continue
             }
-            sector :: regions[region] + next_random(&random) % regions[region + 1]
-            at :: sector * fat.SECTOR_BYTES + next_random(&random) % fat.SECTOR_BYTES
-            change :: cast[u8](next_random(&random) % 255 + 1)
+            sector :: regions[region] + random.generator_u64(&generator) % regions[region + 1]
+            at :: sector * fat.SECTOR_BYTES + random.generator_u64(&generator) % fat.SECTOR_BYTES
+            change :: cast[u8](random.generator_u64(&generator) % 255 + 1)
             save_sector(image, sector)
             index :: cast[usize](at)
             if index < image.bytes.count {
@@ -332,26 +333,6 @@ walk :: fn(volume : ptr[mut fat.Volume], directory : u32, depth : int) {
     }
 }
 
-/** A random number generator, xorshift64*, as slopfs's tests have it: the same numbers for the same seed. */
-Random :: struct {
-    /** The generator's state; never 0, which would give only 0s. */
-    state : u64,
-}
-
-/**
- * Get the next random number.
- *
- * @param random The generator, its state advanced.
- * @return A number, any u64.
- */
-next_random :: fn(random : ptr[mut Random]) -> u64 {
-    x := random.state
-    x = x ~ (x >> 12)
-    x = x ~ (x << 25)
-    x = x ~ (x >> 27)
-    random.state = x
-    return x * 0x2545f4914f6cdd1d
-}
 
 /**
  * Read a decimal number, as SLOPOS_FUZZ_ROUNDS gives one.

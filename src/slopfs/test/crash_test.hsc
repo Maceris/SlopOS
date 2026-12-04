@@ -5,6 +5,7 @@ import crypto from "std:crypto"
 import testing from "std:testing"
 import slopfs from ".."
 import memory from "std:memory"
+import random from "std:random"
 
 /*
  * The crash-state tester (design/storage.md §9, after CrashMonkey, Mohan et al., OSDI 2018): a workload of commits run
@@ -401,7 +402,7 @@ replay :: fn(
     defer runtime.free_array(snapshot)
     memory.copy(running, base)
     memory.copy(snapshot, base)
-    random := Random.{state = 0x5eed5eed5eed5eed}
+    generator := random.seeded(0x5eed5eed5eed5eed)
     replayed := Replayed.{}
     interval_start : usize = 0
     WHOLE :: "an image a crash could leave mounts, checks out whole, holds the last acknowledged commit or the one being made, and takes another commit"
@@ -427,7 +428,7 @@ replay :: fn(
         for subset in 0..<SUBSETS {
             memory.copy(scratch.bytes, snapshot)
             for i in interval_start..<at {
-                chosen :: next_random(&random) % 2 == 0
+                chosen :: random.generator_u64(&generator) % 2 == 0
                 if chosen && i < recorded.log.count {
                     apply(scratch.bytes, recorded, recorded.log[i], false)
                 }

@@ -13,6 +13,7 @@ import maps from "std:maps"
 import testing from "std:testing"
 import slopfs from ".."
 import hosted_faults from "../../robustness/hosted"
+import random from "std:random"
 
 /** The size of a test disk, in 4 KiB blocks: 32 MiB. */
 BLOCKS : u64 : 8192
@@ -166,26 +167,6 @@ bump_release :: fn(space : rawptr, address : u64, blocks : u64, owner : u64, bir
     bump.released += blocks
 }
 
-/** A random number generator, xorshift64*, for keys that look random and come out the same every run. */
-Random :: struct {
-    /** The generator's state; never 0, which would give only 0s. */
-    state : u64,
-}
-
-/**
- * Get the next random number.
- *
- * @param random The generator, its state advanced.
- * @return A number, any u64.
- */
-next_random :: fn(random : ptr[mut Random]) -> u64 {
-    x := random.state
-    x = x ~ (x >> 12)
-    x = x ~ (x << 25)
-    x = x ~ (x >> 27)
-    random.state = x
-    return x * 0x2545f4914f6cdd1d
-}
 
 /**
  * Open the test volume, 1: as it is, or unlocked with the tests' passphrase.
@@ -451,11 +432,11 @@ grown :: fn(t : ptr[mut testing.T]) -> Result[Grown, testing.Stopped] {
  * @return Ok once every step is done; Error(Failed), the failure recorded, if the tree refused one.
  */
 grow :: fn(t : ptr[mut testing.T], made : ptr[mut Grown]) -> testing.Outcome {
-    random := Random.{state = 0x9e3779b97f4a7c15}
+    generator := random.seeded(0x9e3779b97f4a7c15)
     value : u8[TREE_VALUE_BYTES]
     for step in 0..<20000 {
-        object :: next_random(&random) % TREE_KEYS
-        choice :: next_random(&random) % 4
+        object :: random.generator_u64(&generator) % TREE_KEYS
+        choice :: random.generator_u64(&generator) % 4
         key :: slopfs.key_of(object, .Object, 0)
         if choice == 0 {
             deleted :: slopfs.tree_delete(&made.nodes, &made.tree, key)
@@ -469,7 +450,7 @@ grow :: fn(t : ptr[mut testing.T], made : ptr[mut Grown]) -> testing.Outcome {
             _ = maps.map_remove(&made.model, object)
         }
         else {
-            seed :: next_random(&random)
+            seed :: random.generator_u64(&generator)
             length :: cast[usize](seed % TREE_VALUE_BYTES)
             fill(value, seed, length)
             put :: slopfs.tree_put(&made.nodes, &made.tree, key, value[0..<length])

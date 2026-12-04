@@ -8,6 +8,7 @@ package net_stack_test
 import runtime from "base:runtime"
 import testing from "std:testing"
 import net_stack from ".."
+import random from "std:random"
 
 /** Each ring's size: 64 KiB. */
 RING_BYTES :: 65536
@@ -51,7 +52,7 @@ Pair :: struct {
     apps     : App[2],
     flying   : Flying[IN_FLIGHT],
     now      : u64,
-    random   : u64,
+    generator : random.Generator,
     faults   : Faults,
     listener : u32,
     /** The one frame from the first stack to drop, by its number, from 1; 0 for none. */
@@ -103,7 +104,7 @@ rings_of :: fn(app : ptr[mut App]) -> net_stack.TcpRings {
  */
 make_pair :: fn(seed : u64, faults : Faults) -> ptr[mut Pair] {
     pair :: runtime.new(Pair)
-    pair.random = seed | 1
+    pair.generator = random.seeded(seed)
     pair.faults = faults
     net_stack.start(&pair.a, net_stack.Setup.{mac = FIRST_MAC, key = key_of(seed * 3 + 1), dhcp = false}, 0)
     net_stack.start(&pair.b, net_stack.Setup.{mac = SECOND_MAC, key = key_of(seed * 5 + 2), dhcp = false}, 0)
@@ -116,21 +117,6 @@ make_pair :: fn(seed : u64, faults : Faults) -> ptr[mut Pair] {
         app.expects_seed = cast[u64](1 - i) + seed * 10
     }
     return pair
-}
-
-/**
- * Draw a number from the pair's generator.
- *
- * @param pair The pair.
- * @return The number.
- */
-draw_pair :: fn(pair : ptr[mut Pair]) -> u64 {
-    x := pair.random
-    x = x ~ (x >> 12)
-    x = x ~ (x << 25)
-    x = x ~ (x >> 27)
-    pair.random = x
-    return x * 0x2545f4914f6cdd1d
 }
 
 /**
@@ -147,10 +133,10 @@ send_pair :: fn(pair : ptr[mut Pair], bytes : u8[], to : u32) {
             return void
         }
     }
-    if draw_pair(pair) % 100 < pair.faults.drop {
+    if random.generator_u64(&pair.generator) % 100 < pair.faults.drop {
         return void
     }
-    copies :: if draw_pair(pair) % 100 < pair.faults.duplicate { 2 } else { 1 }
+    copies :: if random.generator_u64(&pair.generator) % 100 < pair.faults.duplicate { 2 } else { 1 }
     for copy in 0..<copies {
         for &slot in pair.flying {
             if slot.length == 0 {
@@ -158,7 +144,7 @@ send_pair :: fn(pair : ptr[mut Pair], bytes : u8[], to : u32) {
                     cast[u64](0)
                 }
                 else {
-                    draw_pair(pair) % pair.faults.most_delay
+                    random.generator_u64(&pair.generator) % pair.faults.most_delay
                 }
                 slot.length = bytes.count
                 slot.to = to
