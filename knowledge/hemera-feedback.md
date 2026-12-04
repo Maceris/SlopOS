@@ -38,9 +38,6 @@ Known limits, each an error rather than wrong code. Severity: nice.
   `bytes[at..<min(at + size, bytes.count)]` are E4031, and a field `#at_most` a constant set from `min(x, LIMIT)` is
   E4048, where `if x < LIMIT { x } else { LIMIT }` passes. Found replacing SlopOS's local minimums with the builtins
   (2026-12-04); eight sites kept their `if`. Severity: friction.
-- An unqualified call reached an imported package's function: `src/kernel/console/console.hsc` called `decode_utf8`,
-  which only `psf2` declares, without `psf2.`, and it compiled. Found when psf2's copy was deleted (2026-12-04).
-  Severity: friction (it should have been an undeclared name).
 - `std:memory/mmio` takes `uintptr` bases and offsets; SlopOS's register addresses are `u64` throughout, and `u64`
   doesn't cast implicitly to `uintptr`, so each call would need two casts: SlopOS keeps its own volatile helpers.
   Severity: friction (2026-12-04).
@@ -52,8 +49,6 @@ Known limits, each an error rather than wrong code. Severity: nice.
   language's sort on a field chosen at run time keeps its own sort. Severity: nice (2026-12-04).
 - No `strings` function that joins or concatenates into the caller's fixed buffer (its `put` is private), so the
   fixed-buffer `joined` functions in the kernel and gui_kit stay. Severity: nice (2026-12-04).
-- `clamp(x, low, high)` with `low > high`, as a 0-sized display gives `clamp(x, 0, size - 1)` after a check, isn't
-  said in `docs/` either way. Severity: nice (2026-12-04).
 
 - An identifier can't start with `_`, so an `#export` can't be named `_Exit` or `__libc_open`, and `#link_name` is only
   for `#foreign`: 20l's libc (`decisions/0201`) names its Hemera primitives `slopos_libc_*` and writes `_Exit` and
@@ -330,6 +325,12 @@ xorshift draws: with std's generator in their place, `exchanges_bytes_on_a_lossy
 `resolves_over_a_lossy_link` failed at seed 3, both passing with the old draws (a `TODO` in `net_stack_test.hsc`
 says to find out which side is wrong). `runtime.log_info` in the apps stayed: it's the log the boot tests read, not
 output for a person.
+Two things the migration raised turned out to be as documented or now are. The console's unqualified `decode_utf8`
+reaching `psf2`'s is how imports work: `docs/packages.md` (Name Collision) makes an import's prefix optional when no
+name collides. And `clamp(x, low, high)` with `low > high` gives `low` for a value below `low` and `high` for any
+other; its doc now says so. Also from Hemera's range typing: a range with one typed bound takes that type, and two
+typed bounds the wider, so the `cast[usize](0)..<count` casts (about 248) can go where the other bound is typed; ranges
+of two literals, like `0..<32`, still give `int`. That cleanup waits on the owner.
 
 ## 4. Features That Look Like a Strong Fit
 
