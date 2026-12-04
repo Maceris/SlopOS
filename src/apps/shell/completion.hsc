@@ -53,7 +53,7 @@ complete_line :: fn(shell : ptr[mut Shell], line : u8[], cursor : usize, into : 
         }
         segment -= 1
     }
-    piped :: segment > 0 && segment <= line.count && line[segment - 1] == cast[u8]('|')
+    piped :: segment > 0 && segment <= line.count && line[segment - 1] == '|'
     words, command, previous :: words_of(text_of(line, segment, start))
     if prefix.count > 0 && slice_of(prefix, 0, 1) == "$" {
         complete_names(shell, prefix, into)
@@ -98,10 +98,10 @@ ends_word :: fn(byte : u8) -> bool {
  * @return True for | ; ( { and a line break.
  */
 ends_command :: fn(byte : u8) -> bool {
-    return byte == cast[u8]('|')
-        || byte == cast[u8](';')
-        || byte == cast[u8]('(')
-        || byte == cast[u8]('{')
+    return byte == '|'
+        || byte == ';'
+        || byte == '('
+        || byte == '{'
         || byte == 10
 }
 

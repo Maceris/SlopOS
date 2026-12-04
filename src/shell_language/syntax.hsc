@@ -223,10 +223,10 @@ peek :: fn(parser : ptr[Parser]) -> u8 {
 skip_spaces :: fn(parser : ptr[mut Parser]) {
     loop {
         byte :: peek(parser)
-        if byte == cast[u8](' ') || byte == 9 {
+        if byte == ' ' || byte == 9 {
             parser.at += 1
         }
-        else if byte == cast[u8]('#') {
+        else if byte == '#' {
             loop {
                 if parser.at >= parser.text.count || peek(parser) == 10 {
                     break
@@ -247,9 +247,9 @@ skip_spaces :: fn(parser : ptr[mut Parser]) {
  * @return True for a to z, A to Z and _.
  */
 is_letter :: fn(byte : u8) -> bool {
-    return (byte >= cast[u8]('a') && byte <= cast[u8]('z'))
-        || (byte >= cast[u8]('A') && byte <= cast[u8]('Z'))
-        || byte == cast[u8]('_')
+    return (byte >= 'a' && byte <= 'z')
+        || (byte >= 'A' && byte <= 'Z')
+        || byte == '_'
 }
 
 /**
@@ -265,7 +265,7 @@ parse_name :: fn(parser : ptr[mut Parser]) -> string {
     }
     loop {
         byte :: peek(parser)
-        if !is_letter(byte) && !is_digit(byte) && byte != cast[u8]('-') {
+        if !is_letter(byte) && !is_digit(byte) && byte != '-' {
             break
         }
         parser.at += 1
@@ -298,7 +298,7 @@ at_keyword :: fn(parser : ptr[Parser], keyword : string) -> bool {
         return false
     }
     after :: char_at(parser, end)
-    return !is_letter(after) && !is_digit(after) && after != cast[u8]('-')
+    return !is_letter(after) && !is_digit(after) && after != '-'
 }
 
 /**
@@ -313,11 +313,11 @@ parse_statements :: fn(parser : ptr[mut Parser], in_block : bool) -> ptr[mut Nod
     loop {
         skip_spaces(parser)
         byte :: peek(parser)
-        if byte == 10 || byte == cast[u8](';') {
+        if byte == 10 || byte == ';' {
             parser.at += 1
             continue
         }
-        if (parser.error is_some) || parser.at >= parser.text.count || (in_block && byte == cast[u8]('}')) {
+        if (parser.error is_some) || parser.at >= parser.text.count || (in_block && byte == '}') {
             break
         }
         add(made, parse_statement(parser))
@@ -325,8 +325,8 @@ parse_statements :: fn(parser : ptr[mut Parser], in_block : bool) -> ptr[mut Nod
         after :: peek(parser)
         if parser.at < parser.text.count
             && after != 10
-            && after != cast[u8](';')
-            && !(in_block && after == cast[u8]('}')) {
+            && after != ';'
+            && !(in_block && after == '}') {
             fail(parser, "this doesn't go here: a statement ends at a line break or ;")
             break
         }
@@ -352,7 +352,7 @@ parse_statement :: fn(parser : ptr[mut Parser]) -> ptr[mut Node] {
         parser.at += 6
         skip_spaces(parser)
         byte :: peek(parser)
-        if parser.at < parser.text.count && byte != 10 && byte != cast[u8](';') && byte != cast[u8]('}') {
+        if parser.at < parser.text.count && byte != 10 && byte != ';' && byte != '}' {
             add(made, parse_pipeline(parser))
         }
         return made
@@ -386,7 +386,7 @@ parse_statement :: fn(parser : ptr[mut Parser]) -> ptr[mut Node] {
             return made
         }
         skip_spaces(parser)
-        if peek(parser) != cast[u8]('=') {
+        if peek(parser) != '=' {
             fail(parser, "let needs = and what the name is")
             return made
         }
@@ -396,7 +396,7 @@ parse_statement :: fn(parser : ptr[mut Parser]) -> ptr[mut Node] {
     }
     made :: parse_pipeline(parser)
     skip_spaces(parser)
-    if peek(parser) != cast[u8]('&') {
+    if peek(parser) != '&' {
         return made
     }
     parser.at += 1
@@ -421,7 +421,7 @@ parse_function :: fn(parser : ptr[mut Parser]) -> ptr[mut Node] {
         return made
     }
     skip_spaces(parser)
-    if peek(parser) != cast[u8]('(') {
+    if peek(parser) != '(' {
         fail(parser, "fn needs ( and its parameters after its name")
         return made
     }
@@ -462,13 +462,13 @@ parse_parameters :: fn(parser : ptr[mut Parser], made : ptr[mut Node], in_parent
     loop {
         skip_spaces(parser)
         byte :: peek(parser)
-        if (parser.error is_some) || (in_parentheses && byte == cast[u8](')')) {
+        if (parser.error is_some) || (in_parentheses && byte == ')') {
             break
         }
-        if !in_parentheses && (parser.at >= parser.text.count || byte == 10 || byte == cast[u8](';')) {
+        if !in_parentheses && (parser.at >= parser.text.count || byte == 10 || byte == ';') {
             break
         }
-        if !in_parentheses && byte == cast[u8]('-') && char_at(parser, parser.at + 1) == cast[u8]('-') {
+        if !in_parentheses && byte == '-' && char_at(parser, parser.at + 1) == '-' {
             parser.at += 2
         }
         parameter :: node(.Parameter, parser.at)
@@ -478,7 +478,7 @@ parse_parameters :: fn(parser : ptr[mut Parser], made : ptr[mut Node], in_parent
             return void
         }
         skip_spaces(parser)
-        if peek(parser) == cast[u8](':') {
+        if peek(parser) == ':' {
             parser.at += 1
             skip_spaces(parser)
             type :: parse_name(parser)
@@ -489,22 +489,22 @@ parse_parameters :: fn(parser : ptr[mut Parser], made : ptr[mut Node], in_parent
             parameter.value = .Text(type)
             skip_spaces(parser)
         }
-        if peek(parser) == cast[u8]('=') {
+        if peek(parser) == '=' {
             parser.at += 1
             add(parameter, parse_expression(parser))
             skip_spaces(parser)
         }
         add(made, parameter)
         after :: peek(parser)
-        if after == cast[u8](',') {
+        if after == ',' {
             parser.at += 1
             continue
         }
-        if in_parentheses && after != cast[u8](')') {
+        if in_parentheses && after != ')' {
             fail(parser, "parameters are separated by , and end with )")
             return void
         }
-        if !in_parentheses && !(parser.at >= parser.text.count || after == 10 || after == cast[u8](';')) {
+        if !in_parentheses && !(parser.at >= parser.text.count || after == 10 || after == ';') {
             fail(parser, "parameters are separated by , and end with the line")
             return void
         }
@@ -524,12 +524,12 @@ parse_pipeline :: fn(parser : ptr[mut Parser]) -> ptr[mut Node] {
     first :: parse_element(parser)
     made := first
     skip_spaces(parser)
-    if peek(parser) == cast[u8]('|') {
+    if peek(parser) == '|' {
         made = node(.Pipeline, start)
         add(made, first)
         loop {
             skip_spaces(parser)
-            if peek(parser) != cast[u8]('|') || (parser.error is_some) {
+            if peek(parser) != '|' || (parser.error is_some) {
                 break
             }
             parser.at += 1
@@ -538,7 +538,7 @@ parse_pipeline :: fn(parser : ptr[mut Parser]) -> ptr[mut Node] {
         }
     }
     skip_spaces(parser)
-    if peek(parser) == cast[u8]('?') {
+    if peek(parser) == '?' {
         parser.at += 1
         tried :: node(.Try, start)
         add(tried, made)
@@ -563,13 +563,13 @@ parse_pipeline :: fn(parser : ptr[mut Parser]) -> ptr[mut Node] {
  * @return The block's Statements node; an empty one, with an error, if there's no { there.
  */
 parse_block :: fn(parser : ptr[mut Parser]) -> ptr[mut Node] {
-    if peek(parser) != cast[u8]('{') {
+    if peek(parser) != '{' {
         fail(parser, "a block starts with {")
         return node(.Statements, parser.at)
     }
     parser.at += 1
     made :: parse_statements(parser, true)
-    if peek(parser) != cast[u8]('}') {
+    if peek(parser) != '}' {
         fail(parser, "this block has no }")
         return made
     }
@@ -609,14 +609,14 @@ parse_call :: fn(parser : ptr[mut Parser]) -> ptr[mut Node] {
     start :: parser.at
     made.text = parse_name(parser)
     // A path as the name, a script's (decisions/0179, 11e6): on through . and / to the word's end
-    if peek(parser) == cast[u8]('.') || peek(parser) == cast[u8]('/') {
+    if peek(parser) == '.' || peek(parser) == '/' {
         loop {
             byte :: peek(parser)
             if !is_letter(byte)
                 && !is_digit(byte)
-                && byte != cast[u8]('-')
-                && byte != cast[u8]('.')
-                && byte != cast[u8]('/') {
+                && byte != '-'
+                && byte != '.'
+                && byte != '/' {
                 break
             }
             parser.at += 1
@@ -629,9 +629,9 @@ parse_call :: fn(parser : ptr[mut Parser]) -> ptr[mut Node] {
         byte :: peek(parser)
         if parser.at < parser.text.count
             && byte != 10
-            && byte != cast[u8]('|')
-            && byte != cast[u8](';')
-            && byte != cast[u8]('}') {
+            && byte != '|'
+            && byte != ';'
+            && byte != '}' {
             add(made, parse_expression(parser))
         }
         return made
@@ -642,12 +642,12 @@ parse_call :: fn(parser : ptr[mut Parser]) -> ptr[mut Node] {
         if (parser.error is_some)
             || parser.at >= parser.text.count
             || byte == 10
-            || byte == cast[u8]('|')
-            || byte == cast[u8](';')
-            || byte == cast[u8](')')
-            || byte == cast[u8]('}')
-            || byte == cast[u8]('?')
-            || byte == cast[u8]('&')
+            || byte == '|'
+            || byte == ';'
+            || byte == ')'
+            || byte == '}'
+            || byte == '?'
+            || byte == '&'
             || at_keyword(parser, "or") {
             break
         }
@@ -668,29 +668,29 @@ parse_call :: fn(parser : ptr[mut Parser]) -> ptr[mut Node] {
 parse_argument :: fn(parser : ptr[mut Parser]) -> ptr[mut Node] {
     start :: parser.at
     byte :: peek(parser)
-    if byte == cast[u8]('-') && char_at(parser, start + 1) == cast[u8]('-') && is_letter(char_at(parser, start + 2)) {
+    if byte == '-' && char_at(parser, start + 1) == '-' && is_letter(char_at(parser, start + 2)) {
         parser.at += 2
         made :: node(.Named, start)
         made.text = parse_name(parser)
         return made
     }
-    if byte == cast[u8]('$') || byte == cast[u8]('"') || byte == cast[u8]('(') || byte == cast[u8]('[') {
+    if byte == '$' || byte == '"' || byte == '(' || byte == '[' {
         return parse_postfix(parser, parse_primary(parser))
     }
     // A bare word: what it is, its parameter's type says
     loop {
         next :: peek(parser)
         if parser.at >= parser.text.count
-            || next == cast[u8](' ')
+            || next == ' '
             || next == 9
             || next == 10
-            || next == cast[u8]('|')
-            || next == cast[u8](';')
-            || next == cast[u8](')')
-            || next == cast[u8]('}')
-            || next == cast[u8]('"')
-            || next == cast[u8]('(')
-            || next == cast[u8]('&') {
+            || next == '|'
+            || next == ';'
+            || next == ')'
+            || next == '}'
+            || next == '"'
+            || next == '('
+            || next == '&' {
             break
         }
         parser.at += 1
@@ -812,7 +812,7 @@ parse_unary :: fn(parser : ptr[mut Parser]) -> ptr[mut Node] {
         add(made, parse_unary(parser))
         return made
     }
-    if peek(parser) == cast[u8]('-') && !is_digit(char_at(parser, start + 1)) {
+    if peek(parser) == '-' && !is_digit(char_at(parser, start + 1)) {
         parser.at += 1
         made :: node(.Unary, start)
         made.text = "-"
@@ -833,20 +833,20 @@ parse_postfix :: fn(parser : ptr[mut Parser], base #escaping : ptr[mut Node]) ->
     made := base
     loop {
         byte :: peek(parser)
-        if byte == cast[u8]('.') && is_letter(char_at(parser, parser.at + 1)) {
+        if byte == '.' && is_letter(char_at(parser, parser.at + 1)) {
             parser.at += 1
             access :: node(.Field, parser.at)
             access.text = parse_name(parser)
             add(access, made)
             made = access
         }
-        else if byte == cast[u8]('[') {
+        else if byte == '[' {
             parser.at += 1
             access :: node(.Index, parser.at)
             add(access, made)
             add(access, parse_expression(parser))
             skip_spaces(parser)
-            if peek(parser) != cast[u8](']') {
+            if peek(parser) != ']' {
                 fail(parser, "an index needs ]")
                 return made
             }
@@ -870,11 +870,11 @@ parse_primary :: fn(parser : ptr[mut Parser]) -> ptr[mut Node] {
     skip_spaces(parser)
     start :: parser.at
     byte :: peek(parser)
-    if byte == cast[u8]('(') {
+    if byte == '(' {
         parser.at += 1
         inner :: parse_pipeline(parser)
         skip_spaces(parser)
-        if peek(parser) != cast[u8](')') {
+        if peek(parser) != ')' {
             fail(parser, "this ( has no )")
         }
         else {
@@ -882,22 +882,22 @@ parse_primary :: fn(parser : ptr[mut Parser]) -> ptr[mut Node] {
         }
         return inner
     }
-    if byte == cast[u8]('[') {
+    if byte == '[' {
         parser.at += 1
         made :: node(.List, start)
-        parse_items(parser, made, cast[u8](']'), false)
+        parse_items(parser, made, ']', false)
         return made
     }
-    if byte == cast[u8]('{') {
+    if byte == '{' {
         parser.at += 1
         made :: node(.Record, start)
-        parse_items(parser, made, cast[u8]('}'), true)
+        parse_items(parser, made, '}', true)
         return made
     }
-    if byte == cast[u8]('"') {
+    if byte == '"' {
         return parse_quoted(parser)
     }
-    if byte == cast[u8]('$') {
+    if byte == '$' {
         parser.at += 1
         made :: node(.Variable, start)
         made.text = parse_name(parser)
@@ -975,7 +975,7 @@ parse_items :: fn(parser : ptr[mut Parser], made : ptr[mut Node], close : u8, na
                 return void
             }
             skip_spaces(parser)
-            if peek(parser) != cast[u8](':') {
+            if peek(parser) != ':' {
                 fail(parser, "a record's field needs : and its value")
                 return void
             }
@@ -984,7 +984,7 @@ parse_items :: fn(parser : ptr[mut Parser], made : ptr[mut Node], close : u8, na
         }
         add(made, parse_expression(parser))
         skip_spaces(parser)
-        if peek(parser) == cast[u8](',') {
+        if peek(parser) == ',' {
             parser.at += 1
         }
     }
@@ -1012,25 +1012,25 @@ parse_quoted :: fn(parser : ptr[mut Parser]) -> ptr[mut Node] {
         }
         byte :: peek(parser)
         parser.at += 1
-        if byte == cast[u8]('"') {
+        if byte == '"' {
             break
         }
-        if byte == cast[u8]('\\') {
+        if byte == '\\' {
             escaped :: peek(parser)
             parser.at += 1
             runtime.array_add(
                 &text,
-                if escaped == cast[u8]('n') {
+                if escaped == 'n' {
                     cast[u8](10)
                 }
-                else if escaped == cast[u8]('t') {
+                else if escaped == 't' {
                     cast[u8](9)
                 }
-                else if escaped == cast[u8]('$') { cast[u8](0) } else { escaped }
+                else if escaped == '$' { cast[u8](0) } else { escaped }
             )
             continue
         }
-        if byte == cast[u8]('$') && is_letter(peek(parser)) {
+        if byte == '$' && is_letter(peek(parser)) {
             interpolated = true
         }
         runtime.array_add(&text, byte)
@@ -1039,7 +1039,7 @@ parse_quoted :: fn(parser : ptr[mut Parser]) -> ptr[mut Node] {
     // An escaped $ was kept as a zero, so it isn't filled in, and is a $ again here unless it's interpolated
     for &byte in text {
         if byte^ == 0 && !interpolated {
-            byte^ = cast[u8]('$')
+            byte^ = '$'
         }
     }
     made.text = string_of_bytes(text)
@@ -1062,13 +1062,13 @@ parse_number :: fn(parser : ptr[mut Parser]) -> ptr[mut Node] {
     loop {
         byte :: peek(parser)
         if !is_digit(byte) {
-            if byte == cast[u8]('_') {
+            if byte == '_' {
                 parser.at += 1
                 continue
             }
             break
         }
-        next :: added_sizes(multiplied_sizes(value, 10) or_else 0, cast[u64](byte - cast[u8]('0')))
+        next :: added_sizes(multiplied_sizes(value, 10) or_else 0, cast[u64](byte - '0'))
         fits = fits && (multiplied_sizes(value, 10) is_some) && (next is_some)
         value = next or_else 0
         parser.at += 1

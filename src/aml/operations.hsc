@@ -375,14 +375,14 @@ dereference :: fn(
  * @return The node; null if there's none.
  */
 find_from :: fn(interpreter : ptr[mut Interpreter], scope : ptr[mut Node], text : u8[]) -> ptr[mut Node]? {
-    if text.count > 0 && text[0] == cast[u8]('\\') {
+    if text.count > 0 && text[0] == '\\' {
         return find(interpreter, string_of_bytes(text))
     }
     if text.count <= 4 {
         segment : u32 = 0
         for i in 0..<4 {
             position :: cast[usize](i)
-            character :: if position < text.count { text[position] } else { cast[u8]('_') }
+            character :: if position < text.count { text[position] } else { '_' }
             segment |= cast[u32](character) << (8 * cast[u32](i))
         }
         at := scope
@@ -574,7 +574,7 @@ converted :: fn(
             for byte, i in bytes.data {
                 if i > 0 {
                     if count < storage.count {
-                        storage[count] = cast[u8](',')
+                        storage[count] = ','
                     }
                     count += 1
                 }
@@ -607,7 +607,7 @@ decimal_into :: fn(into : mut u8[], at : usize, number : u64) -> usize {
     rest := number
     loop {
         if count < digits.count {
-            digits[count] = cast[u8]('0') + cast[u8](rest % 10)
+            digits[count] = '0' + cast[u8](rest % 10)
             count += 1
         }
         rest /= 10

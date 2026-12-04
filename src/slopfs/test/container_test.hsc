@@ -636,7 +636,7 @@ files_match_a_model_through_random_writes_cuts_and_mounts #test :: fn(t : ptr[mu
     directory :: testing.require_ok(t, creating, "a directory is made in the root")?
     for &model, i in models.files {
         name : u8[1]
-        name[0] = cast[u8]('a') + cast[u8](i)
+        name[0] = 'a' + cast[u8](i)
         making :: slopfs.create(made.volume, directory, string_of(&name[0], 1), .File)
         model.object = testing.require_ok(t, making, "a file is made for each model")?
         model.size = 0
@@ -747,7 +747,7 @@ name_of_number :: fn(text : mut u8[], number : int) -> usize {
     value := number
     loop #at_least_once {
         if count < digits.count {
-            digits[count] = cast[u8]('0') + cast[u8](value % 10)
+            digits[count] = '0' + cast[u8](value % 10)
         }
         count += 1
         value = value / 10

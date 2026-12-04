@@ -244,13 +244,13 @@ search_file :: fn(search : ptr[mut Search], directory : os.Directory, path : str
         }
         end := start
         loop {
-            if end >= held.count || held[end] == cast[u8]('\n') {
+            if end >= held.count || held[end] == '\n' {
                 break
             }
             end += 1
         }
         shown := end
-        if shown > start && held[shown - 1] == cast[u8]('\r') {
+        if shown > start && held[shown - 1] == '\r' {
             shown -= 1
         }
         line :: file_tools.string_of_view(string_of_bytes(held), start, shown)

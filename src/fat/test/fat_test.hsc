@@ -472,8 +472,8 @@ a_write_past_the_end_reads_zeros_in_the_gap #test :: fn(t : ptr[mut testing.T]) 
         21,
         "a file written past its end grows to the write's end"
     )
-    testing.expect_eq(t, gapped[0], cast[u8]('t'), "what the cut kept is as it was")
-    testing.expect_eq(t, gapped[20], cast[u8]('x'), "what was written past the end is there")
+    testing.expect_eq(t, gapped[0], 't', "what the cut kept is as it was")
+    testing.expect_eq(t, gapped[20], 'x', "what was written past the end is there")
     for i in cast[usize](3)..<20 {
         testing.expect_eq(t, gapped[i], 0, "the gap a write past the end leaves reads as zeros, not the bytes cut")
     }
@@ -548,7 +548,7 @@ a_failed_write_fails_the_volume_and_refuses_what_it_was_to_change #test :: fn(
     )
     whole : u8[512]
     for i in 0..<whole.count {
-        whole[i] = cast[u8]('w')
+        whole[i] = 'w'
     }
     testing.expect_eq(
         t,
@@ -626,7 +626,7 @@ read_back :: fn(volume : ptr[mut fat.Volume], entry : ptr[fat.Entry]) -> string 
 short :: fn(text : string) -> u8[11] {
     made : u8[11]
     for &byte, i in made {
-        byte^ = if i < text.count { cast[u8](text[i]) } else { cast[u8](' ') }
+        byte^ = if i < text.count { cast[u8](text[i]) } else { ' ' }
     }
     return made
 }

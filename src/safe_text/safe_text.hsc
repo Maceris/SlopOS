@@ -176,8 +176,8 @@ HEX_DIGITS :: "0123456789ABCDEF"
  */
 append_written_out :: fn(shown : ptr[mut Shown], point : u32) {
     append_point(shown, 0x27e8)
-    append_byte(shown, cast[u8]('U'))
-    append_byte(shown, cast[u8]('+'))
+    append_byte(shown, 'U')
+    append_byte(shown, '+')
     digits : usize = if point > 0xfffff {
         cast[usize](6)
     }

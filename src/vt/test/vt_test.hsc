@@ -37,13 +37,13 @@ bytes_of :: fn(text : string) -> Bytes {
         }
         byte := source[i]
         i += 1
-        if byte == cast[u8]('`') {
+        if byte == '`' {
             byte = 0x1b
         }
-        else if byte == cast[u8]('^') && i < source.count {
+        else if byte == '^' && i < source.count {
             next :: source[i]
             i += 1
-            byte = if next == cast[u8]('?') { cast[u8](0x7f) } else { next & 0x1f }
+            byte = if next == '?' { cast[u8](0x7f) } else { next & 0x1f }
         }
         made.bytes[made.count] = byte
         made.count += 1

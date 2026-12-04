@@ -343,7 +343,7 @@ chooser_key :: fn(service : ptr[mut Service], event : terminal.Event, text : u8[
     }
     for byte in text {
         // What shows, and no separator, which a name can't have
-        if byte >= 0x20 && byte != 0x7f && byte != cast[u8]('/') && chooser.filter_count < chooser.filter.count {
+        if byte >= 0x20 && byte != 0x7f && byte != '/' && chooser.filter_count < chooser.filter.count {
             chooser.filter[chooser.filter_count] = byte
             chooser.filter_count += 1
         }
@@ -380,7 +380,7 @@ activate :: fn(service : ptr[mut Service]) {
                     break
                 }
                 at -= 1
-                if at < chooser.path.count && chooser.path[at] == cast[u8]('/') {
+                if at < chooser.path.count && chooser.path[at] == '/' {
                     break
                 }
             }

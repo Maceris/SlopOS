@@ -60,7 +60,7 @@ USAGE_UP : u16 : 0x52
  */
 append_csi :: fn(out : ptr[mut text_buffer.TextBuffer]) {
     text_buffer.append_byte(out, ESCAPE)
-    text_buffer.append_byte(out, cast[u8]('['))
+    text_buffer.append_byte(out, '[')
 }
 
 /**
@@ -72,7 +72,7 @@ append_csi :: fn(out : ptr[mut text_buffer.TextBuffer]) {
  */
 append_style :: fn(out : ptr[mut text_buffer.TextBuffer], style : terminal.Style) {
     append_csi(out)
-    text_buffer.append_byte(out, cast[u8]('0'))
+    text_buffer.append_byte(out, '0')
     attributes :: u8.[
         terminal.BOLD,
         terminal.DIM,
@@ -84,13 +84,13 @@ append_style :: fn(out : ptr[mut text_buffer.TextBuffer], style : terminal.Style
     codes :: u8.[1, 2, 3, 4, 7, 9]
     for attribute, i in attributes {
         if style.attributes & attribute != 0 {
-            text_buffer.append_byte(out, cast[u8](';'))
+            text_buffer.append_byte(out, ';')
             text_buffer.append_unsigned(out, cast[u64](codes[i]))
         }
     }
     append_color(out, style.foreground, 30)
     append_color(out, style.background, 40)
-    text_buffer.append_byte(out, cast[u8]('m'))
+    text_buffer.append_byte(out, 'm')
 }
 
 /**
@@ -105,7 +105,7 @@ append_color :: fn(out : ptr[mut text_buffer.TextBuffer], color : terminal.Color
     match terminal.color_kind(color) {
         case .Default => return void
         case .Palette => {
-            text_buffer.append_byte(out, cast[u8](';'))
+            text_buffer.append_byte(out, ';')
             if color.index < 8 {
                 text_buffer.append_unsigned(out, base + cast[u64](color.index))
             }
@@ -120,13 +120,13 @@ append_color :: fn(out : ptr[mut text_buffer.TextBuffer], color : terminal.Color
             }
         }
         case .Rgb => {
-            text_buffer.append_byte(out, cast[u8](';'))
+            text_buffer.append_byte(out, ';')
             text_buffer.append_unsigned(out, base + 8)
             text_buffer.append(out, ";2;")
             text_buffer.append_unsigned(out, cast[u64](color.red))
-            text_buffer.append_byte(out, cast[u8](';'))
+            text_buffer.append_byte(out, ';')
             text_buffer.append_unsigned(out, cast[u64](color.green))
-            text_buffer.append_byte(out, cast[u8](';'))
+            text_buffer.append_byte(out, ';')
             text_buffer.append_unsigned(out, cast[u64](color.blue))
         }
     }
@@ -142,9 +142,9 @@ append_color :: fn(out : ptr[mut text_buffer.TextBuffer], color : terminal.Color
 append_move :: fn(out : ptr[mut text_buffer.TextBuffer], row : u16, column : u16) {
     append_csi(out)
     text_buffer.append_unsigned(out, cast[u64](row) + 1)
-    text_buffer.append_byte(out, cast[u8](';'))
+    text_buffer.append_byte(out, ';')
     text_buffer.append_unsigned(out, cast[u64](column) + 1)
-    text_buffer.append_byte(out, cast[u8]('H'))
+    text_buffer.append_byte(out, 'H')
 }
 
 /**
@@ -156,7 +156,7 @@ append_move :: fn(out : ptr[mut text_buffer.TextBuffer], row : u16, column : u16
 append_column :: fn(out : ptr[mut text_buffer.TextBuffer], column : u16) {
     append_csi(out)
     text_buffer.append_unsigned(out, cast[u64](column) + 1)
-    text_buffer.append_byte(out, cast[u8]('G'))
+    text_buffer.append_byte(out, 'G')
 }
 
 /**
@@ -166,7 +166,7 @@ append_column :: fn(out : ptr[mut text_buffer.TextBuffer], column : u16) {
  */
 append_clear_to_end :: fn(out : ptr[mut text_buffer.TextBuffer]) {
     append_csi(out)
-    text_buffer.append_byte(out, cast[u8]('K'))
+    text_buffer.append_byte(out, 'K')
 }
 
 /**
@@ -176,7 +176,7 @@ append_clear_to_end :: fn(out : ptr[mut text_buffer.TextBuffer]) {
  */
 append_clear_below :: fn(out : ptr[mut text_buffer.TextBuffer]) {
     append_csi(out)
-    text_buffer.append_byte(out, cast[u8]('J'))
+    text_buffer.append_byte(out, 'J')
 }
 
 /**
@@ -200,9 +200,9 @@ append_clear_screen :: fn(out : ptr[mut text_buffer.TextBuffer]) {
 append_margins :: fn(out : ptr[mut text_buffer.TextBuffer], first : u16, last : u16) {
     append_csi(out)
     text_buffer.append_unsigned(out, cast[u64](first) + 1)
-    text_buffer.append_byte(out, cast[u8](';'))
+    text_buffer.append_byte(out, ';')
     text_buffer.append_unsigned(out, cast[u64](last) + 1)
-    text_buffer.append_byte(out, cast[u8]('r'))
+    text_buffer.append_byte(out, 'r')
 }
 
 /**
@@ -221,11 +221,11 @@ append_scroll :: fn(out : ptr[mut text_buffer.TextBuffer], first : u16, last : u
     append_csi(out)
     if lines >= 0 {
         text_buffer.append_unsigned(out, cast[u64](lines))
-        text_buffer.append_byte(out, cast[u8]('S'))
+        text_buffer.append_byte(out, 'S')
     }
     else {
         text_buffer.append_unsigned(out, cast[u64](-cast[i32](lines)))
-        text_buffer.append_byte(out, cast[u8]('T'))
+        text_buffer.append_byte(out, 'T')
     }
 }
 
@@ -236,7 +236,7 @@ append_scroll :: fn(out : ptr[mut text_buffer.TextBuffer], first : u16, last : u
  */
 append_save_cursor :: fn(out : ptr[mut text_buffer.TextBuffer]) {
     text_buffer.append_byte(out, ESCAPE)
-    text_buffer.append_byte(out, cast[u8]('7'))
+    text_buffer.append_byte(out, '7')
 }
 
 /**
@@ -246,7 +246,7 @@ append_save_cursor :: fn(out : ptr[mut text_buffer.TextBuffer]) {
  */
 append_restore_cursor :: fn(out : ptr[mut text_buffer.TextBuffer]) {
     text_buffer.append_byte(out, ESCAPE)
-    text_buffer.append_byte(out, cast[u8]('8'))
+    text_buffer.append_byte(out, '8')
 }
 
 /**
@@ -290,7 +290,7 @@ append_link :: fn(out : ptr[mut text_buffer.TextBuffer], target : u8[]) {
         }
     }
     text_buffer.append_byte(out, ESCAPE)
-    text_buffer.append_byte(out, cast[u8]('\\'))
+    text_buffer.append_byte(out, '\\')
 }
 
 /**
@@ -417,13 +417,13 @@ feed_byte :: fn(decoder : ptr[mut Decoder], byte : u8, decoded : ptr[mut Decoded
     match decoder.state {
         case .Ground => ground(decoder, byte, decoded)
         case .Escape => {
-            if byte == cast[u8]('[') {
+            if byte == '[' {
                 decoder.state = .Csi
                 decoder.parameter_count = 0
                 decoder.parameters = u32.[0, 0, 0, 0]
                 decoder.private = 0
             }
-            else if byte == cast[u8]('O') {
+            else if byte == 'O' {
                 decoder.state = .Ss3
             }
             else if byte == ESCAPE {
@@ -585,17 +585,17 @@ continue_code_point :: fn(decoder : ptr[mut Decoder], byte : u8, decoded : ptr[m
  * @param decoded Where any event it makes is added.
  */
 csi :: fn(decoder : ptr[mut Decoder], byte : u8, decoded : ptr[mut Decoded]) {
-    if byte >= cast[u8]('0') && byte <= cast[u8]('9') {
+    if byte >= '0' && byte <= '9' {
         if decoder.parameter_count == 0 {
             decoder.parameter_count = 1
         }
         index :: decoder.parameter_count - 1
         if index < decoder.parameters.count && decoder.parameters[index] < 100000 {
-            decoder.parameters[index] = decoder.parameters[index] * 10 + cast[u32](byte - cast[u8]('0'))
+            decoder.parameters[index] = decoder.parameters[index] * 10 + cast[u32](byte - '0')
         }
         return void
     }
-    if byte == cast[u8](';') {
+    if byte == ';' {
         decoder.parameter_count = if decoder.parameter_count == 0 {
             cast[usize](2)
         }
@@ -604,7 +604,7 @@ csi :: fn(decoder : ptr[mut Decoder], byte : u8, decoded : ptr[mut Decoded]) {
         }
         return void
     }
-    if byte == cast[u8]('?') || byte == cast[u8]('<') || byte == cast[u8]('>') || byte == cast[u8]('=') {
+    if byte == '?' || byte == '<' || byte == '>' || byte == '=' {
         decoder.private = byte
         return void
     }
@@ -618,7 +618,7 @@ csi :: fn(decoder : ptr[mut Decoder], byte : u8, decoded : ptr[mut Decoded]) {
     if decoder.private != 0 {
         return void
     }
-    if byte == cast[u8]('~') {
+    if byte == '~' {
         if first == 200 {
             decoder.pasting = true
             decoder.paste_start = decoded.text_count
@@ -651,26 +651,26 @@ csi :: fn(decoder : ptr[mut Decoder], byte : u8, decoded : ptr[mut Decoded]) {
  * @return The key's HID usage; 0 for any other byte.
  */
 ss3_key :: fn(byte : u8) -> u16 {
-    return if byte == cast[u8]('A') {
+    return if byte == 'A' {
         USAGE_UP
     }
-    else if byte == cast[u8]('B') {
+    else if byte == 'B' {
         USAGE_DOWN
     }
-    else if byte == cast[u8]('C') {
+    else if byte == 'C' {
         USAGE_RIGHT
     }
-    else if byte == cast[u8]('D') {
+    else if byte == 'D' {
         USAGE_LEFT
     }
-    else if byte == cast[u8]('H') {
+    else if byte == 'H' {
         USAGE_HOME
     }
-    else if byte == cast[u8]('F') {
+    else if byte == 'F' {
         USAGE_END
     }
-    else if byte >= cast[u8]('P') && byte <= cast[u8]('S') {
-        USAGE_F1 + cast[u16](byte - cast[u8]('P'))
+    else if byte >= 'P' && byte <= 'S' {
+        USAGE_F1 + cast[u16](byte - 'P')
     }
     else {
         cast[u16](0)
@@ -747,19 +747,19 @@ modifiers_of :: fn(parameter : u32) -> u8 {
  * @return Its key's HID usage; 0 for the rest, known by their text.
  */
 ascii_usage :: fn(byte : u8) -> u16 {
-    if byte >= cast[u8]('a') && byte <= cast[u8]('z') {
-        return USAGE_A + cast[u16](byte - cast[u8]('a'))
+    if byte >= 'a' && byte <= 'z' {
+        return USAGE_A + cast[u16](byte - 'a')
     }
-    if byte >= cast[u8]('A') && byte <= cast[u8]('Z') {
-        return USAGE_A + cast[u16](byte - cast[u8]('A'))
+    if byte >= 'A' && byte <= 'Z' {
+        return USAGE_A + cast[u16](byte - 'A')
     }
-    if byte >= cast[u8]('1') && byte <= cast[u8]('9') {
-        return 0x1e + cast[u16](byte - cast[u8]('1'))
+    if byte >= '1' && byte <= '9' {
+        return 0x1e + cast[u16](byte - '1')
     }
-    if byte == cast[u8]('0') {
+    if byte == '0' {
         return 0x27
     }
-    if byte == cast[u8](' ') {
+    if byte == ' ' {
         return 0x2c
     }
     return 0

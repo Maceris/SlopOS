@@ -139,7 +139,7 @@ segment_of :: fn(text : string) -> u32 {
     segment : u32 = 0
     for i in 0..<4 {
         position :: cast[usize](i)
-        character :: if position < bytes.count { bytes[position] } else { cast[u8]('_') }
+        character :: if position < bytes.count { bytes[position] } else { '_' }
         segment |= cast[u32](character) << (8 * cast[u32](i))
     }
     return segment

@@ -99,7 +99,7 @@ sys_debug_log :: fn(
         if cast[u64](i) >= count {
             break
         }
-        text_buffer.append_byte(&line, if byte >= 0x20 && byte < 0x7f { byte } else { cast[u8]('?') })
+        text_buffer.append_byte(&line, if byte >= 0x20 && byte < 0x7f { byte } else { '?' })
     }
     text_buffer.append(&line, "\n")
     write_console(text_buffer.as_string(&line))

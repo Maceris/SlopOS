@@ -204,7 +204,7 @@ transactions_replace_commit_conflict_and_undo #test :: fn(t : ptr[mut testing.T]
                 if change.kind == .Replaced {
                     saw_replaced = true
                 }
-                if change.kind == .Created && name.count > 10 && name[0] == cast[u8]('t') {
+                if change.kind == .Created && name.count > 10 && name[0] == 't' {
                     saw_created += 1
                 }
             }

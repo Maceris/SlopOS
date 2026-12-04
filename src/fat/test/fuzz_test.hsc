@@ -154,8 +154,8 @@ populate :: fn(volume : ptr[mut fat.Volume]) -> bool {
                 name[j] = cast[u8](character)
             }
         }
-        name[5] = cast[u8]('a') + cast[u8](i % 26)
-        name[6] = cast[u8]('a') + cast[u8](i / 26)
+        name[5] = 'a' + cast[u8](i % 26)
+        name[6] = 'a' + cast[u8](i / 26)
         file := fat.create(volume, root, string_of(&name[0], 7), false) or_return false
         _ = fat.write(volume, &file, 0, data[0..<700])
     }
@@ -349,7 +349,7 @@ number_of :: fn(text : string) -> u64? {
         if character < '0' || character > '9' {
             return null
         }
-        value = value * 10 + cast[u64](cast[u8](character) - cast[u8]('0'))
+        value = value * 10 + cast[u64](cast[u8](character) - '0')
     }
     return value
 }

@@ -1005,7 +1005,7 @@ same_option :: fn(parameter : string, typed : string) -> bool {
         return false
     }
     for byte, i in given {
-        if i < named.count && byte != named[i] && !(byte == cast[u8]('-') && named[i] == cast[u8]('_')) {
+        if i < named.count && byte != named[i] && !(byte == '-' && named[i] == '_') {
             return false
         }
     }
@@ -1022,7 +1022,7 @@ option_name :: fn(name : string) -> string {
     bytes :: string_bytes(name)
     changed : u8[..]
     for byte in bytes {
-        runtime.array_add(&changed, if byte == cast[u8]('_') { cast[u8]('-') } else { byte })
+        runtime.array_add(&changed, if byte == '_' { '-' } else { byte })
     }
     if changed.count == 0 {
         return name

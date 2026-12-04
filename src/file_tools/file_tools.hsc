@@ -583,7 +583,7 @@ last_name :: fn(path : string) -> string {
     start : usize = 0
     end : usize = 0
     for byte, i in string_bytes(path) {
-        if byte == cast[u8]('/') {
+        if byte == '/' {
             if i + 1 < path.count {
                 start = i + 1
             }

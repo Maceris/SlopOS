@@ -230,10 +230,10 @@ command_line :: fn(form : ptr[Form]) -> string {
         add_bytes(&line, string_bytes(" --"))
         // As the shell matches --name, a _ typed as a -
         for byte in filled(&field.name, field.name_count) {
-            runtime.array_add(&line, if byte == cast[u8]('_') { cast[u8]('-') } else { byte })
+            runtime.array_add(&line, if byte == '_' { '-' } else { byte })
         }
         if field.kind == .Text {
-            runtime.array_add(&line, cast[u8](' '))
+            runtime.array_add(&line, ' ')
             if field.raw {
                 add_bytes(&line, ui.contents(&field.text))
             }
@@ -259,10 +259,10 @@ add_argument :: fn(line : ptr[mut u8[..]], value : u8[]) {
         add_bytes(line, value)
         return void
     }
-    runtime.array_add(line, cast[u8]('"'))
+    runtime.array_add(line, '"')
     for byte in value {
-        if byte == cast[u8]('"') || byte == cast[u8]('\\') || byte == cast[u8]('$') {
-            runtime.array_add(line, cast[u8]('\\'))
+        if byte == '"' || byte == '\\' || byte == '$' {
+            runtime.array_add(line, '\\')
         }
         // A line break can't be typed in a field, but one pasted is given as \n
         if byte == 10 {
@@ -271,7 +271,7 @@ add_argument :: fn(line : ptr[mut u8[..]], value : u8[]) {
         }
         runtime.array_add(line, byte)
     }
-    runtime.array_add(line, cast[u8]('"'))
+    runtime.array_add(line, '"')
 }
 
 /**
@@ -288,19 +288,19 @@ is_plain_word :: fn(value : u8[]) -> bool {
     if value.count == 0 {
         return false
     }
-    if value.count >= 2 && value[0] == cast[u8]('-') && value[1] == cast[u8]('-') {
+    if value.count >= 2 && value[0] == '-' && value[1] == '-' {
         return false
     }
     for byte in value {
-        letter :: (byte >= cast[u8]('a') && byte <= cast[u8]('z')) || (byte >= cast[u8]('A') && byte <= cast[u8]('Z'))
-        digit :: byte >= cast[u8]('0') && byte <= cast[u8]('9')
-        other :: byte == cast[u8]('_')
-            || byte == cast[u8]('.')
-            || byte == cast[u8]('/')
-            || byte == cast[u8](':')
-            || byte == cast[u8]('+')
-            || byte == cast[u8]('@')
-            || byte == cast[u8]('-')
+        letter :: (byte >= 'a' && byte <= 'z') || (byte >= 'A' && byte <= 'Z')
+        digit :: byte >= '0' && byte <= '9'
+        other :: byte == '_'
+            || byte == '.'
+            || byte == '/'
+            || byte == ':'
+            || byte == '+'
+            || byte == '@'
+            || byte == '-'
         if !letter && !digit && !other {
             return false
         }
@@ -308,7 +308,7 @@ is_plain_word :: fn(value : u8[]) -> bool {
     // The word before any dot, which the shell may read as a keyword
     word_end := value.count
     for byte, i in value {
-        if byte == cast[u8]('.') && word_end == value.count {
+        if byte == '.' && word_end == value.count {
             word_end = i
         }
     }

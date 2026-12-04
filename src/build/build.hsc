@@ -233,7 +233,7 @@ unwrapped :: fn(text : string) -> string {
     made : u8[..]
     for byte, i in bytes {
         alone :: byte == 10 && (i == 0 || bytes[i - 1] != 10) && (i + 1 >= bytes.count || bytes[i + 1] != 10)
-        runtime.array_add(&made, if alone { cast[u8](' ') } else { byte })
+        runtime.array_add(&made, if alone { ' ' } else { byte })
     }
     return if made.count > 0 { string_of_bytes(made) } else { text }
 }

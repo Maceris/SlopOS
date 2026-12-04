@@ -351,8 +351,8 @@ typed :: fn(keymap : Keymap, usage : u16, shifted : bool) -> string {
  */
 digit_of :: fn(keymap : Keymap, usage : u16) -> u32? {
     bytes :: string_bytes(typed(keymap, usage, false))
-    if bytes.count == 1 && bytes[0] >= cast[u8]('0') && bytes[0] <= cast[u8]('9') {
-        return cast[u32](bytes[0] - cast[u8]('0'))
+    if bytes.count == 1 && bytes[0] >= '0' && bytes[0] <= '9' {
+        return cast[u32](bytes[0] - '0')
     }
     return null
 }

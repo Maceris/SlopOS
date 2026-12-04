@@ -143,13 +143,13 @@ makes_the_administrator_alone #test :: fn(t : ptr[mut testing.T]) -> testing.Out
     testing.expect_eq(
         t,
         shared.code[5],
-        cast[u8]('-'),
+        '-',
         "a recovery code is shown in groups, a dash after the fifth character"
     )
     testing.expect_eq(
         t,
         shared.code[23],
-        cast[u8]('-'),
+        '-',
         "a recovery code is shown in groups, a dash after the 23rd character"
     )
     match create(supervisor, end, port, "second", TEST_PASSWORD) {
@@ -230,7 +230,7 @@ recovers_the_administrator_with_its_recovery_code #test :: fn(t : ptr[mut testin
     // The recovery code, typed in lowercase, replaces the password
     code := shared.code
     for byte, i in code {
-        if byte >= cast[u8]('A') && byte <= cast[u8]('Z') {
+        if byte >= 'A' && byte <= 'Z' {
             code[i] = byte + 32
         }
     }

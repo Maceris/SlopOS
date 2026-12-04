@@ -887,7 +887,7 @@ serve_container :: fn(server : ptr[mut Server], index : usize, into : ptr[mut os
  */
 at_of :: fn(name : u8[]) -> usize {
     for byte, i in name {
-        if byte == cast[u8]('@') {
+        if byte == '@' {
             return i
         }
     }

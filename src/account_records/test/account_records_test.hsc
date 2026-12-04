@@ -139,7 +139,7 @@ passwords_are_held_to_their_rules #test :: fn(t : ptr[mut testing.T]) -> testing
     )
     long : u8[account_records.MAX_PASSWORD_BYTES + 1]
     for i in 0..<long.count {
-        long[i] = cast[u8]('q')
+        long[i] = 'q'
     }
     expect_problem(t, "admin", long, .TooLong, "one byte past MAX_PASSWORD_BYTES")
     expect_problem(t, "admin", text("password"), .Common, "password is on the common list")
@@ -212,7 +212,7 @@ nothing_else_unseals_the_home_secret #test :: fn(t : ptr[mut testing.T]) -> test
     )
     // Bound to its name: the same record under another can't be opened
     renamed := made.record
-    renamed.name[0] = cast[u8]('b')
+    renamed.name[0] = 'b'
     testing.expect(
         t,
         account_records.unlock_home(&renamed, text(PASSWORD)) is_none,
@@ -245,24 +245,24 @@ a_new_password_replaces_the_old #test :: fn(t : ptr[mut testing.T]) -> testing.O
 a_recovery_code_reads_back_however_it_is_typed #test :: fn(t : ptr[mut testing.T]) -> testing.Outcome {
     code := account_records.new_recovery_code()
     shown := account_records.recovery_text(&code)
-    testing.expect_eq(t, shown[5], cast[u8]('-'), "groups of five, hyphens between them: the first")
-    testing.expect_eq(t, shown[11], cast[u8]('-'), "the second hyphen, after the second group")
-    testing.expect_eq(t, shown[23], cast[u8]('-'), "the fourth hyphen, after the fourth group")
+    testing.expect_eq(t, shown[5], '-', "groups of five, hyphens between them: the first")
+    testing.expect_eq(t, shown[11], '-', "the second hyphen, after the second group")
+    testing.expect_eq(t, shown[23], '-', "the fourth hyphen, after the fourth group")
     read :: testing.require_some(t, account_records.parse_recovery(shown), "a code reads back as it's shown")?
     testing.expect(t, same_code(&read, &code), "to the code shown")
     // Typed in lowercase, without hyphens, with O for 0 and L for 1
     typed : u8[account_records.RECOVERY_TEXT_BYTES]
     count : usize = 0
     for byte in shown {
-        if byte == cast[u8]('-') {
+        if byte == '-' {
             continue
         }
-        swapped := if byte >= cast[u8]('A') && byte <= cast[u8]('Z') { byte + 32 } else { byte }
-        if byte == cast[u8]('0') {
-            swapped = cast[u8]('O')
+        swapped := if byte >= 'A' && byte <= 'Z' { byte + 32 } else { byte }
+        if byte == '0' {
+            swapped = 'O'
         }
-        if byte == cast[u8]('1') {
-            swapped = cast[u8]('l')
+        if byte == '1' {
+            swapped = 'l'
         }
         if count < typed.count {
             typed[count] = swapped

@@ -569,9 +569,9 @@ source_named :: fn(service : ptr[mut Service], name : u8[]) -> usize {
         return NOWHERE
     }
     for byte in name {
-        if !((byte >= cast[u8]('a') && byte <= cast[u8]('z'))
-            || (byte >= cast[u8]('0') && byte <= cast[u8]('9'))
-            || byte == cast[u8]('_')) {
+        if !((byte >= 'a' && byte <= 'z')
+            || (byte >= '0' && byte <= '9')
+            || byte == '_') {
             return NOWHERE
         }
     }

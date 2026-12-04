@@ -1135,7 +1135,7 @@ microphone_held :: fn(compositor : ptr[mut Compositor], names : u8[]) {
     for byte, i in names {
         if i < compositor.held.count {
             compositor.held[i] = byte
-            if byte == cast[u8]('\n') {
+            if byte == '\n' {
                 compositor.held_count = i + 1
                 holders += 1
             }
@@ -1171,7 +1171,7 @@ holds_microphone :: fn(compositor : ptr[Compositor], client : usize) -> bool {
     name :: state.name[0..<state.name_count]
     start := cast[usize](0)
     for byte, i in compositor.held[0..<compositor.held_count] {
-        if byte != cast[u8]('\n') {
+        if byte != '\n' {
             continue
         }
         if i >= start && i - start == name.count {

@@ -168,7 +168,7 @@ add_isa_string :: fn(features : ptr[mut slop_os.CpuFeatures], isa : devicetree.P
             break
         }
         letter :: devicetree.byte_at(isa.address + at)
-        if letter == 0 || letter == cast[u8]('_') {
+        if letter == 0 || letter == '_' {
             break
         }
         add_named(features, string_of(cast[ptr[u8]](isa.address + at), 1))
@@ -176,7 +176,7 @@ add_isa_string :: fn(features : ptr[mut slop_os.CpuFeatures], isa : devicetree.P
     }
     // The rest, each between underscores
     loop {
-        if at >= isa.size || devicetree.byte_at(isa.address + at) != cast[u8]('_') {
+        if at >= isa.size || devicetree.byte_at(isa.address + at) != '_' {
             break
         }
         start :: at + 1
@@ -186,7 +186,7 @@ add_isa_string :: fn(features : ptr[mut slop_os.CpuFeatures], isa : devicetree.P
                 break
             }
             character :: devicetree.byte_at(isa.address + at)
-            if character == 0 || character == cast[u8]('_') {
+            if character == 0 || character == '_' {
                 break
             }
             at += 1

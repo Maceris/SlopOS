@@ -71,16 +71,16 @@ interpolate :: fn(scope : ptr[Scope], text : string) -> string {
         byte :: bytes[at]
         if byte == 0 {
             // An escaped $
-            runtime.array_add(&made, cast[u8]('$'))
+            runtime.array_add(&made, '$')
             at += 1
             continue
         }
-        if byte == cast[u8]('$') && at + 1 < bytes.count && is_letter(bytes[at + 1]) {
+        if byte == '$' && at + 1 < bytes.count && is_letter(bytes[at + 1]) {
             start :: at + 1
             end := start
             loop {
                 if end >= bytes.count
-                    || (!is_letter(bytes[end]) && !is_digit(bytes[end]) && bytes[end] != cast[u8]('-')) {
+                    || (!is_letter(bytes[end]) && !is_digit(bytes[end]) && bytes[end] != '-') {
                     break
                 }
                 end += 1

@@ -95,7 +95,7 @@ early_console_write :: fn(text : string) {
     for character in text {
         // A terminal needs a carriage return before each line feed
         if character == '\n' {
-            write_byte(cast[u8]('\r'))
+            write_byte('\r')
         }
         write_byte(cast[u8](character))
     }

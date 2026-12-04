@@ -286,7 +286,7 @@ folder_frame :: fn(viewer : ptr[mut Viewer], u : ptr[mut ui.Ui]) {
         // Back to the folder it's in: what's after its last /, gone
         cut := cast[usize](0)
         for byte, i in viewer.folder {
-            if byte == cast[u8]('/') {
+            if byte == '/' {
                 cut = i
             }
         }
@@ -905,7 +905,7 @@ hex_of :: fn(bytes : u8[]) -> string {
             runtime.array_add(&out, hex.digit_of(cast[u8]((at >> shift) & 15), false))
         }
         for i in cast[usize](0)..<HEX_LINE_BYTES {
-            runtime.array_add(&out, cast[u8](' '))
+            runtime.array_add(&out, ' ')
             if at + i < shown.count {
                 byte :: shown[at + i]
                 runtime.array_add(&out, hex.digit_of(byte >> 4, false))

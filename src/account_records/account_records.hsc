@@ -170,8 +170,8 @@ valid_name :: fn(name : u8[]) -> bool {
         return false
     }
     for byte, i in name {
-        letter :: byte >= cast[u8]('a') && byte <= cast[u8]('z')
-        other :: (byte >= cast[u8]('0') && byte <= cast[u8]('9')) || byte == cast[u8]('-') || byte == cast[u8]('_')
+        letter :: byte >= 'a' && byte <= 'z'
+        other :: (byte >= '0' && byte <= '9') || byte == '-' || byte == '_'
         if !letter && (i == 0 || !other) {
             return false
         }
@@ -937,7 +937,7 @@ recovery_text #constant_time :: fn(code : ptr[RecoveryCode]) -> u8[RECOVERY_TEXT
     at : usize = 0
     for symbol in cast[usize](0)..<RECOVERY_SYMBOLS {
         if symbol > 0 && symbol % 5 == 0 && at < text.count {
-            text[at] = cast[u8]('-')
+            text[at] = '-'
             at += 1
         }
         // The symbol's 5 bits, from the top of the 125
@@ -969,7 +969,7 @@ parse_recovery :: fn(text : u8[]) -> RecoveryCode? {
     code : RecoveryCode
     symbols : usize = 0
     for byte in text {
-        if byte == cast[u8]('-') || byte == cast[u8](' ') {
+        if byte == '-' || byte == ' ' {
             continue
         }
         value :: symbol_value(byte) or_return null
@@ -998,11 +998,11 @@ parse_recovery :: fn(text : u8[]) -> RecoveryCode? {
  * @return Its value, 0 to 31; null for a byte that isn't a symbol.
  */
 symbol_value :: fn(byte : u8) -> u8? {
-    upper :: if byte >= cast[u8]('a') && byte <= cast[u8]('z') { byte - 32 } else { byte }
-    if upper == cast[u8]('O') {
+    upper :: if byte >= 'a' && byte <= 'z' { byte - 32 } else { byte }
+    if upper == 'O' {
         return 0
     }
-    if upper == cast[u8]('I') || upper == cast[u8]('L') {
+    if upper == 'I' || upper == 'L' {
         return 1
     }
     for symbol, i in CROCKFORD {

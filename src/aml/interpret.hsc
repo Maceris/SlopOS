@@ -202,8 +202,8 @@ starts_name :: fn(byte : u8) -> bool {
         || byte == 0x5e
         || byte == 0x2e
         || byte == 0x2f
-        || (byte >= cast[u8]('A') && byte <= cast[u8]('Z'))
-        || byte == cast[u8]('_')
+        || (byte >= 'A' && byte <= 'Z')
+        || byte == '_'
 }
 
 /**
@@ -262,7 +262,7 @@ read_name :: fn(cursor : ptr[mut Cursor]) -> Result[NameString, Error] {
     }
     segments :: code[start..<stop]
     for byte, i in segments {
-        if i % 4 == 0 && !(byte == cast[u8]('_') || (byte >= cast[u8]('A') && byte <= cast[u8]('Z'))) {
+        if i % 4 == 0 && !(byte == '_' || (byte >= 'A' && byte <= 'Z')) {
             return .Error(.BadOpcode)
         }
     }

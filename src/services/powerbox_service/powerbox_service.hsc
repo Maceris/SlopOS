@@ -1487,11 +1487,11 @@ valid_key :: fn(key : u8[]) -> bool {
         return false
     }
     for byte in key {
-        if !((byte >= cast[u8]('a') && byte <= cast[u8]('z'))
-            || (byte >= cast[u8]('A') && byte <= cast[u8]('Z'))
-            || (byte >= cast[u8]('0') && byte <= cast[u8]('9'))
-            || byte == cast[u8]('-')
-            || byte == cast[u8]('_')) {
+        if !((byte >= 'a' && byte <= 'z')
+            || (byte >= 'A' && byte <= 'Z')
+            || (byte >= '0' && byte <= '9')
+            || byte == '-'
+            || byte == '_') {
             return false
         }
     }

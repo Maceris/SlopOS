@@ -44,8 +44,8 @@ crashed :: fn(supervisor : ptr[mut Supervisor], index : usize) {
         text :: string_bytes(text_buffer.as_string(&described))
         start := cast[usize](0)
         for byte, i in text {
-            if byte == cast[u8]('\n') || i + 1 == text.count {
-                end :: if byte == cast[u8]('\n') { i } else { i + 1 }
+            if byte == '\n' || i + 1 == text.count {
+                end :: if byte == '\n' { i } else { i + 1 }
                 if start < end && end <= text.count {
                     log_line.write(supervisor.log, "supervisor: crash: %", string_of(&text[start], end - start))
                 }

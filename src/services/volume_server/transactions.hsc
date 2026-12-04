@@ -752,7 +752,7 @@ path_to :: fn(server : ptr[mut Server], directory : u64, object : u64, path : mu
             if length >= path.count {
                 return 0
             }
-            path[length] = cast[u8]('/')
+            path[length] = '/'
             length += 1
         }
         for j in 0..<count {

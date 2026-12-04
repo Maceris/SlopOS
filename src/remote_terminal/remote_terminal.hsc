@@ -162,7 +162,7 @@ write :: fn(
         }
         else if safe_text.is_tab(bytes, at, end) {
             loop {
-                text_buffer.append_byte(out, cast[u8](' '))
+                text_buffer.append_byte(out, ' ')
                 advance(term, 1)
             }
             while term.column % TAB_STOP != 0
@@ -255,7 +255,7 @@ clear :: fn(term : ptr[mut RemoteTerminal], area : terminal.Area, out : ptr[mut 
         }
         else {
             for i in cast[u16](0)..<width {
-                text_buffer.append_byte(out, cast[u8](' '))
+                text_buffer.append_byte(out, ' ')
             }
         }
     }

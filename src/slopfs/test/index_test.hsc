@@ -864,7 +864,7 @@ long_text :: fn(count : usize, tail : string) -> string {
         return ""
     }
     for i in 0..<made.count {
-        made[i] = cast[u8]('x')
+        made[i] = 'x'
     }
     for byte, i in string_bytes(tail) {
         at :: count - tail.count + i

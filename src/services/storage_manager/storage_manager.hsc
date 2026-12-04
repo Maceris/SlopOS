@@ -1632,7 +1632,7 @@ create_volume :: fn(
  */
 is_snapshot :: fn(name : u8[]) -> bool {
     for byte in name {
-        if byte == cast[u8]('@') {
+        if byte == '@' {
             return true
         }
     }

@@ -337,13 +337,13 @@ ScriptConnection :: struct {
  */
 script_name :: fn(name : u8[]) -> bool {
     suffix :: SCRIPT_SUFFIX
-    if name.count <= suffix.count || name.count > MAX_INSTALLATION_NAME || name[0] == cast[u8]('.') {
+    if name.count <= suffix.count || name.count > MAX_INSTALLATION_NAME || name[0] == '.' {
         return false
     }
     for byte, i in name {
-        letter :: (byte >= cast[u8]('a') && byte <= cast[u8]('z')) || (byte >= cast[u8]('A') && byte <= cast[u8]('Z'))
-        digit :: byte >= cast[u8]('0') && byte <= cast[u8]('9')
-        if !letter && !digit && byte != cast[u8]('_') && byte != cast[u8]('-') && byte != cast[u8]('.') {
+        letter :: (byte >= 'a' && byte <= 'z') || (byte >= 'A' && byte <= 'Z')
+        digit :: byte >= '0' && byte <= '9'
+        if !letter && !digit && byte != '_' && byte != '-' && byte != '.' {
             return false
         }
     }

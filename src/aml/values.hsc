@@ -517,7 +517,7 @@ integer_of :: fn(interpreter : ptr[Interpreter], value : Value) -> Result[u64, E
 hexadecimal :: fn(text : u8[]) -> u64 {
     number : u64 = 0
     start : usize = 0
-    if text.count >= 2 && text[0] == cast[u8]('0') && (text[1] == cast[u8]('x') || text[1] == cast[u8]('X')) {
+    if text.count >= 2 && text[0] == '0' && (text[1] == 'x' || text[1] == 'X') {
         start = 2
     }
     for i in start..<text.count {
@@ -536,14 +536,14 @@ hexadecimal :: fn(text : u8[]) -> u64 {
 explicit_integer :: fn(text : u8[]) -> u64 {
     start : usize = 0
     loop {
-        if start >= text.count || text[start] != cast[u8](' ') {
+        if start >= text.count || text[start] != ' ' {
             break
         }
         start += 1
     }
     if start + 1 < text.count
-        && text[start] == cast[u8]('0')
-        && (text[start + 1] == cast[u8]('x') || text[start + 1] == cast[u8]('X')) {
+        && text[start] == '0'
+        && (text[start + 1] == 'x' || text[start + 1] == 'X') {
         return hexadecimal(text[start..<text.count])
     }
     number : u64 = 0
@@ -628,7 +628,7 @@ string_of_value :: fn(
                     data[at + 1] = HEX_DIGITS[cast[usize](byte & 15)]
                 }
                 if at < data.count && at + 2 < data.count {
-                    data[at + 2] = cast[u8](' ')
+                    data[at + 2] = ' '
                 }
             }
             return .Ok(made)

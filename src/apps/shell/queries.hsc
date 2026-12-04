@@ -245,11 +245,11 @@ predicate_words :: fn(tokens : ptr[mut Token[..]], text #escaping : string, at :
             return .Ok
         }
         byte :: bytes[i]
-        if byte == cast[u8](' ') || byte == 9 {
+        if byte == ' ' || byte == 9 {
             i += 1
             continue
         }
-        if byte == cast[u8]('(') || byte == cast[u8](')') {
+        if byte == '(' || byte == ')' {
             runtime.array_add(tokens, Token.{text = text_part(bytes, i, i + 1), at = at})
             i += 1
             continue
@@ -275,7 +275,7 @@ predicate_words :: fn(tokens : ptr[mut Token[..]], text #escaping : string, at :
                 break
             }
             next :: bytes[i]
-            if next == cast[u8](' ') || next == 9 || next == cast[u8]('(') || next == cast[u8](')') || next == QUOTE {
+            if next == ' ' || next == 9 || next == '(' || next == ')' || next == QUOTE {
                 break
             }
             i += 1

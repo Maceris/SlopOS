@@ -163,7 +163,7 @@ capitals :: fn(text : string, into : mut u8[]) -> string {
     for character, i in text {
         if i < into.count {
             byte :: cast[u8](character)
-            into[i] = if byte >= cast[u8]('a') && byte <= cast[u8]('z') { byte - 32 } else { byte }
+            into[i] = if byte >= 'a' && byte <= 'z' { byte - 32 } else { byte }
             count = i + 1
         }
     }

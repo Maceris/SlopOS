@@ -298,7 +298,7 @@ number_of :: fn(text : string) -> u64? {
         if character < '0' || character > '9' {
             return null
         }
-        value = value * 10 + cast[u64](cast[u8](character) - cast[u8]('0'))
+        value = value * 10 + cast[u64](cast[u8](character) - '0')
     }
     return value
 }
@@ -382,7 +382,7 @@ mutate_sealed :: fn(disk : ptr[mut Disk], generator : ptr[mut random.Generator])
             continue
         }
         checkpoint :: cast[ptr[slopfs.Checkpoint]](&disk.bytes[at])
-        if cast[u64](checkpoint.transaction) >= newest_transaction && checkpoint.magic[0] == cast[u8]('S') {
+        if cast[u64](checkpoint.transaction) >= newest_transaction && checkpoint.magic[0] == 'S' {
             newest_transaction = cast[u64](checkpoint.transaction)
             newest = at
         }

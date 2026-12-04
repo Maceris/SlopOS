@@ -50,7 +50,7 @@ path16 :: fn(text : string, storage : ptr[mut u16[256]]) -> bool {
     }
     for character, i in string_bytes(text) {
         if i < storage^.count {
-            storage^[i] = if character == cast[u8]('/') { cast[u16]('\\') } else { cast[u16](character) }
+            storage^[i] = if character == '/' { cast[u16]('\\') } else { cast[u16](character) }
         }
     }
     if text.count < storage^.count {
@@ -193,7 +193,7 @@ folder_names :: fn(root : ptr[uefi.File], path : string) -> string[..]? {
             if character == 0 || name_at + i * 2 + 2 > cast[u64](cast[rawptr](&buffer[0])) + cast[u64](size) {
                 break
             }
-            runtime.array_add(&text, if character < 0x80 { cast[u8](character) } else { cast[u8]('?') })
+            runtime.array_add(&text, if character < 0x80 { cast[u8](character) } else { '?' })
         }
         runtime.array_add(&names, bit_cast[string](text[0..<text.count]))
     }

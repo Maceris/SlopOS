@@ -186,7 +186,7 @@ is_text :: fn(bytes : u8[]) -> bool {
  */
 file_text :: fn(bytes : u8[], unread : u64) -> string {
     end := bytes.count
-    if end > 0 && bytes[end - 1] == cast[u8]('\n') {
+    if end > 0 && bytes[end - 1] == '\n' {
         end -= 1
     }
     joined : u8[..]
@@ -223,34 +223,34 @@ hex_of :: fn(bytes : u8[], size : u64) -> string {
             break
         }
         if start > 0 {
-            runtime.array_add(&out, cast[u8]('\n'))
+            runtime.array_add(&out, '\n')
         }
         for shift in 0..<8 {
             runtime.array_add(&out, hex.digit_of(cast[u8]((start >> (cast[usize](7 - shift) * 4)) & 15), false))
         }
-        runtime.array_add(&out, cast[u8](' '))
+        runtime.array_add(&out, ' ')
         for i in 0..<HEX_LINE_BYTES {
-            runtime.array_add(&out, cast[u8](' '))
+            runtime.array_add(&out, ' ')
             if start + i < shown && start + i < bytes.count {
                 byte :: bytes[start + i]
                 runtime.array_add(&out, hex.digit_of(byte >> 4, false))
                 runtime.array_add(&out, hex.digit_of(byte & 15, false))
             }
             else {
-                runtime.array_add(&out, cast[u8](' '))
-                runtime.array_add(&out, cast[u8](' '))
+                runtime.array_add(&out, ' ')
+                runtime.array_add(&out, ' ')
             }
         }
-        runtime.array_add(&out, cast[u8](' '))
-        runtime.array_add(&out, cast[u8](' '))
-        runtime.array_add(&out, cast[u8]('|'))
+        runtime.array_add(&out, ' ')
+        runtime.array_add(&out, ' ')
+        runtime.array_add(&out, '|')
         for i in 0..<HEX_LINE_BYTES {
             if start + i < shown && start + i < bytes.count {
                 byte :: bytes[start + i]
-                runtime.array_add(&out, if byte >= 0x20 && byte < 0x7f { byte } else { cast[u8]('.') })
+                runtime.array_add(&out, if byte >= 0x20 && byte < 0x7f { byte } else { '.' })
             }
         }
-        runtime.array_add(&out, cast[u8]('|'))
+        runtime.array_add(&out, '|')
         start += HEX_LINE_BYTES
     }
     if size > cast[u64](shown) {
@@ -359,25 +359,25 @@ moved :: fn(pager : ptr[mut Pager], code : u16, typed : u8[]) -> bool {
     key :: if typed.count == 1 { typed[0] } else { cast[u8](0) }
     screen :: screen_lines(pager)
     last :: if pager.lines.count > screen { pager.lines.count - screen } else { 0 }
-    if key == cast[u8]('q') || code == terminal.USAGE_ESCAPE {
+    if key == 'q' || code == terminal.USAGE_ESCAPE {
         return false
     }
-    if key == cast[u8](' ') || key == cast[u8]('f') || code == USAGE_PAGE_DOWN {
+    if key == ' ' || key == 'f' || code == USAGE_PAGE_DOWN {
         pager.top += screen
     }
-    else if key == cast[u8]('b') || code == USAGE_PAGE_UP {
+    else if key == 'b' || code == USAGE_PAGE_UP {
         pager.top = if pager.top > screen { pager.top - screen } else { 0 }
     }
-    else if key == cast[u8]('j') || code == terminal.USAGE_DOWN || code == terminal.USAGE_ENTER {
+    else if key == 'j' || code == terminal.USAGE_DOWN || code == terminal.USAGE_ENTER {
         pager.top += 1
     }
-    else if key == cast[u8]('k') || code == terminal.USAGE_UP {
+    else if key == 'k' || code == terminal.USAGE_UP {
         pager.top = if pager.top > 0 { pager.top - 1 } else { 0 }
     }
-    else if key == cast[u8]('g') || code == terminal.USAGE_HOME {
+    else if key == 'g' || code == terminal.USAGE_HOME {
         pager.top = 0
     }
-    else if key == cast[u8]('G') || code == terminal.USAGE_END {
+    else if key == 'G' || code == terminal.USAGE_END {
         pager.top = last
     }
     if pager.top > last {
@@ -472,7 +472,7 @@ split_lines :: fn(into : ptr[mut string[..]], text #escaping : string) {
     bytes :: string_bytes(text)
     start := cast[usize](0)
     for byte, i in bytes {
-        if byte == cast[u8]('\n') {
+        if byte == '\n' {
             runtime.array_add(into, if i > start { string_of(&bytes[start], i - start) } else { "" })
             start = i + 1
         }

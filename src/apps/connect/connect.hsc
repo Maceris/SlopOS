@@ -134,7 +134,7 @@ main :: fn(
                 break
             }
             byte :: buffer[i]
-            if byte == cast[u8]('\n') {
+            if byte == '\n' {
                 if writing {
                     _ = stream.write(&writer, Line.{text = text_buffer.as_string(&line)})
                 }

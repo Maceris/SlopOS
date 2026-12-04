@@ -1152,7 +1152,7 @@ share_path :: fn(name : u8[], storage : ptr[mut u8[PATH_BYTES + 8]]) -> u8[] {
         }
     }
     if count < storage.count {
-        storage^[count] = cast[u8]('/')
+        storage^[count] = '/'
         count += 1
     }
     for byte in name {

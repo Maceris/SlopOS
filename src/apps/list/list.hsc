@@ -110,7 +110,7 @@ main :: fn(here : os.Channel[dir.Dir], path : string?, all : bool, output : os.S
                 cursor = listed.next
                 name :: file_tools.copy_of(os.items(&into, listed.name)) or_return .Error(.Unreadable(problem))
                 first :: string_bytes(name)
-                if first.count == 0 || (!all && first[0] == cast[u8]('.')) {
+                if first.count == 0 || (!all && first[0] == '.') {
                     continue
                 }
                 entry :: Entry.{name = name, kind = kind_of(listed.kind), size = cast[memory.ByteCount](listed.size)}

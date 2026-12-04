@@ -279,14 +279,14 @@ load_table :: fn(interpreter : ptr[mut Interpreter], table : u8[]) -> Error? {
     if length < TABLE_HEADER || length > table.count {
         return .BadTable
     }
-    dsdt :: table[0] == cast[u8]('D')
-        && table[1] == cast[u8]('S')
-        && table[2] == cast[u8]('D')
-        && table[3] == cast[u8]('T')
-    ssdt :: table[0] == cast[u8]('S')
-        && table[1] == cast[u8]('S')
-        && table[2] == cast[u8]('D')
-        && table[3] == cast[u8]('T')
+    dsdt :: table[0] == 'D'
+        && table[1] == 'S'
+        && table[2] == 'D'
+        && table[3] == 'T'
+    ssdt :: table[0] == 'S'
+        && table[1] == 'S'
+        && table[2] == 'D'
+        && table[3] == 'T'
     if !dsdt && !ssdt {
         return .BadTable
     }
@@ -396,7 +396,7 @@ find :: fn(interpreter : ptr[mut Interpreter], path : string) -> ptr[mut Node]? 
     bytes :: string_bytes(path)
     node := interpreter.root
     at : usize = 0
-    if at < bytes.count && bytes[at] == cast[u8]('\\') {
+    if at < bytes.count && bytes[at] == '\\' {
         at += 1
     }
     loop {
@@ -406,7 +406,7 @@ find :: fn(interpreter : ptr[mut Interpreter], path : string) -> ptr[mut Node]? 
         segment : u32 = 0
         length : u32 = 0
         loop {
-            if at >= bytes.count || bytes[at] == cast[u8]('.') {
+            if at >= bytes.count || bytes[at] == '.' {
                 break
             }
             if length >= 4 {

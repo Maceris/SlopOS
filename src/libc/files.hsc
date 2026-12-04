@@ -140,7 +140,7 @@ resolve :: fn(state : ptr[State], text : ptr[u8]) -> Result[Resolved, i32] {
         // One component, from at to the next / or the end
         end := at
         loop {
-            if end >= count || byte_at(text, end) == cast[u8]('/') {
+            if end >= count || byte_at(text, end) == '/' {
                 break
             }
             end += 1
@@ -161,7 +161,7 @@ resolve :: fn(state : ptr[State], text : ptr[u8]) -> Result[Resolved, i32] {
         }
         else if size > 0 && !(size == 1 && byte_at(text, at) == dot) {
             if length > 0 && length < held.count {
-                held[length] = cast[u8]('/')
+                held[length] = '/'
                 length += 1
             }
             if depth < starts.count {
@@ -782,7 +782,7 @@ getcwd #export #calling_convention(.c) :: fn(into : ptr[mut u8], size : usize) -
         set_errno(E_RANGE)
         return null
     }
-    set_byte(into, 0, cast[u8]('/'))
+    set_byte(into, 0, '/')
     set_byte(into, 1, 0)
     return into
 }
@@ -934,7 +934,7 @@ read_input :: fn(state : ptr[mut State], into : mut u8[]) -> usize {
                 for byte in string_bytes(text) {
                     runtime.array_add(&state.input, byte)
                 }
-                runtime.array_add(&state.input, cast[u8]('\n'))
+                runtime.array_add(&state.input, '\n')
                 if text.count > 0 {
                     runtime.free_array(bit_cast[u8[]](text))
                 }
@@ -970,7 +970,7 @@ write_output :: fn(state : ptr[mut State], which : usize, bytes : string) {
     }
     line :: line_of(state, which)
     for byte in string_bytes(bytes) {
-        if byte == cast[u8]('\n') {
+        if byte == '\n' {
             write_line(state, which)
         }
         else {

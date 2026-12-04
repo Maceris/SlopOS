@@ -1267,7 +1267,7 @@ write :: fn(service : ptr[mut Service], into : ptr[os.Incoming], text : terminal
         else if safe_text.is_tab(bytes, at, end) {
             grid :: screen.current(&view(service).screen)
             loop {
-                text_buffer.append_byte(&out, cast[u8](' '))
+                text_buffer.append_byte(&out, ' ')
                 screen.put(&view(service).screen, string_bytes(" "), 1, style)
             }
             while grid.column % TAB_STOP != 0 && grid.column < COLUMNS
@@ -1347,7 +1347,7 @@ clear :: fn(service : ptr[mut Service], area : terminal.Area) {
         }
         else {
             for i in 0..<columns {
-                text_buffer.append_byte(&out, cast[u8](' '))
+                text_buffer.append_byte(&out, ' ')
             }
         }
         emit_program(service, &out)
@@ -1574,7 +1574,7 @@ draw_panel :: fn(service : ptr[mut Service]) {
         line := text_buffer.make(storage)
         text_buffer.append(&line, session.name_of(program))
         loop {
-            text_buffer.append_byte(&line, cast[u8](' '))
+            text_buffer.append_byte(&line, ' ')
         }
         while text_buffer.as_string(&line).count < 18
         text_buffer.append_unsigned(&line, program.memory / 1024)
@@ -1682,7 +1682,7 @@ volume_key :: fn(event : terminal.Event, decoded : ptr[vt.Decoded]) -> i32 {
         return 0
     }
     typed :: decoded.text[start]
-    return if typed == cast[u8]('-') { -1 } else if typed == cast[u8]('+') || typed == cast[u8]('=') { 1 } else { 0 }
+    return if typed == '-' { -1 } else if typed == '+' || typed == '=' { 1 } else { 0 }
 }
 
 /**
@@ -1961,7 +1961,7 @@ redraw_rows :: fn(service : ptr[mut Service], first : u16, last_row : u16) {
                 current = cell.style
             }
             if cell.count == 0 {
-                text_buffer.append_byte(&out, cast[u8](' '))
+                text_buffer.append_byte(&out, ' ')
             }
             else if cast[usize](cell.count) <= cell.bytes.count {
                 text_buffer.append(&out, string_of(&cell.bytes[0], cast[usize](cell.count)))

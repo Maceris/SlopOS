@@ -133,7 +133,7 @@ volume_name_holds :: fn(name : u8[]) -> bool {
         return false
     }
     for byte in name {
-        if byte == cast[u8]('/') || byte == cast[u8]('@') || byte == 0 {
+        if byte == '/' || byte == '@' || byte == 0 {
             return false
         }
     }

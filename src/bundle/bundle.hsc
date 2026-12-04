@@ -216,10 +216,10 @@ from_hex :: fn(text : string) -> Hash? {
  */
 digit :: fn(character : char) -> u8? {
     if character >= '0' && character <= '9' {
-        return cast[u8](character) - cast[u8]('0')
+        return cast[u8](character) - '0'
     }
     if character >= 'a' && character <= 'f' {
-        return cast[u8](character) - cast[u8]('a') + 10
+        return cast[u8](character) - 'a' + 10
     }
     return null
 }

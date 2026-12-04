@@ -3138,7 +3138,7 @@ budget_copy :: fn(budget : slop_os.CpuBudget, splits : bool) -> slop_os.CpuBudge
  *     can't be read.
  */
 locale_for :: fn(sessions : ptr[mut Manager], user : u8[], layout : u8[]) -> string {
-    suggested :: if layout.count == 2 && layout[0] == cast[u8]('u') && layout[1] == cast[u8]('k') {
+    suggested :: if layout.count == 2 && layout[0] == 'u' && layout[1] == 'k' {
         "en-GB"
     }
     else {
@@ -4159,7 +4159,7 @@ events_for :: fn(sessions : ptr[mut Manager], number : u32, name : u8[]) -> prog
     digit_count := cast[usize](0)
     left := number
     loop {
-        digits[digit_count] = cast[u8]('0') + cast[u8](left % 10)
+        digits[digit_count] = '0' + cast[u8](left % 10)
         digit_count += 1
         left /= 10
         if left == 0 || digit_count >= digits.count {
@@ -4170,7 +4170,7 @@ events_for :: fn(sessions : ptr[mut Manager], number : u32, name : u8[]) -> prog
     if length > source.count {
         return .Missing
     }
-    source[0] = cast[u8]('s')
+    source[0] = 's'
     for i in 0..<digit_count {
         here :: 1 + i
         from :: digit_count - 1 - i
@@ -4180,7 +4180,7 @@ events_for :: fn(sessions : ptr[mut Manager], number : u32, name : u8[]) -> prog
     }
     underscore :: 1 + digit_count
     if underscore < source.count {
-        source[underscore] = cast[u8]('_')
+        source[underscore] = '_'
     }
     for character, i in name {
         here :: 2 + digit_count + i

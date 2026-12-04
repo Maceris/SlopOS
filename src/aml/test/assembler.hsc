@@ -81,7 +81,7 @@ name :: fn(a : ptr[mut Assembler], text : string) {
     bytes :: string_bytes(text)
     at : usize = 0
     loop {
-        if at >= bytes.count || (bytes[at] != cast[u8]('\\') && bytes[at] != cast[u8]('^')) {
+        if at >= bytes.count || (bytes[at] != '\\' && bytes[at] != '^') {
             break
         }
         op(a, bytes[at])
@@ -96,7 +96,7 @@ name :: fn(a : ptr[mut Assembler], text : string) {
         }
         length : usize = 0
         loop {
-            if at >= bytes.count || bytes[at] == cast[u8]('.') {
+            if at >= bytes.count || bytes[at] == '.' {
                 break
             }
             runtime.array_add(&segments, bytes[at])
@@ -104,7 +104,7 @@ name :: fn(a : ptr[mut Assembler], text : string) {
             at += 1
         }
         for padding in length..<4 {
-            runtime.array_add(&segments, cast[u8]('_'))
+            runtime.array_add(&segments, '_')
         }
         count += 1
         if at < bytes.count {

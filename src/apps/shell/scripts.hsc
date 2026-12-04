@@ -431,7 +431,7 @@ script_connection :: fn(shell : ptr[mut Shell], name : string) -> slop_os.Channe
 file_name_of :: fn(path : string) -> string {
     start := cast[usize](0)
     for byte, i in string_bytes(path) {
-        if byte == cast[u8]('/') {
+        if byte == '/' {
             start = i + 1
         }
     }
@@ -786,7 +786,7 @@ script_error :: fn(shell : ptr[mut Shell], text : string, at : usize, what : str
     start := cast[usize](0)
     end := bytes.count
     for byte, i in bytes {
-        if byte == cast[u8]('\n') {
+        if byte == '\n' {
             if i < at {
                 start = i + 1
             }
@@ -815,7 +815,7 @@ script_error :: fn(shell : ptr[mut Shell], text : string, at : usize, what : str
 line_number :: fn(text : string, at : usize) -> usize {
     count := cast[usize](1)
     for byte, i in string_bytes(text) {
-        if i < at && byte == cast[u8]('\n') {
+        if i < at && byte == '\n' {
             count += 1
         }
     }

@@ -234,7 +234,7 @@ one_name :: fn(name : u8[]) -> bool {
         return false
     }
     for byte in name {
-        if byte == cast[u8]('/') || byte == cast[u8]('\\') || byte < 0x20 || byte == 0x7f {
+        if byte == '/' || byte == '\\' || byte < 0x20 || byte == 0x7f {
             return false
         }
     }
@@ -369,7 +369,7 @@ prompt_frame :: fn(greeter : ptr[mut Greeter]) {
         if up {
             cut := cast[usize](0)
             for byte, i in asking.folder {
-                if byte == cast[u8]('/') {
+                if byte == '/' {
                     cut = i
                 }
             }
@@ -647,7 +647,7 @@ ask_read_only :: fn(
 add_path :: fn(path : ptr[mut u8[..]], folder : u8[], name : u8[]) {
     add_bytes(path, folder)
     if folder.count > 0 {
-        runtime.array_add(path, cast[u8]('/'))
+        runtime.array_add(path, '/')
     }
     add_bytes(path, name)
 }

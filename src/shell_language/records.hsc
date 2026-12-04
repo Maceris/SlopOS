@@ -291,7 +291,7 @@ integer_of :: fn(text : string) -> i64? {
         if character < '0' || character > '9' {
             return null
         }
-        result = result * 10 + cast[i64](cast[u8](character) - cast[u8]('0'))
+        result = result * 10 + cast[i64](cast[u8](character) - '0')
     }
     return if negative { 0 - result } else { result }
 }

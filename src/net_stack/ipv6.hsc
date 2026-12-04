@@ -881,14 +881,14 @@ format_ipv6 :: fn(address : Ipv6, into : mut u8[]) -> usize {
             break
         }
         if group == best_start {
-            put_u8(into, written, cast[u8](':'))
-            put_u8(into, written + 1, cast[u8](':'))
+            put_u8(into, written, ':')
+            put_u8(into, written + 1, ':')
             written += 2
             group += best_length
             continue
         }
         if group > 0 && group != best_start + best_length {
-            put_u8(into, written, cast[u8](':'))
+            put_u8(into, written, ':')
             written += 1
         }
         value :: u16_at(bytes, group * 2)

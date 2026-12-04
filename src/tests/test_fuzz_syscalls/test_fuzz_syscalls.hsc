@@ -175,7 +175,7 @@ setting_number :: fn(name : string, otherwise : u64) -> u64 {
         if character < '0' || character > '9' {
             return otherwise
         }
-        value = value * 10 + cast[u64](cast[u8](character) - cast[u8]('0'))
+        value = value * 10 + cast[u64](cast[u8](character) - '0')
     }
     return value
 }

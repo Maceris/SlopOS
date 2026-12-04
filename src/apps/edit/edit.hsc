@@ -426,12 +426,12 @@ insert_typed :: fn(editor : ptr[mut Editor], typed : u8[], typing : bool) {
     kept : u8[..]
     defer runtime.array_free(&kept)
     for byte in typed {
-        if byte == cast[u8]('\t') {
+        if byte == '\t' {
             for i in 0..<TAB_SPACES {
-                runtime.array_add(&kept, cast[u8](' '))
+                runtime.array_add(&kept, ' ')
             }
         }
-        else if byte >= 0x20 || byte == cast[u8]('\n') {
+        else if byte >= 0x20 || byte == '\n' {
             runtime.array_add(&kept, byte)
         }
     }
@@ -586,7 +586,7 @@ find_starts :: fn(editor : ptr[mut Editor]) {
     runtime.array_reset(&editor.starts)
     runtime.array_add(&editor.starts, cast[usize](0))
     for byte, i in editor.text {
-        if byte == cast[u8]('\n') {
+        if byte == '\n' {
             runtime.array_add(&editor.starts, i + 1)
         }
     }
@@ -662,7 +662,7 @@ next :: fn(editor : ptr[Editor], at : usize) -> usize {
     if at >= editor.text.count {
         return editor.text.count
     }
-    if editor.text[at] == cast[u8]('\n') {
+    if editor.text[at] == '\n' {
         return at + 1
     }
     line :: line_of(editor, at)

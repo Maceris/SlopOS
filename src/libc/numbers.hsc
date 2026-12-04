@@ -30,12 +30,12 @@ Integer :: struct {
  * @return 0 to 9 for its digits, 10 to 35 for a to z or A to Z; 99 for anything else.
  */
 digit_value :: fn(byte : u8) -> u64 {
-    if byte >= cast[u8]('0') && byte <= cast[u8]('9') {
-        return cast[u64](byte - cast[u8]('0'))
+    if byte >= '0' && byte <= '9' {
+        return cast[u64](byte - '0')
     }
     lower :: to_lower(byte)
-    if lower >= cast[u8]('a') && lower <= cast[u8]('z') {
-        return cast[u64](lower - cast[u8]('a')) + 10
+    if lower >= 'a' && lower <= 'z' {
+        return cast[u64](lower - 'a') + 10
     }
     return 99
 }
@@ -71,20 +71,20 @@ read_integer :: fn(text : ptr[u8], base : i32) -> Integer {
     }
     at := leading_space(text)
     sign :: byte_at(text, at)
-    if sign == cast[u8]('-') || sign == cast[u8]('+') {
-        found.negative = sign == cast[u8]('-')
+    if sign == '-' || sign == '+' {
+        found.negative = sign == '-'
         at += 1
     }
     radix := cast[u64](base)
     // A 0x only counts with a hexadecimal digit after it: "0x" alone is a 0, ended at its x
-    hex_prefix :: byte_at(text, at) == cast[u8]('0') && to_lower(byte_at(text, at + 1)) == cast[u8]('x')
+    hex_prefix :: byte_at(text, at) == '0' && to_lower(byte_at(text, at + 1)) == 'x'
         && digit_value(byte_at(text, at + 2)) < 16
     if (radix == 0 || radix == 16) && hex_prefix {
         radix = 16
         at += 2
     }
     else if radix == 0 {
-        radix = if byte_at(text, at) == cast[u8]('0') { cast[u64](8) } else { cast[u64](10) }
+        radix = if byte_at(text, at) == '0' { cast[u64](8) } else { cast[u64](10) }
     }
     digits := 0
     loop {
@@ -302,7 +302,7 @@ read_hex_float :: fn(text : ptr[u8], at : usize, negative : bool) -> (value : f6
     i := at
     loop {
         byte :: byte_at(text, i)
-        if byte == cast[u8]('.') && !point {
+        if byte == '.' && !point {
             point = true
             i += 1
             continue
@@ -330,11 +330,11 @@ read_hex_float :: fn(text : ptr[u8], at : usize, negative : bool) -> (value : f6
     if digits == 0 {
         return 0.0, at, false
     }
-    if to_lower(byte_at(text, i)) == cast[u8]('p') {
+    if to_lower(byte_at(text, i)) == 'p' {
         sign_at := i + 1
         sign :: byte_at(text, sign_at)
-        minus :: sign == cast[u8]('-')
-        if minus || sign == cast[u8]('+') {
+        minus :: sign == '-'
+        if minus || sign == '+' {
             sign_at += 1
         }
         count :: digits_at(text, sign_at, 10)
@@ -409,8 +409,8 @@ strtod #export #calling_convention(.c) :: fn(text #escaping : ptr[u8], end : ptr
     start :: leading_space(text)
     at := start
     sign :: byte_at(text, at)
-    negative :: sign == cast[u8]('-')
-    if negative || sign == cast[u8]('+') {
+    negative :: sign == '-'
+    if negative || sign == '+' {
         at += 1
     }
     // inf, infinity and nan, and nan(...)
@@ -420,15 +420,15 @@ strtod #export #calling_convention(.c) :: fn(text #escaping : ptr[u8], end : ptr
     }
     if has_word(text, at, "nan") {
         after := at + 3
-        if byte_at(text, after) == cast[u8]('(') {
+        if byte_at(text, after) == '(' {
             close := after + 1
             loop {
                 byte :: byte_at(text, close)
-                if byte == cast[u8](')') {
+                if byte == ')' {
                     after = close + 1
                     break
                 }
-                if isalnum(cast[i32](byte)) == 0 && byte != cast[u8]('_') {
+                if isalnum(cast[i32](byte)) == 0 && byte != '_' {
                     break
                 }
                 close += 1
@@ -437,7 +437,7 @@ strtod #export #calling_convention(.c) :: fn(text #escaping : ptr[u8], end : ptr
         set_end(text, end, after)
         return if negative { -math.nan[f64]() } else { math.nan[f64]() }
     }
-    if byte_at(text, at) == cast[u8]('0') && to_lower(byte_at(text, at + 1)) == cast[u8]('x') {
+    if byte_at(text, at) == '0' && to_lower(byte_at(text, at + 1)) == 'x' {
         value, stop, out_of_range :: read_hex_float(text, at + 2, negative)
         if stop > at + 2 {
             set_end(text, end, stop)
@@ -453,7 +453,7 @@ strtod #export #calling_convention(.c) :: fn(text #escaping : ptr[u8], end : ptr
     whole :: digits_at(text, at, 10)
     i := at + whole
     fraction : usize = 0
-    if byte_at(text, i) == cast[u8]('.') {
+    if byte_at(text, i) == '.' {
         fraction = digits_at(text, i + 1, 10)
         i += 1 + fraction
     }
@@ -461,10 +461,10 @@ strtod #export #calling_convention(.c) :: fn(text #escaping : ptr[u8], end : ptr
         set_end(text, end, 0)
         return 0.0
     }
-    if to_lower(byte_at(text, i)) == cast[u8]('e') {
+    if to_lower(byte_at(text, i)) == 'e' {
         sign_at := i + 1
         exponent_sign :: byte_at(text, sign_at)
-        if exponent_sign == cast[u8]('-') || exponent_sign == cast[u8]('+') {
+        if exponent_sign == '-' || exponent_sign == '+' {
             sign_at += 1
         }
         count :: digits_at(text, sign_at, 10)
@@ -495,10 +495,10 @@ strtod #export #calling_convention(.c) :: fn(text #escaping : ptr[u8], end : ptr
 has_nonzero_digit :: fn(text : ptr[u8], from : usize, to : usize) -> bool {
     for i in from..<to {
         byte :: byte_at(text, i)
-        if to_lower(byte) == cast[u8]('e') {
+        if to_lower(byte) == 'e' {
             return false
         }
-        if byte >= cast[u8]('1') && byte <= cast[u8]('9') {
+        if byte >= '1' && byte <= '9' {
             return true
         }
     }

@@ -546,13 +546,13 @@ frame :: fn(term : ptr[mut Term]) {
                 break
             }
             if at_cursor && term.cursor_shown {
-                runtime.array_add(&row_text, cast[u8]('_'))
+                runtime.array_add(&row_text, '_')
                 continue
             }
             match screen.cell(grid, row, column) {
                 case Some(cell) => {
                     if cell.count == 0 {
-                        runtime.array_add(&row_text, cast[u8](' '))
+                        runtime.array_add(&row_text, ' ')
                     }
                     else if cell.width > 0 {
                         kept :: cell.bytes[0..<screen.CELL_BYTES]
@@ -567,7 +567,7 @@ frame :: fn(term : ptr[mut Term]) {
                         }
                     }
                 }
-                case None => runtime.array_add(&row_text, cast[u8](' '))
+                case None => runtime.array_add(&row_text, ' ')
             }
         }
         _ = ui.open(u, "row", ui.Box.{key = cast[u64](row), width = ui.grow(), height = ui.fixed(ROW_HEIGHT)})

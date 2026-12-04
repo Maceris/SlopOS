@@ -331,7 +331,7 @@ mark_holders :: fn(greeter : ptr[mut Greeter]) {
             }
         }
         if count < names.count {
-            names[count] = cast[u8]('\n')
+            names[count] = '\n'
             count += 1
         }
     }
