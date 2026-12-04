@@ -4,8 +4,8 @@ import runtime from "base:runtime"
 import os from "std:os"
 import slop_os from "std:os/slop_os"
 import lifecycle from "std:os/slop_os/lifecycle"
-import shell_language as language from "../../shell_language"
 import slices from "std:slices"
+import shell_language as language from "../../shell_language"
 
 /*
  * The profiler (decisions/0183, 12d): profile name arguments runs a program as a call would, its intercept sampling

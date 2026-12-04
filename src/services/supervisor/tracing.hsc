@@ -3,8 +3,8 @@ package supervisor
 import runtime from "base:runtime"
 import slop_os from "std:os/slop_os"
 import lifecycle from "std:os/slop_os/lifecycle"
-import log_line from "../../log_line"
 import slices from "std:slices"
+import log_line from "../../log_line"
 
 /*
  * The trace (decisions/0183, 12d), which the supervisor's debug log may read (RIGHT_DEBUG_LOG_TRACE). With test_trace

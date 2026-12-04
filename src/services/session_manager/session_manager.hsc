@@ -32,6 +32,7 @@ import process_manager from "std:os/slop_os/process_manager"
 import read_only_file from "std:os/slop_os/read_only_file"
 import terminal from "std:os/slop_os/terminal"
 import schema from "std:schema"
+import slices from "std:slices"
 import strings from "std:strings"
 import counter from "../../apps/counter"
 import echo from "../../apps/echo"
@@ -56,7 +57,6 @@ import sound from "../../protocols/sound"
 import surface from "../../protocols/surface"
 import system_records from "../../system_records"
 import powerbox_service from "../powerbox_service"
-import slices from "std:slices"
 
 /** No channel: what a channel field is when there's none. */
 NONE : slop_os.Channel : cast[slop_os.Channel](slop_os.NO_HANDLE)

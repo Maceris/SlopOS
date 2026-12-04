@@ -19,8 +19,8 @@ import compiler from "base:compiler"
 import runtime from "base:runtime"
 import crypto from "std:crypto"
 import random from "std:random"
-import unicode from "std:unicode"
 import slices from "std:slices"
+import unicode from "std:unicode"
 
 /** The fewest characters a password may have, counted as code points, not bytes (NIST SP 800-63B). */
 MIN_PASSWORD_CHARACTERS : usize : 8

@@ -14,8 +14,8 @@
  */
 package generations
 
-import bundle from "../bundle"
 import memory from "std:memory"
+import bundle from "../bundle"
 
 /** The first 8 bytes of every generation's record: "SLOPGEN1" in ASCII, read as a little-endian u64. */
 MAGIC : u64 : 0x314e4547504f4c53

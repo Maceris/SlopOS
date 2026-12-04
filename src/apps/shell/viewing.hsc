@@ -1,6 +1,7 @@
 package shell
 
 import runtime from "base:runtime"
+import hex from "std:encoding/hex"
 import os from "std:os"
 import slop_os from "std:os/slop_os"
 import terminal as protocol from "std:os/slop_os/terminal"
@@ -9,7 +10,6 @@ import terminal from "std:terminal"
 import text_buffer from "std:text_buffer"
 import unicode from "std:unicode"
 import shell_language as language from "../../shell_language"
-import hex from "std:encoding/hex"
 
 /*
  * Reading values (decisions/0179, 11e3): view, a file as a value, and page, a value a screen at a time. A typed

@@ -2,10 +2,10 @@ package slopfs_test
 
 import runtime from "base:runtime"
 import crypto from "std:crypto"
-import testing from "std:testing"
-import slopfs from ".."
 import memory from "std:memory"
 import random from "std:random"
+import testing from "std:testing"
+import slopfs from ".."
 
 /*
  * The crash-state tester (design/storage.md §9, after CrashMonkey, Mohan et al., OSDI 2018): a workload of commits run

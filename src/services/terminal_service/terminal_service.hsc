@@ -44,6 +44,7 @@ import slop_os from "std:os/slop_os"
 import dir from "std:os/slop_os/dir"
 import read_only_dir from "std:os/slop_os/read_only_dir"
 import terminal from "std:os/slop_os/terminal"
+import slices from "std:slices"
 import text_buffer from "std:text_buffer"
 import time from "std:time"
 import unicode from "std:unicode"
@@ -63,7 +64,6 @@ import sound from "../../protocols/sound"
 import safe_text from "../../safe_text"
 import screen from "../../screen"
 import vt from "../../vt"
-import slices from "std:slices"
 
 /**
  * How long the trusted path waits for the session manager's or the audio service's answer, in nanoseconds, before it

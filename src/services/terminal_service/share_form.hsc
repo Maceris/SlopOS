@@ -8,6 +8,7 @@
 package terminal_service
 
 import runtime from "base:runtime"
+import memory from "std:memory"
 import os from "std:os"
 import slop_os from "std:os/slop_os"
 import dir from "std:os/slop_os/dir"
@@ -17,7 +18,6 @@ import text_buffer from "std:text_buffer"
 import account_records from "../../account_records"
 import accounts from "../../protocols/accounts"
 import screen from "../../screen"
-import memory from "std:memory"
 
 /** The status line's text while the share form is up. */
 STATUS_SHARING :: " SlopOS │ console │ sharing a volume"

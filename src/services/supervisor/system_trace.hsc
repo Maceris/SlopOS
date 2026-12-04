@@ -3,10 +3,10 @@ package supervisor
 import runtime from "base:runtime"
 import os from "std:os"
 import slop_os from "std:os/slop_os"
+import slices from "std:slices"
 import log_line from "../../log_line"
 import events from "../../protocols/events"
 import trace from "../../protocols/trace"
-import slices from "std:slices"
 
 /*
  * Tracing the whole system for an administrator (decisions/0185, 12g): once one's allowed it on the trusted path, the

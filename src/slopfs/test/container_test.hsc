@@ -1,9 +1,9 @@
 package slopfs_test
 
 import runtime from "base:runtime"
+import random from "std:random"
 import testing from "std:testing"
 import slopfs from ".."
-import random from "std:random"
 
 /*
  * The container and its volumes: an empty disk isn't mounted, and a formatted one is; a volume made with directories

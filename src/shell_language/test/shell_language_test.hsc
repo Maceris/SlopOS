@@ -8,9 +8,9 @@ package shell_language_test
 import runtime from "base:runtime"
 import memory from "std:memory"
 import schema from "std:schema"
+import strings from "std:strings"
 import testing from "std:testing"
 import text_buffer from "std:text_buffer"
-import strings from "std:strings"
 import time from "std:time"
 import shell_language as language from ".."
 

@@ -5,11 +5,11 @@ import os from "std:os"
 import slop_os from "std:os/slop_os"
 import lifecycle from "std:os/slop_os/lifecycle"
 import schema from "std:schema"
+import strings from "std:strings"
 import terminal from "std:terminal"
 import text_buffer from "std:text_buffer"
 import crash_reports from "../../crash_reports"
 import shell_language as language from "../../shell_language"
-import strings from "std:strings"
 
 /*
  * The debugger (decisions/0183, 12b): debug name arguments runs a program as a call would, under an intercept of its

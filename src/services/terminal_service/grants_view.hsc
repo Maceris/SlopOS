@@ -7,13 +7,13 @@
 package terminal_service
 
 import runtime from "base:runtime"
+import memory from "std:memory"
 import os from "std:os"
 import slop_os from "std:os/slop_os"
 import dir from "std:os/slop_os/dir"
 import terminal from "std:os/slop_os/terminal"
 import text_buffer from "std:text_buffer"
 import screen from "../../screen"
-import memory from "std:memory"
 
 /** The USB HID usage of the G key, which opens the grants view from the secure attention key's screen. */
 USAGE_G : u16 : 0x0a

@@ -27,10 +27,10 @@ import slop_os from "std:os/slop_os"
 import dir from "std:os/slop_os/dir"
 import files from "std:os/slop_os/files"
 import read_only_file from "std:os/slop_os/read_only_file"
+import strings from "std:strings"
 import bundle from "../../bundle"
 import service_kit from "../../libraries/service_kit"
 import bundle_store from "../../protocols/bundle_store"
-import strings from "std:strings"
 
 /**
  * The most objects open at once: given out by Get, each a slot of Store's objects. When they're all open, a Get for

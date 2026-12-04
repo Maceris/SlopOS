@@ -21,6 +21,7 @@ package greeter
 import runtime from "base:runtime"
 import os from "std:os"
 import slop_os from "std:os/slop_os"
+import slices from "std:slices"
 import text_buffer from "std:text_buffer"
 import time from "std:time"
 import ui from "std:ui"
@@ -31,7 +32,6 @@ import events from "../../protocols/events"
 import power as power_protocol from "../../protocols/power"
 import prompt from "../../protocols/prompt"
 import trace from "../../protocols/trace"
-import slices from "std:slices"
 
 /** What's to be asked of the account service once the prompt window's said so, the ask's next frame. */
 Pending :: enum {

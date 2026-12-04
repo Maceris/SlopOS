@@ -1,13 +1,13 @@
 package shell
 
 import runtime from "base:runtime"
+import hashing from "std:hashing"
 import os from "std:os"
 import slop_os from "std:os/slop_os"
 import lifecycle from "std:os/slop_os/lifecycle"
 import terminal from "std:terminal"
 import text_buffer from "std:text_buffer"
 import shell_language as language from "../../shell_language"
-import hashing from "std:hashing"
 
 /*
  * Jobs (design/shell.md §6, decisions/0174): the programs a line runs together. One runs in the foreground while the

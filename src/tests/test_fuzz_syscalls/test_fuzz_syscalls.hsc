@@ -24,10 +24,10 @@ import runtime from "base:runtime"
 import os from "std:os"
 import slop_os from "std:os/slop_os"
 import process_manager from "std:os/slop_os/process_manager"
+import random from "std:random"
 import testing from "std:testing"
 import log_line from "../../log_line"
 import test_kit from "../../test_kit"
-import random from "std:random"
 
 /** The test's name, which starts each line it logs. */
 NAME :: "test_fuzz_syscalls"

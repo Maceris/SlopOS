@@ -12,8 +12,8 @@ package bundle
 
 import runtime from "base:runtime"
 import crypto from "std:crypto"
-import schema from "std:schema"
 import hex as hex_encoding from "std:encoding/hex"
+import schema from "std:schema"
 
 /** An object's name in the bundle store: the BLAKE3-256 hash of its bytes. */
 Hash :: struct {

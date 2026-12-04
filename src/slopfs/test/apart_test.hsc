@@ -2,9 +2,9 @@ package slopfs_test
 
 import runtime from "base:runtime"
 import maps from "std:maps"
+import memory from "std:memory"
 import testing from "std:testing"
 import slopfs from ".."
-import memory from "std:memory"
 
 /*
  * Volumes apart from their container, as volume servers hold them (decisions/0089): each with nodes of its own,

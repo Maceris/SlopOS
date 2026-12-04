@@ -22,13 +22,13 @@ import slop_os from "std:os/slop_os"
 import dir from "std:os/slop_os/dir"
 import read_only_dir from "std:os/slop_os/read_only_dir"
 import terminal as protocol from "std:os/slop_os/terminal"
+import slices from "std:slices"
 import strings from "std:strings"
 import terminal from "std:terminal"
 import text_buffer from "std:text_buffer"
 import time from "std:time"
 import unicode from "std:unicode"
 import powerbox as powerbox_protocol from "../../protocols/powerbox"
-import slices from "std:slices"
 
 /** The most bytes of a line that fit in echo's answer to it; what's past them is cut. */
 LINE_BYTES :: 256

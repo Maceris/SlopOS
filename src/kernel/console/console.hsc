@@ -1,8 +1,8 @@
 package console
 
+import unicode from "std:unicode"
 import boot_info from "../../boot_info"
 import psf2 from "../../psf2"
-import unicode from "std:unicode"
 
 /**
  * A text console on a framebuffer: a grid of character cells, written left to right and top to

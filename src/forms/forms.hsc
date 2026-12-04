@@ -9,11 +9,11 @@
 package forms
 
 import runtime from "base:runtime"
+import memory from "std:memory"
 import schema from "std:schema"
+import slices from "std:slices"
 import ui from "std:ui"
 import shell_language as language from "../shell_language"
-import slices from "std:slices"
-import memory from "std:memory"
 
 /** The most fields a form has; a program's parameters past them aren't asked for. */
 MAX_FIELDS :: 16

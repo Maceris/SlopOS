@@ -16,10 +16,10 @@ import runtime from "base:runtime"
 import os from "std:os"
 import slop_os from "std:os/slop_os"
 import dir from "std:os/slop_os/dir"
+import slices from "std:slices"
 import time from "std:time"
 import service_kit from "../../libraries/service_kit"
 import config from "../../protocols/config"
-import slices from "std:slices"
 
 /**
  * The most values connections reach at once, since the store started; a ValueFor for another value past this many is

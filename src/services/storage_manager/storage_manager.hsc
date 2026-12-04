@@ -36,6 +36,7 @@ import dir from "std:os/slop_os/dir"
 import grant from "std:os/slop_os/grant"
 import process_manager from "std:os/slop_os/process_manager"
 import read_only_dir from "std:os/slop_os/read_only_dir"
+import slices from "std:slices"
 import strings from "std:strings"
 import time from "std:time"
 import service_kit from "../../libraries/service_kit"
@@ -52,7 +53,6 @@ import container_service from "../container_service"
 import fat_server from "../fat_server"
 import partition_server from "../partition_server"
 import volume_server from "../volume_server"
-import slices from "std:slices"
 
 /** How often each writable volume served gets an automatic snapshot, in nanoseconds: an hour (decisions/0179). */
 SNAPSHOT_EVERY : u64 : 3600 * 1000000000

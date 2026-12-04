@@ -10,18 +10,18 @@
 package terminal_service
 
 import runtime from "base:runtime"
+import memory from "std:memory"
 import os from "std:os"
 import slop_os from "std:os/slop_os"
 import files from "std:os/slop_os/files"
 import read_only_dir from "std:os/slop_os/read_only_dir"
 import terminal from "std:os/slop_os/terminal"
+import slices from "std:slices"
+import strings from "std:strings"
 import text_buffer from "std:text_buffer"
 import account_records from "../../account_records"
 import prompt from "../../protocols/prompt"
 import screen from "../../screen"
-import slices from "std:slices"
-import strings from "std:strings"
-import memory from "std:memory"
 
 /**
  * The first of the port keys the views' prompt connections are bound under: view i's is PROMPT_KEY + i, for i below

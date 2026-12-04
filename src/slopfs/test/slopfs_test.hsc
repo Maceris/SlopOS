@@ -10,10 +10,10 @@ package slopfs_test
 import compiler from "base:compiler"
 import runtime from "base:runtime"
 import maps from "std:maps"
+import random from "std:random"
 import testing from "std:testing"
 import slopfs from ".."
 import hosted_faults from "../../robustness/hosted"
-import random from "std:random"
 
 /** The size of a test disk, in 4 KiB blocks: 32 MiB. */
 BLOCKS : u64 : 8192

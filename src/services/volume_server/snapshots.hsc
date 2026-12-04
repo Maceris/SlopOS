@@ -6,11 +6,11 @@ import slop_os from "std:os/slop_os"
 import dir from "std:os/slop_os/dir"
 import files from "std:os/slop_os/files"
 import read_only_dir from "std:os/slop_os/read_only_dir"
+import slices from "std:slices"
 import strings from "std:strings"
 import time from "std:time"
 import container from "../../protocols/container"
 import slopfs from "../../slopfs"
-import slices from "std:slices"
 
 /*
  * Snapshots through dir (decisions/0179): Snapshot takes one of the whole volume, Snapshots lists them, and

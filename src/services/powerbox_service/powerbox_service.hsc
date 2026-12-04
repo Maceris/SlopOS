@@ -25,12 +25,12 @@ import files from "std:os/slop_os/files"
 import lifecycle from "std:os/slop_os/lifecycle"
 import network from "std:os/slop_os/network"
 import process_manager from "std:os/slop_os/process_manager"
+import slices from "std:slices"
 import text_buffer from "std:text_buffer"
 import service_kit from "../../libraries/service_kit"
 import powerbox from "../../protocols/powerbox"
 import programs from "../../protocols/programs"
 import prompt from "../../protocols/prompt"
-import slices from "std:slices"
 
 /** No channel: what home_end is without a home, and prompt_end once the trusted path's gone. */
 NONE : slop_os.Channel : cast[slop_os.Channel](slop_os.NO_HANDLE)

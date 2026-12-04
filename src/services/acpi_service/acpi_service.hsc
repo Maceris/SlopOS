@@ -12,6 +12,7 @@ package acpi_service
 
 import intrinsics from "base:intrinsics"
 import runtime from "base:runtime"
+import hex from "std:encoding/hex"
 import os from "std:os"
 import slop_os from "std:os/slop_os"
 import text_buffer from "std:text_buffer"
@@ -20,7 +21,6 @@ import aml from "../../aml"
 import service_kit from "../../libraries/service_kit"
 import platform from "../../protocols/platform"
 import power as power_protocol from "../../protocols/power"
-import hex from "std:encoding/hex"
 
 /** The most ranges of I/O ports kept, each as the platform service gave it. */
 MAX_PORT_GRANTS :: 64

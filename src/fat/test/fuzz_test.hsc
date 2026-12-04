@@ -2,9 +2,9 @@ package fat_test
 
 import runtime from "base:runtime"
 import os from "std:os"
+import random from "std:random"
 import testing from "std:testing"
 import fat from ".."
-import random from "std:random"
 
 /*
  * The fuzzer for FAT's mount path (design/storage.md §9): a volume with directories and files, damaged where its

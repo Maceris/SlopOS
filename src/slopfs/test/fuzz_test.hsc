@@ -2,11 +2,11 @@ package slopfs_test
 
 import runtime from "base:runtime"
 import crypto from "std:crypto"
+import memory from "std:memory"
 import os from "std:os"
+import random from "std:random"
 import testing from "std:testing"
 import slopfs from ".."
-import memory from "std:memory"
-import random from "std:random"
 
 /*
  * The fuzzer (design/storage.md §9): an image with a volume of files and directories in it, damaged in many ways, each
