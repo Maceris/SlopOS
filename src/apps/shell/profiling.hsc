@@ -5,6 +5,7 @@ import os from "std:os"
 import slop_os from "std:os/slop_os"
 import lifecycle from "std:os/slop_os/lifecycle"
 import shell_language as language from "../../shell_language"
+import slices from "std:slices"
 
 /*
  * The profiler (decisions/0183, 12d): profile name arguments runs a program as a call would, its intercept sampling
@@ -97,7 +98,7 @@ profile_program :: fn(shell : ptr[mut Shell], tree #escaping : ptr[Node]) -> Res
     if total == 0 {
         return .Ok(.Null)
     }
-    sort_places(places[0..<places.count])
+    slices.sort_stable_by(places[0..<places.count], more_places)
     names : string[..]
     defer runtime.array_free(&names)
     say_hot(shell, call, &places, total, &names)
@@ -230,7 +231,7 @@ say_fiber_samples :: fn(shell : ptr[mut Shell], places : ptr[Place[..]], names :
     if fibers.count == 0 {
         return void
     }
-    sort_sampled(fibers[0..<fibers.count])
+    slices.sort_stable_by(fibers[0..<fibers.count], more_samples)
     say(shell, "by fiber:")
     for each, i in fibers {
         if i >= PROFILE_FIBERS {
@@ -290,7 +291,7 @@ say_hot :: fn(
             runtime.array_add(&hot, Hot.{name = name, count = place.count})
         }
     }
-    sort_hot(hot[0..<hot.count])
+    slices.sort_stable_by(hot[0..<hot.count], more_hot)
     for each, i in hot {
         if i >= PROFILE_TOP {
             break
@@ -320,74 +321,17 @@ function_of :: fn(line : string) -> string {
     return message("%", string_of(&bytes[0], end))
 }
 
-/**
- * Sort program counters by how often they were sampled, the most first.
- *
- * @param places The places, sorted in place.
- */
-sort_places :: fn(places : mut Place[]) {
-    for i in cast[usize](1)..<places.count {
-        j := i
-        loop {
-            if j == 0 || j >= places.count {
-                break
-            }
-            before :: j - 1
-            if before >= places.count || places[before].count >= places[j].count {
-                break
-            }
-            held :: places[j]
-            places[j] = places[before]
-            places[before] = held
-            j = before
-        }
-    }
+/** Whether a goes before b in a list most first: it has the larger count. */
+more_places :: fn(a : Place, b : Place) -> bool {
+    return a.count > b.count
 }
 
-/**
- * Sort fibers by how often they were sampled, the most first.
- *
- * @param fibers The fibers, sorted in place.
- */
-sort_sampled :: fn(fibers : mut SampledFiber[]) {
-    for i in cast[usize](1)..<fibers.count {
-        j := i
-        loop {
-            if j == 0 || j >= fibers.count {
-                break
-            }
-            before :: j - 1
-            if before >= fibers.count || fibers[before].count >= fibers[j].count {
-                break
-            }
-            held :: fibers[j]
-            fibers[j] = fibers[before]
-            fibers[before] = held
-            j = before
-        }
-    }
+/** Whether a goes before b in a list most first: it has the larger count. */
+more_samples :: fn(a : SampledFiber, b : SampledFiber) -> bool {
+    return a.count > b.count
 }
 
-/**
- * Sort functions by how often they were sampled, the most first.
- *
- * @param hot The functions, sorted in place.
- */
-sort_hot :: fn(hot : mut Hot[]) {
-    for i in cast[usize](1)..<hot.count {
-        j := i
-        loop {
-            if j == 0 || j >= hot.count {
-                break
-            }
-            before :: j - 1
-            if before >= hot.count || hot[before].count >= hot[j].count {
-                break
-            }
-            held :: hot[j]
-            hot[j] = hot[before]
-            hot[before] = held
-            j = before
-        }
-    }
+/** Whether a goes before b in a list most first: it has the larger count. */
+more_hot :: fn(a : Hot, b : Hot) -> bool {
+    return a.count > b.count
 }

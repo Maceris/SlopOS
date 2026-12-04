@@ -4,6 +4,7 @@ import runtime from "base:runtime"
 import slop_os from "std:os/slop_os"
 import lifecycle from "std:os/slop_os/lifecycle"
 import log_line from "../../log_line"
+import slices from "std:slices"
 
 /*
  * The trace (decisions/0183, 12d), which the supervisor's debug log may read (RIGHT_DEBUG_LOG_TRACE). With test_trace
@@ -217,7 +218,7 @@ trace_ping :: fn(supervisor : ptr[mut Supervisor]) {
             break
         }
     }
-    sort_by_time(events[0..<events.count])
+    slices.sort_stable_by_key(events[0..<events.count], time_of)
     clocks : u64[16]
     clock_count :: slop_os.process_threads(entry.process, 0, clocks) or_else 0
     // In order: a clock thread woken, then a clock thread run
@@ -247,28 +248,9 @@ trace_ping :: fn(supervisor : ptr[mut Supervisor]) {
     }
 }
 
-/**
- * Sort trace events by when they happened, earliest first.
- *
- * @param events The events, sorted in place.
- */
-sort_by_time :: fn(events : mut slop_os.TraceEvent[]) {
-    for i in cast[usize](1)..<events.count {
-        j := i
-        loop {
-            if j == 0 || j >= events.count {
-                break
-            }
-            before :: j - 1
-            if before >= events.count || events[before].time <= events[j].time {
-                break
-            }
-            held :: events[j]
-            events[j] = events[before]
-            events[before] = held
-            j = before
-        }
-    }
+/** An event's time, what events are sorted by. */
+time_of :: fn(event : slop_os.TraceEvent) -> u64 {
+    return event.time
 }
 
 /**

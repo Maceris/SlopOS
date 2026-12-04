@@ -28,6 +28,7 @@ import text_buffer from "std:text_buffer"
 import time from "std:time"
 import unicode from "std:unicode"
 import powerbox as powerbox_protocol from "../../protocols/powerbox"
+import slices from "std:slices"
 
 /** The most bytes of a line that fit in echo's answer to it; what's past them is cut. */
 LINE_BYTES :: 256
@@ -385,7 +386,7 @@ list_chosen :: fn(echo : ptr[mut Echo]) {
             text_buffer.append_unsigned(&line, count)
             text_buffer.append(&line, if count == 1 { " entry" } else { " entries" })
             text_buffer.append(&line, if count > 0 { ": " } else { "." })
-            sort_names(listed_names[0..<listed_names.count])
+            slices.sort_by(listed_names[0..<listed_names.count], bytes_before)
             for name, i in listed_names {
                 if i > 0 {
                     text_buffer.append(&line, ", ")
@@ -399,39 +400,9 @@ list_chosen :: fn(echo : ptr[mut Echo]) {
     }
 }
 
-/** Sort names by their bytes, in place: an insertion sort, as a directory echo lists is short. */
-sort_names :: fn(names : mut string[]) {
-    for i in cast[usize](1)..<names.count {
-        j := i
-        loop {
-            if j == 0 || j >= names.count {
-                break
-            }
-            before :: j - 1
-            moved :: names[j]
-            if !bytes_before(moved, names[before]) {
-                break
-            }
-            names[j] = names[before]
-            names[before] = moved
-            j = before
-        }
-    }
-}
-
-/** Whether a name comes before another, byte by byte, a shorter one before a longer it starts. */
+/** Whether a goes before b, byte by byte, a prefix first: slices.sort_by's order for names. */
 bytes_before :: fn(a : string, b : string) -> bool {
-    a_bytes :: string_bytes(a)
-    b_bytes :: string_bytes(b)
-    for byte, i in a_bytes {
-        if i >= b_bytes.count {
-            return false
-        }
-        if byte != b_bytes[i] {
-            return byte < b_bytes[i]
-        }
-    }
-    return a_bytes.count < b_bytes.count
+    return strings.compare(a, b) < 0
 }
 
 /** Free names copied onto the heap, and the array of them. */

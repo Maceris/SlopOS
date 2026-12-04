@@ -20,6 +20,7 @@ import runtime from "base:runtime"
 import crypto from "std:crypto"
 import random from "std:random"
 import unicode from "std:unicode"
+import slices from "std:slices"
 
 /** The fewest characters a password may have, counted as code points, not bytes (NIST SP 800-63B). */
 MIN_PASSWORD_CHARACTERS : usize : 8
@@ -247,7 +248,7 @@ is_common :: fn(lowered : u8[]) -> bool {
         if middle >= COMMON_PASSWORDS.count {
             return false
         }
-        order :: compare(string_bytes(COMMON_PASSWORDS[middle]), lowered)
+        order :: slices.compare(string_bytes(COMMON_PASSWORDS[middle]), lowered)
         if order == 0 {
             return true
         }
@@ -259,25 +260,6 @@ is_common :: fn(lowered : u8[]) -> bool {
         }
     }
     return false
-}
-
-/**
- * Compare two byte strings bytewise, a shorter one before any it starts.
- *
- * @param a The byte string ordered against b, read only; may be empty.
- * @param b The byte string a is ordered against, read only; may be empty.
- * @return -1 if a comes before b, 0 if they're the same, 1 if a comes after.
- */
-compare :: fn(a : u8[], b : u8[]) -> int {
-    for byte, i in a {
-        if i >= b.count {
-            return 1
-        }
-        if byte != b[i] {
-            return if byte < b[i] { -1 } else { 1 }
-        }
-    }
-    return if a.count < b.count { -1 } else { 0 }
 }
 
 /**

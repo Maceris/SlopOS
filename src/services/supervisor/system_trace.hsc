@@ -6,6 +6,7 @@ import slop_os from "std:os/slop_os"
 import log_line from "../../log_line"
 import events from "../../protocols/events"
 import trace from "../../protocols/trace"
+import slices from "std:slices"
 
 /*
  * Tracing the whole system for an administrator (decisions/0185, 12g): once one's allowed it on the trusted path, the
@@ -255,7 +256,7 @@ finish_trace :: fn(supervisor : ptr[mut Supervisor]) {
         add_to_row(&rows, name, count.switches, count.wakes)
     }
     add_to_row(&rows, "others", others.switches, others.wakes)
-    sort_rows(rows[0..<rows.count])
+    slices.sort_stable_by(rows[0..<rows.count], busier)
     shown :: if rows.count < cast[usize](trace.MAX_ROWS) { rows.count } else { cast[usize](trace.MAX_ROWS) }
     out := os.Outgoing.{}
     response :: os.begin[trace.Response](&out)
@@ -308,28 +309,9 @@ answer_trace :: fn(supervisor : ptr[mut Supervisor], response : trace.Response) 
     _ = trace.send_response(supervisor.trace_end, supervisor.port, &out)
 }
 
-/**
- * Sort rows by how much their threads did, the most first.
- *
- * @param rows The rows, sorted in place.
- */
-sort_rows :: fn(rows : mut trace.Row[]) {
-    for i in cast[usize](1)..<rows.count {
-        j := i
-        loop {
-            if j == 0 || j >= rows.count {
-                break
-            }
-            before :: j - 1
-            if before >= rows.count || rows[before].switches + rows[before].wakes >= rows[j].switches + rows[j].wakes {
-                break
-            }
-            held :: rows[j]
-            rows[j] = rows[before]
-            rows[before] = held
-            j = before
-        }
-    }
+/** Whether a goes before b, the busiest first: more switches and wakes together. */
+busier :: fn(a : trace.Row, b : trace.Row) -> bool {
+    return a.switches + a.wakes > b.switches + b.wakes
 }
 
 /**

@@ -2,6 +2,7 @@ package slopfs
 
 import runtime from "base:runtime"
 import maps from "std:maps"
+import slices from "std:slices"
 
 /*
  * A container checked whole, as fsck checks a filesystem: every node of every tree read and checked, every extent a
@@ -187,7 +188,7 @@ verify :: fn(container : ptr[mut Container]) -> Result[Report, Problem] {
     if walk.short {
         return .Error(.OutOfMemory)
     }
-    sort_used(walk.used)
+    slices.sort_by_key(walk.used, start_of)
     // In use, and free, each block once, from the first data block to the last
     next := FIRST_DATA
     free_index : usize = 0
@@ -394,33 +395,7 @@ walk_node :: fn(
     return true
 }
 
-/**
- * Sort extents in use by their start: a shell sort, as there are a few thousand at most in a test.
- *
- * @param used The extents, sorted in place.
- */
-sort_used :: fn(used : mut Used[]) {
-    gap := used.count / 2
-    loop {
-        for i in gap..<used.count {
-            moving :: used[i]
-            j := i
-            loop {
-                k :: j - gap
-                if k >= used.count || used[k].start <= moving.start {
-                    break
-                }
-                if j < used.count {
-                    used[j] = used[k]
-                }
-                j = k
-            }
-            while j >= gap
-            if j < used.count {
-                used[j] = moving
-            }
-        }
-        gap = gap / 2
-    }
-    while gap > 0
+/** A used range's first block, what the ranges are sorted by. */
+start_of :: fn(range : Used) -> u64 {
+    return range.start
 }
