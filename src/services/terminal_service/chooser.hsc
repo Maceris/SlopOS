@@ -20,6 +20,8 @@ import account_records from "../../account_records"
 import prompt from "../../protocols/prompt"
 import screen from "../../screen"
 import slices from "std:slices"
+import strings from "std:strings"
+import memory from "std:memory"
 
 /**
  * The first of the port keys the views' prompt connections are bound under: view i's is PROMPT_KEY + i, for i below
@@ -163,20 +165,11 @@ take_prompts :: fn(service : ptr[mut Service], into : ptr[mut os.Incoming]) {
                 }
                 kept := Asked.{kind = asked.kind, write = asked.write, keep = asked.keep, home = asked.home.end}
                 if asked.kind == .AddKey {
-                    kept.key_line_count = copy_bytes(
-                        os.items(into, asked.suggested),
-                        kept.key_line[0..<kept.key_line.count]
-                    )
+                    kept.key_line_count = memory.copy(kept.key_line[0..<kept.key_line.count], os.items(into, asked.suggested))
                 }
-                kept.requester_count = copy_bytes(
-                    os.items(into, asked.requester),
-                    kept.requester[0..<kept.requester.count]
-                )
-                kept.purpose_count = copy_bytes(os.items(into, asked.purpose), kept.purpose[0..<kept.purpose.count])
-                kept.suggested_count = copy_bytes(
-                    os.items(into, asked.suggested),
-                    kept.suggested[0..<kept.suggested.count]
-                )
+                kept.requester_count = memory.copy(kept.requester[0..<kept.requester.count], os.items(into, asked.requester))
+                kept.purpose_count = memory.copy(kept.purpose[0..<kept.purpose.count], os.items(into, asked.purpose))
+                kept.suggested_count = memory.copy(kept.suggested[0..<kept.suggested.count], os.items(into, asked.suggested))
                 each.ask = kept
                 each.asking = true
                 runtime.log_info(
@@ -278,10 +271,7 @@ enter_chooser :: fn(service : ptr[mut Service]) {
     asked :: &view(service).ask
     service.choosing = true
     service.chooser = Chooser.{}
-    service.chooser.filter_count = copy_bytes(
-        first_of(asked.suggested[0..<asked.suggested.count], asked.suggested_count),
-        service.chooser.filter[0..<service.chooser.filter.count]
-    )
+    service.chooser.filter_count = memory.copy(service.chooser.filter[0..<service.chooser.filter.count], first_of(asked.suggested[0..<asked.suggested.count], asked.suggested_count))
     runtime.log_info(
         "choosing for %",
         string_of_bytes(first_of(asked.requester[0..<asked.requester.count], asked.requester_count))
@@ -554,7 +544,7 @@ list_chooser :: fn(service : ptr[mut Service]) {
         match ask_read_only(listed, port, &out, &into) {
             case Listed(entry) => {
                 made := Entry.{directory = entry.kind == .Directory}
-                made.count = copy_bytes(os.items(&into, entry.name), made.name[0..<made.name.count])
+                made.count = memory.copy(made.name[0..<made.name.count], os.items(&into, entry.name))
                 at :: chooser.entry_count
                 if at < chooser.entries.count {
                     chooser.entries[at] = made
@@ -626,7 +616,7 @@ items_of :: fn(service : ptr[mut Service], items : ptr[mut Item[CHOOSER_ENTRIES 
             break
         }
         name :: first_of(entry.name[0..<entry.name.count], entry.count)
-        if (asked.kind == .Directory && !entry.directory) || !contains(name, filter) {
+        if (asked.kind == .Directory && !entry.directory) || !strings.contains(string_of_bytes(name), string_of_bytes(filter)) {
             continue
         }
         exact = exact || slices.equal(name, filter)
@@ -785,7 +775,7 @@ draw_chooser :: fn(service : ptr[mut Service]) {
 join :: fn(chooser : ptr[mut Chooser], name : u8[]) {
     storage : u8[PATH_BYTES]
     path :: joined(chooser, name, &storage)
-    chooser.path_count = copy_bytes(path, chooser.path[0..<chooser.path.count])
+    chooser.path_count = memory.copy(chooser.path[0..<chooser.path.count], path)
 }
 
 /**
@@ -823,47 +813,6 @@ add_part :: fn(storage : ptr[mut u8[PATH_BYTES]], count : ptr[mut usize], part :
             count^ = at + 1
         }
     }
-}
-
-/**
- * Copy bytes into a buffer from its start, as many as fit.
- *
- * @param from The bytes copied, from the first; only read.
- * @param into Where they go; bytes past those copied aren't touched.
- * @return How many were copied: the smaller of from's count and into's.
- */
-copy_bytes :: fn(from : u8[], into : mut u8[]) -> usize {
-    count : usize = 0
-    for byte in from {
-        if count < into.count {
-            into[count] = byte
-            count += 1
-        }
-    }
-    return count
-}
-
-/**
- * Tell whether a name has part in it, byte for byte, as the chooser's filter matches.
- *
- * @param name The bytes searched, such as an entry's name; only read.
- * @param part The bytes looked for; empty is in every name.
- * @return True if part appears anywhere in name, matched exactly, case and all.
- */
-contains :: fn(name : u8[], part : u8[]) -> bool {
-    if part.count == 0 {
-        return true
-    }
-    if part.count > name.count {
-        return false
-    }
-    for start in 0..<(name.count - part.count + 1) {
-        end :: start + part.count
-        if start <= end && end <= name.count && slices.equal(name[start..<end], part) {
-            return true
-        }
-    }
-    return false
 }
 
 /**

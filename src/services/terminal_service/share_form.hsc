@@ -17,6 +17,7 @@ import text_buffer from "std:text_buffer"
 import account_records from "../../account_records"
 import accounts from "../../protocols/accounts"
 import screen from "../../screen"
+import memory from "std:memory"
 
 /** The status line's text while the share form is up. */
 STATUS_SHARING :: " SlopOS │ console │ sharing a volume"
@@ -174,7 +175,7 @@ share_enter :: fn(service : ptr[mut Service]) {
             setup_step(service, .ShareName)
             return void
         }
-        service.share_name_count = copy_bytes(typed, service.share_name[0..<service.share_name.count])
+        service.share_name_count = memory.copy(service.share_name[0..<service.share_name.count], typed)
         say(service, "")
         setup_step(service, .ShareMember)
     }

@@ -89,8 +89,8 @@ meant_path :: fn(shell : ptr[mut Shell], given : string) -> string? {
  *     (past MAX_FOLDED bytes).
  */
 folded_same :: fn(a : string, b : string) -> bool {
-    left :: trimmed(a)
-    right :: trimmed(b)
+    left :: strings.trim_any(a, " ")
+    right :: strings.trim_any(b, " ")
     if left.count == 0 || right.count == 0 {
         return false
     }
@@ -131,28 +131,4 @@ caseless_key :: fn(name : string) -> string? {
         return ""
     }
     return strings.clone(string_of(&last[0], c)) or_return null
-}
-
-/**
- * Drop the spaces at a name's ends.
- *
- * @param name The name.
- * @return A view of it without spaces at its start or end; empty for one that's only spaces.
- */
-trimmed :: fn(name : string) -> string {
-    start : usize = 0
-    end := name.count
-    loop {
-        if start >= end || slice_of(name, start, start + 1) != " " {
-            break
-        }
-        start += 1
-    }
-    loop {
-        if end <= start || slice_of(name, end - 1, end) != " " {
-            break
-        }
-        end -= 1
-    }
-    return slice_of(name, start, end)
 }

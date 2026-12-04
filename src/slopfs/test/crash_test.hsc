@@ -4,6 +4,7 @@ import runtime from "base:runtime"
 import crypto from "std:crypto"
 import testing from "std:testing"
 import slopfs from ".."
+import memory from "std:memory"
 
 /*
  * The crash-state tester (design/storage.md §9, after CrashMonkey, Mohan et al., OSDI 2018): a workload of commits run
@@ -78,7 +79,7 @@ check_crashes :: fn(t : ptr[mut testing.T], sealed : bool) -> testing.Outcome {
     base, error :: runtime.new_array(u8, disk.bytes.count)
     testing.require(t, error == null, "a copy of the disk before the log is allocated")?
     defer runtime.free_array(base)
-    copy_into(base, disk.bytes)
+    memory.copy(base, disk.bytes)
     acknowledged : Acknowledged[..]
     defer runtime.array_free(&acknowledged)
     before :: testing.require_some(t, state_digest(volume), "a new volume's state is hashed")?
@@ -103,20 +104,6 @@ check_crashes :: fn(t : ptr[mut testing.T], sealed : bool) -> testing.Outcome {
     disk.recording = false
     slopfs.unmount(container)
     return replay(t, base, disk, acknowledged, sealed)
-}
-
-/**
- * Copy bytes into a buffer, as many as fit.
- *
- * @param into The buffer, from its start.
- * @param from The bytes; those past into's end are dropped.
- */
-copy_into :: fn(into : mut u8[], from : u8[]) {
-    for byte, i in from {
-        if i < into.count {
-            into[i] = byte
-        }
-    }
 }
 
 /**
@@ -412,15 +399,15 @@ replay :: fn(
     snapshot, snapshot_error :: runtime.new_array(u8, base.count)
     testing.require(t, snapshot_error == null, "the disk at the last flush is allocated")?
     defer runtime.free_array(snapshot)
-    copy_into(running, base)
-    copy_into(snapshot, base)
+    memory.copy(running, base)
+    memory.copy(snapshot, base)
     random := Random.{state = 0x5eed5eed5eed5eed}
     replayed := Replayed.{}
     interval_start : usize = 0
     WHOLE :: "an image a crash could leave mounts, checks out whole, holds the last acknowledged commit or the one being made, and takes another commit"
     for at in 0..<recorded.log.count + 1 {
         // The log up to here, applied
-        copy_into(scratch.bytes, running)
+        memory.copy(scratch.bytes, running)
         prefix :: check_image(&image, acknowledged, at, at % 8 == 0, &replayed, sealed)
         testing.expect_eq(
             t,
@@ -438,7 +425,7 @@ replay :: fn(
         }
         // The interval before this flush: random subsets of it, and each write in it torn after those before it
         for subset in 0..<SUBSETS {
-            copy_into(scratch.bytes, snapshot)
+            memory.copy(scratch.bytes, snapshot)
             for i in interval_start..<at {
                 chosen :: next_random(&random) % 2 == 0
                 if chosen && i < recorded.log.count {
@@ -454,7 +441,7 @@ replay :: fn(
             )
         }
         for torn in interval_start..<at {
-            copy_into(scratch.bytes, snapshot)
+            memory.copy(scratch.bytes, snapshot)
             for i in interval_start..<torn + 1 {
                 if i < recorded.log.count {
                     apply(scratch.bytes, recorded, recorded.log[i], i == torn)
@@ -468,7 +455,7 @@ replay :: fn(
                 WHOLE
             )
         }
-        copy_into(snapshot, running)
+        memory.copy(snapshot, running)
         interval_start = at + 1
     }
     runtime.log_info(

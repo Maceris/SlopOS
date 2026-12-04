@@ -1129,7 +1129,7 @@ evaluate_buffer :: fn(
     }
     given :: cursor.code[start..<end]
     made :: temporary_bytes(interpreter, if cast[u64](given.count) > size { cast[u64](given.count) } else { size })?
-    copy_into(made.data, given)
+    memory.copy(made.data, given)
     cursor.at = end
     return .Ok(.Buffer(made))
 }
@@ -1556,7 +1556,7 @@ store_to_node :: fn(
                     for i in 0..<data.count {
                         data[i] = 0
                     }
-                    copy_into(data, source.data)
+                    memory.copy(data, source.data)
                     return .Ok
                 }
                 case String(_) => {

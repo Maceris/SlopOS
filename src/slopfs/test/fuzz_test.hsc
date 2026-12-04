@@ -5,6 +5,7 @@ import crypto from "std:crypto"
 import os from "std:os"
 import testing from "std:testing"
 import slopfs from ".."
+import memory from "std:memory"
 
 /*
  * The fuzzer (design/storage.md §9): an image with a volume of files and directories in it, damaged in many ways, each
@@ -84,7 +85,7 @@ check_drawn :: fn(
 ) -> testing.Outcome {
     disk :: cast[ptr[mut Disk]](image.device.context)
     base :: image.base
-    copy_into(disk.bytes, base)
+    memory.copy(disk.bytes, base)
     way :: testing.draw_below(source, 3)
     if way == 0 {
         flips :: testing.draw_between(source, 1, MOST_FLIPS)
@@ -187,7 +188,7 @@ make_fuzz_image :: fn(sealed : bool) -> FuzzImage? {
         free_device(device)
         return null
     }
-    copy_into(base, disk.bytes)
+    memory.copy(base, disk.bytes)
     return FuzzImage.{device = device, base = base, sealed = sealed}
 }
 
@@ -229,7 +230,7 @@ check_fuzz :: fn(t : ptr[mut testing.T], sealed : bool) -> testing.Outcome {
     base, error :: runtime.new_array(u8, disk.bytes.count)
     testing.require(t, error == null, "a copy of the undamaged image is allocated")?
     defer runtime.free_array(base)
-    copy_into(base, disk.bytes)
+    memory.copy(base, disk.bytes)
     rounds : u64 = FUZZ_ROUNDS
     match os.get_environment("SLOPOS_FUZZ_ROUNDS") {
         case Ok(text) => rounds = number_of(text) or_else rounds
@@ -238,7 +239,7 @@ check_fuzz :: fn(t : ptr[mut testing.T], sealed : bool) -> testing.Outcome {
     random := Random.{state = 0xf0f0f0f00f0f0f0f}
     survived := Survived.{}
     for round in 0..<rounds {
-        copy_into(disk.bytes, base)
+        memory.copy(disk.bytes, base)
         way :: round % 3
         if way == 0 {
             flips :: next_random(&random) % 8 + 1

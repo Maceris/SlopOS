@@ -454,12 +454,12 @@ temporary_copy :: fn(
     match value {
         case String(text) => {
             made :: temporary_bytes(interpreter, cast[u64](text.data.count))?
-            copy_into(made.data, text.data)
+            memory.copy(made.data, text.data)
             return .Ok(.String(made))
         }
         case Buffer(bytes) => {
             made :: temporary_bytes(interpreter, cast[u64](bytes.data.count))?
-            copy_into(made.data, bytes.data)
+            memory.copy(made.data, bytes.data)
             return .Ok(.Buffer(made))
         }
         case Package(package) => {
@@ -474,20 +474,6 @@ temporary_copy :: fn(
             return .Ok(.Package(made))
         }
         case _ => return .Ok(value)
-    }
-}
-
-/**
- * Copy bytes, as many as both have.
- *
- * @param into Where they're copied to.
- * @param from Where they're copied from.
- */
-copy_into :: fn(into : mut u8[], from : u8[]) {
-    for byte, i in from {
-        if i < into.count {
-            into[i] = byte
-        }
     }
 }
 
@@ -619,7 +605,7 @@ buffer_of :: fn(
         }
         case String(text) => {
             made :: temporary_bytes(interpreter, cast[u64](text.data.count) + 1)?
-            copy_into(made.data, text.data)
+            memory.copy(made.data, text.data)
             return .Ok(made)
         }
         case _ => return .Error(.WrongType)

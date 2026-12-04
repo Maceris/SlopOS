@@ -154,24 +154,6 @@ text_order :: fn(a : string, b : string) -> int {
 }
 
 /**
- * Join two strings.
- *
- * @param a The string that comes first, copied; nothing of it is kept.
- * @param b The second, after it.
- * @return The two, on the heap, never freed; a literal "" when both are empty.
- */
-joined :: fn(a : string, b : string) -> string {
-    made : u8[..]
-    for byte in string_bytes(a) {
-        runtime.array_add(&made, byte)
-    }
-    for byte in string_bytes(b) {
-        runtime.array_add(&made, byte)
-    }
-    return string_of_bytes(made)
-}
-
-/**
  * Make a message with values put in for each %, as the shell's errors say what they found.
  *
  * @param format The message, a % for each value.
@@ -265,7 +247,7 @@ calculate :: fn(operator : string, left : Value, right : Value) -> Result[Value,
         }
         case Text(a) => match right {
             case Text(b) => if operator == "+" {
-                return .Ok(.Text(joined(a, b)))
+                return .Ok(.Text(strings.concat(string.[a, b]) or_else ""))
             }
             case _ => {}
         }

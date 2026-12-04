@@ -30,6 +30,7 @@ import read_only_file from "std:os/slop_os/read_only_file"
 import bundle from "../../bundle"
 import service_kit from "../../libraries/service_kit"
 import bundle_store from "../../protocols/bundle_store"
+import strings from "std:strings"
 
 /**
  * The most objects open at once: given out by Get, each a slot of Store's objects. When they're all open, a Get for
@@ -1200,7 +1201,7 @@ collect :: fn(service : ptr[mut Store]) -> u64 {
         case Ok(pins) => {
             whole := true
             for pin in pins {
-                if ends_with(pin.name, ".part") {
+                if strings.ends_with(pin.name, ".part") {
                     continue
                 }
                 path_storage : u8[80]
@@ -1456,25 +1457,4 @@ joined :: fn(a : string, b : string, c : string, storage : ptr[mut u8[80]]) -> s
         }
     }
     return if count > 0 { string_of(&storage^[0], count) } else { "" }
-}
-
-/**
- * Tell whether text ends with something.
- *
- * @param text The text looked in; it's only read.
- * @param end What it may end with.
- * @return Whether its last bytes are end's; true for an empty end.
- */
-ends_with :: fn(text : string, end : string) -> bool {
-    if end.count > text.count {
-        return false
-    }
-    start :: text.count - end.count
-    for character, i in end {
-        at :: start + i
-        if at >= text.count || text[at] != character {
-            return false
-        }
-    }
-    return true
 }

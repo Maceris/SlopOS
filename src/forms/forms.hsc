@@ -13,6 +13,7 @@ import schema from "std:schema"
 import ui from "std:ui"
 import shell_language as language from "../shell_language"
 import slices from "std:slices"
+import memory from "std:memory"
 
 /** The most fields a form has; a program's parameters past them aren't asked for. */
 MAX_FIELDS :: 16
@@ -85,7 +86,7 @@ form_of :: fn(manifest : ptr[schema.Schema], program : u8[]) -> Form? {
         return null
     }
     form := Form.{}
-    form.program_count = copy_into(&form.program, program)
+    form.program_count = memory.copy(form.program[0..<form.program.count], program)
     for input in entry.inputs {
         held := input.type
         optional := false
@@ -111,7 +112,7 @@ form_of :: fn(manifest : ptr[schema.Schema], program : u8[]) -> Form? {
             break
         }
         field := Field.{optional = optional}
-        field.name_count = copy_into(&field.name, string_bytes(input.name))
+        field.name_count = memory.copy(field.name[0..<field.name.count], string_bytes(input.name))
         type :: schema.type_in(manifest, schema.unaliased_place(manifest, held))
         is_bool :: match type {
             case Some(found) => found.kind == .Boolean
@@ -127,7 +128,7 @@ form_of :: fn(manifest : ptr[schema.Schema], program : u8[]) -> Form? {
             case .ReadOnlyFile => "a file's path, read"
             case _ => language.type_text(manifest, held)
         }
-        field.hint_count = copy_into(&field.hint, string_bytes(hint))
+        field.hint_count = memory.copy(field.hint[0..<field.hint.count], string_bytes(hint))
         match type {
             case Some(found) => if found.kind == .Array {
                 field.raw = true
@@ -328,23 +329,6 @@ add_bytes :: fn(line : ptr[mut u8[..]], bytes : u8[]) {
     for byte in bytes {
         runtime.array_add(line, byte)
     }
-}
-
-/**
- * Copy bytes into a fixed buffer from its start, cut at its end.
- *
- * @return How many were copied, at most N, as a field #at_most the buffer's count can be given.
- */
-copy_into :: fn[N : usize](into : ptr[mut u8[N]], bytes : u8[]) -> usize {
-    copied := cast[usize](0)
-    for byte, i in bytes {
-        if i >= into.count {
-            break
-        }
-        into[i] = byte
-        copied = i + 1
-    }
-    return copied
 }
 
 /**

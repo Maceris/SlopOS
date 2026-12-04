@@ -159,7 +159,7 @@ write_system_records :: fn(target : ptr[compiler.BuildOptions], program : ptr[co
 write_manifest :: fn(target : ptr[compiler.BuildOptions], program : ptr[compiler.ProgramInfo]) -> bool {
     if target.target_options.os != .SlopOS
         || !target.target_options.startup_code
-        || !checks.ends_with(target.output_path, ".elf") {
+        || !strings.ends_with(target.output_path, ".elf") {
         return true
     }
     main :: match compiler.find_function(program.root, "main") {

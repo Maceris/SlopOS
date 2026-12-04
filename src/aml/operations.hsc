@@ -1,5 +1,7 @@
 package aml
 
+import memory from "std:memory"
+
 /*
  * AML's one-byte expressions (ACPI 6.5 §20.2.5.4): storing, arithmetic, logic, references, and the conversions. Each
  * reads its operands as terms, in order, and its targets, and gives its result.
@@ -476,7 +478,7 @@ concatenate :: fn(
 joined :: fn(interpreter : ptr[mut Interpreter], a : u8[], b : u8[]) -> Result[ptr[mut Bytes], Error] #unrestricted {
     made :: temporary_bytes(interpreter, cast[u64](a.count) + cast[u64](b.count))?
     data :: made.data
-    copy_into(data, a)
+    memory.copy(data, a)
     for byte, i in b {
         at :: a.count + i
         if at < data.count {
@@ -656,7 +658,7 @@ middle :: fn(
     to :: cast[usize](stop)
     part :: if from <= to && to <= data.count { data[from..<to] } else { data[0..<0] }
     made :: temporary_bytes(interpreter, cast[u64](part.count))?
-    copy_into(made.data, part)
+    memory.copy(made.data, part)
     return .Ok(if is_string { Value.String(made) } else { Value.Buffer(made) })
 }
 

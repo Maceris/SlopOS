@@ -15,6 +15,7 @@ import compiler from "base:compiler"
 import runtime from "base:runtime"
 import os from "std:os"
 import reflection from "std:reflection"
+import strings from "std:strings"
 
 /**
  * Check a target's program against every house rule, the check the build registers with compiler.add_check.
@@ -129,7 +130,7 @@ tier_of :: fn(
     package : ptr[compiler.PackageInfo]
 ) -> int {
     // base's packages are the compiler's, at paths like <base>/runtime
-    if starts_with(package.path, "<base>/") {
+    if strings.starts_with(package.path, "<base>/") {
         return FREESTANDING
     }
     if !is_std(program, package.path) {
@@ -187,12 +188,12 @@ is_std :: fn(program : ptr[compiler.ProgramInfo], path : string) -> bool {
      * What the compiler loads itself, as std/schema into a build that makes or calls a typed library, has no edge
      * importing it: it's std's by where it is, Hemera's std folder
      */
-    if contains(path, "/std/") || contains(path, "\\std\\") {
+    if strings.contains(path, "/std/") || strings.contains(path, "\\std\\") {
         return true
     }
     for &package in program.packages {
         for &edge in package.imports {
-            if edge.path == path && (edge.from == "" || starts_with(edge.from, "std:")) {
+            if edge.path == path && (edge.from == "" || strings.starts_with(edge.from, "std:")) {
                 return true
             }
         }
@@ -302,7 +303,7 @@ check_protocols :: fn(program : ptr[compiler.ProgramInfo]) -> bool {
 imported_as :: fn(program : ptr[compiler.ProgramInfo], path : string, alias : string, prefix : bool) -> bool {
     for &package in program.packages {
         for &edge in package.imports {
-            if (edge.alias == alias || (prefix && starts_with(edge.alias, alias))) && edge.path == path {
+            if (edge.alias == alias || (prefix && strings.starts_with(edge.alias, alias))) && edge.path == path {
                 return true
             }
         }
@@ -444,7 +445,7 @@ implements :: fn(
  * @return True if it ends with not_yet_implemented.hsc.
  */
 is_stub :: fn(path : string) -> bool {
-    return ends_with(path, "not_yet_implemented.hsc")
+    return strings.ends_with(path, "not_yet_implemented.hsc")
 }
 
 /**
@@ -621,7 +622,7 @@ is_kernel :: fn(target : ptr[compiler.BuildOptions]) -> bool {
  * @return True if it's the project's.
  */
 is_own :: fn(program : ptr[compiler.ProgramInfo], package : ptr[compiler.PackageInfo]) -> bool {
-    return !starts_with(package.path, "<base>/") && !is_std(program, package.path)
+    return !strings.starts_with(package.path, "<base>/") && !is_std(program, package.path)
 }
 
 /**
@@ -738,7 +739,7 @@ check_syscall_results :: fn(target : ptr[compiler.BuildOptions], program : ptr[c
     kernel :: package_named(program, "kernel") or_return true
     holds := true
     for &function in kernel.functions {
-        if !starts_with(function.name, "sys_") {
+        if !strings.starts_with(function.name, "sys_") {
             continue
         }
         for &result in function.return_values {
@@ -883,7 +884,7 @@ allocates :: fn(
         }
         runtime.array_add(visited, call^)
         called_package :: package_at(program, call.package_path) or_continue
-        if !is_own(program, called_package) && !starts_with(called_package.path, "<base>/") {
+        if !is_own(program, called_package) && !strings.starts_with(called_package.path, "<base>/") {
             continue
         }
         called :: compiler.find_function(called_package, called_name) or_continue
@@ -1058,7 +1059,7 @@ spells_raw_pointer :: fn(info : ptr[compiler.TypeInfo]) -> bool {
     }
     if info.variant == .UNION {
         optional :: cast[ptr[compiler.TypeInfoUnion]](info)
-        if !starts_with(optional.name, "Optional[") {
+        if !strings.starts_with(optional.name, "Optional[") {
             return false
         }
         for &variant in optional.variants {
@@ -1163,19 +1164,14 @@ check_hardware_layouts :: fn(program : ptr[compiler.ProgramInfo]) -> bool {
  * @return True if some line has both.
  */
 asserts_size :: fn(text : string, name : string) -> bool {
-    at := find(text, "#assert", 0)
+    from : usize = 0
     loop {
-        if at == NOT_FOUND {
-            return false
-        }
-        end := find(text, NEWLINE, at)
-        if end == NOT_FOUND {
-            end = text.count
-        }
+        at :: strings.find(text, "#assert", from) or_return false
+        end :: strings.find(text, NEWLINE, at) or_else text.count
         if has_size_of(text, name, at, end) {
             return true
         }
-        at = find(text, "#assert", end)
+        from = end
     }
 }
 
@@ -1200,7 +1196,7 @@ check_kernel_locks :: fn(target : ptr[compiler.BuildOptions], program : ptr[comp
         }
         for &call in function.calls {
             if (call.name == "lock" || call.name == "unlock")
-                && (ends_with(call.package_path, "/concurrency") || ends_with(call.package_path, "\\concurrency")) {
+                && (strings.ends_with(call.package_path, "/concurrency") || strings.ends_with(call.package_path, "\\concurrency")) {
                 compiler.report(
                     .Error,
                     #package_name,
@@ -1264,7 +1260,7 @@ check_kernel_discards :: fn(target : ptr[compiler.BuildOptions], program : ptr[c
  */
 is_result :: fn(checked : type) -> bool {
     info :: unaliased(type_info_of(checked))
-    return info.variant == .UNION && starts_with(cast[ptr[compiler.TypeInfoUnion]](info).name, "Result")
+    return info.variant == .UNION && strings.starts_with(cast[ptr[compiler.TypeInfoUnion]](info).name, "Result")
 }
 
 // ---- Allow-lists
@@ -1357,9 +1353,9 @@ is_listed_function :: fn(names : string[], package : string, function : string) 
     for listed in names {
         if listed.count == package.count + 1 + function.count
             && package.count < listed.count
-            && starts_with(listed, package)
+            && strings.starts_with(listed, package)
             && listed[package.count] == '.'
-            && ends_with(listed, function) {
+            && strings.ends_with(listed, function) {
             return true
         }
     }
@@ -1368,49 +1364,8 @@ is_listed_function :: fn(names : string[], package : string, function : string) 
 
 // ---- Text
 
-/**
- * Tell whether text has a part in it.
- *
- * @param text The text looked through, as a path.
- * @param part The part, matched byte for byte.
- * @return True if it's anywhere in text; an empty part is in any text.
- */
-contains :: fn(text : string, part : string) -> bool {
-    return find(text, part, 0) != NOT_FOUND
-}
-
-/** What find gives when the part isn't there: the largest usize. */
-NOT_FOUND : usize : 0xffffffffffffffff
 /** A line's end, as a hardware package's files are searched by line. */
 NEWLINE :: "\n"
-
-/**
- * Find a part in text, at or after an index.
- *
- * @param text The text looked through, as a file's.
- * @param part The part, matched byte for byte.
- * @param from Where to start looking, a byte index.
- * @return Where the first match starts, a byte index; NOT_FOUND if there's none, or part is longer than text.
- */
-find :: fn(text : string, part : string, from : usize) -> usize {
-    if part.count > text.count {
-        return NOT_FOUND
-    }
-    for start in from..<text.count - part.count + 1 {
-        matched := true
-        for index in 0..<part.count {
-            at :: start + index
-            if at >= text.count || text[at] != part[index] {
-                matched = false
-                break
-            }
-        }
-        if matched {
-            return start
-        }
-    }
-    return NOT_FOUND
-}
 
 /**
  * Tell whether text has size_of(name), name whole, between two indexes.
@@ -1422,17 +1377,18 @@ find :: fn(text : string, part : string, from : usize) -> usize {
  * @return True if there's one.
  */
 has_size_of :: fn(text : string, name : string, from : usize, to : usize) -> bool {
-    at := find(text, "size_of(", from)
+    next := from
     loop {
-        if at == NOT_FOUND || at >= to {
+        at :: strings.find(text, "size_of(", next) or_return false
+        if at >= to {
             return false
         }
         start :: at + 8
         end :: start + name.count
-        if end < to && end < text.count && text[end] == ')' && matches_at(text, start, name) {
+        if end < to && end < text.count && text[end] == ')' && strings.starts_with(strings.slice(text, start, end), name) {
             return true
         }
-        at = find(text, "size_of(", start)
+        next = start
     }
 }
 
@@ -1479,23 +1435,6 @@ in_folder :: fn(path : string, folder : string) -> bool {
     return false
 }
 
-/**
- * Tell whether a part is in text at an index.
- *
- * @param text The text looked in, as a path.
- * @param at The byte index the part has to start at.
- * @param part What has to be there, matched byte for byte; an empty part always is.
- * @return True if text's bytes from at are part's; false if they differ or text ends first.
- */
-matches_at :: fn(text : string, at : usize, part : string) -> bool {
-    for character, index in part {
-        if at + index >= text.count || text[at + index] != character {
-            return false
-        }
-    }
-    return true
-}
-
 // ---- Finding packages
 
 /**
@@ -1530,44 +1469,4 @@ package_named :: fn(program : ptr[compiler.ProgramInfo], name : string) -> ptr[c
         }
     }
     return null
-}
-
-/**
- * Tell whether text ends with a suffix.
- *
- * @param text The text looked at, as a path.
- * @param suffix The suffix, matched byte for byte.
- * @return True if it does; an empty suffix always does.
- */
-ends_with :: fn(text : string, suffix : string) -> bool {
-    if text.count < suffix.count {
-        return false
-    }
-    start :: text.count - suffix.count
-    for character, index in suffix {
-        at :: start + index
-        if at >= text.count || text[at] != character {
-            return false
-        }
-    }
-    return true
-}
-
-/**
- * Tell whether text starts with a prefix.
- *
- * @param text The text looked at, as a path or a name.
- * @param prefix The prefix, matched byte for byte.
- * @return True if it does; an empty prefix always does.
- */
-starts_with :: fn(text : string, prefix : string) -> bool {
-    if text.count < prefix.count {
-        return false
-    }
-    for index in 0..<prefix.count {
-        if text[index] != prefix[index] {
-            return false
-        }
-    }
-    return true
 }

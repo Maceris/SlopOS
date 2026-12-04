@@ -160,17 +160,6 @@ words_of :: fn(text : string) -> (count : usize, first : string, last : string) 
 }
 
 /**
- * Tell whether text starts with a prefix.
- *
- * @param text The text.
- * @param prefix The prefix; empty starts everything.
- * @return True if text's first bytes are prefix's.
- */
-starts_with :: fn(text : string, prefix : string) -> bool {
-    return prefix.count <= text.count && slice_of(text, 0, prefix.count) == prefix
-}
-
-/**
  * Add a candidate and what it is, each copied with context.allocator for the editor to free, unless there are
  * MAX_CANDIDATES already, or it's offered already.
  *
@@ -204,18 +193,18 @@ offer :: fn(into : ptr[mut terminal.Completions], candidate : string, descriptio
  */
 complete_commands :: fn(shell : ptr[mut Shell], prefix : string, piped : bool, into : ptr[mut terminal.Completions]) {
     for each in BUILTINS {
-        if starts_with(each.name, prefix) && (piped || !is_stage_name(each.name)) {
+        if strings.starts_with(each.name, prefix) && (piped || !is_stage_name(each.name)) {
             offer(into, each.name, each.summary)
         }
     }
     for function in shell.functions {
-        if starts_with(function.text, prefix) {
+        if strings.starts_with(function.text, prefix) {
             offer(into, function.text, "a shell function")
         }
     }
     first_program :: into.candidates.count
     for name in program_names(shell) {
-        if starts_with(name, prefix) {
+        if strings.starts_with(name, prefix) {
             offer(into, name, "")
         }
     }
@@ -272,7 +261,7 @@ complete_names :: fn(shell : ptr[mut Shell], prefix : string, into : ptr[mut ter
         current :: scope or_break
         for name, i in current.names {
             kind :: if i < current.values.count { type_name(current.values[i]) } else { "" }
-            if starts_with(name, typed) {
+            if strings.starts_with(name, typed) {
                 offer(into, message("$%", name), kind)
             }
         }
@@ -301,7 +290,7 @@ complete_parameters :: fn(
     match function_named(shell, command) {
         case Some(function) => {
             for parameter in function.children {
-                if parameter.kind == .Parameter && starts_with(parameter.text, typed) {
+                if parameter.kind == .Parameter && strings.starts_with(parameter.text, typed) {
                     type :: type_of_parameter(parameter)
                     offer(into, message("--%", parameter.text), if type.count > 0 { type } else { "any type" })
                 }
@@ -317,7 +306,7 @@ complete_parameters :: fn(
     if is_script(command) {
         parameters :: script_parameters_at(shell, message("%", command)) or_return void
         for parameter in parameters {
-            if starts_with(parameter.text, typed) {
+            if strings.starts_with(parameter.text, typed) {
                 type :: type_of_parameter(parameter)
                 offer(into, message("--%", parameter.text), if type.count > 0 { type } else { "any type" })
             }
@@ -334,7 +323,7 @@ complete_parameters :: fn(
             || parameter.giving == .Powerbox
             || parameter.giving == .Input
             || parameter.giving == .Output
-            || !starts_with(option_name(parameter.name), typed) {
+            || !strings.starts_with(option_name(parameter.name), typed) {
             continue
         }
         text := given_text(&manifest, parameter)
@@ -380,7 +369,7 @@ complete_members :: fn(
             return false
         }
         for constant in type.constants {
-            if starts_with(constant.name, prefix) {
+            if strings.starts_with(constant.name, prefix) {
                 offer(into, constant.name, type.name)
             }
         }
@@ -438,7 +427,7 @@ complete_paths :: fn(shell : ptr[mut Shell], prefix : string, into : ptr[mut ter
             case Listed(entry) => {
                 bytes :: os.items(&listed, entry.name)
                 name :: string_of_bytes(bytes)
-                if name.count > 0 && starts_with(name, typed) && (typed.count > 0 || slice_of(name, 0, 1) != ".") {
+                if name.count > 0 && strings.starts_with(name, typed) && (typed.count > 0 || slice_of(name, 0, 1) != ".") {
                     folder :: entry.kind == .Directory
                     offer(
                         into,

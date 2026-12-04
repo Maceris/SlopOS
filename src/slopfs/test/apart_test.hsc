@@ -4,6 +4,7 @@ import runtime from "base:runtime"
 import maps from "std:maps"
 import testing from "std:testing"
 import slopfs from ".."
+import memory from "std:memory"
 
 /*
  * Volumes apart from their container, as volume servers hold them (decisions/0089): each with nodes of its own,
@@ -188,7 +189,7 @@ volumes_apart_commit_alone_and_a_crash_keeps_each_ones_last_commit_leaking_nothi
     saved, error :: runtime.new_array(u8, disk.bytes.count)
     testing.require(t, error == null, "a copy of the disk as a crash would leave it is allocated")?
     defer runtime.free_array(saved)
-    copy_into(saved, disk.bytes)
+    memory.copy(saved, disk.bytes)
 
     // Committed, b's removal and its new file are durable too, and everything checks out
     testing.expect(t, commit_apart(b), "a volume apart commits what it removed and wrote since")
@@ -198,7 +199,7 @@ volumes_apart_commit_alone_and_a_crash_keeps_each_ones_last_commit_leaking_nothi
     slopfs.unmount(container)
 
     // After the crash: a's two files, b's old one whole, b's pending one never there, and nothing leaked
-    copy_into(disk.bytes, saved)
+    memory.copy(disk.bytes, saved)
     mounting_after :: slopfs.mount(device)
     after :: testing.require_ok(t, mounting_after, "the disk as the crash left it mounts")?
     defer slopfs.unmount(after)

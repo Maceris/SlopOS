@@ -546,7 +546,7 @@ line_of :: fn(viewer : ptr[Viewer], index : usize) -> string {
 /** A name in the folder listed, as its path beneath home, on the heap, never freed. */
 path_beneath :: fn(viewer : ptr[Viewer], name : string) -> string {
     folder :: string_of_bytes(ui.contents(&viewer.folder))
-    return if folder.count == 0 { name } else { language.joined(language.joined(folder, "/"), name) }
+    return if folder.count == 0 { name } else { strings.concat(string.[folder, "/", name]) or_else "" }
 }
 
 /** List the folder, folders first, then by name; empty, saying nothing, if it can't be listed. */
@@ -702,7 +702,7 @@ written :: fn(viewer : ptr[mut Viewer], path : string) -> string {
     unread :: size - cast[u64](filled)
     tail :: if unread > 0 { language.message("\n(% more bytes not read)", unread) } else { "" }
     if is_text(held) {
-        return language.joined(string_of_bytes(held), tail)
+        return strings.concat(string.[string_of_bytes(held), tail]) or_else ""
     }
     add_bytes(&viewer.note, string_bytes(language.message("% bytes, not text, in hexadecimal", size)))
     return hex_of(held)

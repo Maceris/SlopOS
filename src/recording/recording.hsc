@@ -26,6 +26,7 @@ import runtime from "base:runtime"
 import os from "std:os"
 import slop_os from "std:os/slop_os"
 import text_buffer from "std:text_buffer"
+import strings from "std:strings"
 
 /** The most threads a recording follows; a program that starts more ends the recording. */
 MAX_THREADS :: 32
@@ -188,9 +189,9 @@ is_answered :: fn(name : string) -> bool {
     if name == "channel_create" || name == "port_create" || name == "channel_send_handles" {
         return false
     }
-    return starts_with(name, "channel_")
-        || starts_with(name, "port_")
-        || starts_with(name, "clock_")
+    return strings.starts_with(name, "channel_")
+        || strings.starts_with(name, "port_")
+        || strings.starts_with(name, "clock_")
         || name == "debug_log_write"
 }
 
@@ -265,27 +266,6 @@ underlying :: fn(type : ptr[compiler.TypeInfo]) -> ptr[compiler.TypeInfo] {
         current = cast[ptr[compiler.TypeInfoAlias]](current).base_type
     }
     return current
-}
-
-/**
- * Tell whether a string starts with another.
- *
- * @param text The string.
- * @param start What it may start with.
- * @return True if it does.
- */
-starts_with :: fn(text : string, start : string) -> bool {
-    bytes :: string_bytes(text)
-    wanted :: string_bytes(start)
-    if wanted.count > bytes.count {
-        return false
-    }
-    for byte, i in wanted {
-        if i >= bytes.count || bytes[i] != byte {
-            return false
-        }
-    }
-    return true
 }
 
 /** What an event of a recording is. */
@@ -1232,7 +1212,7 @@ sentence :: fn(format : string, values : any...) -> string {
  */
 takes_received :: fn(shape : ptr[CallShape], words : u64[6], received : u32[]) -> bool {
     // A placeholder is a real handle: what changes the handle table alone runs again on it, as it did when recorded
-    if starts_with(shape.name, "handle_") {
+    if strings.starts_with(shape.name, "handle_") {
         return false
     }
     for word, i in words {

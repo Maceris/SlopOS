@@ -15,6 +15,7 @@
 package generations
 
 import bundle from "../bundle"
+import memory from "std:memory"
 
 /** The first 8 bytes of every generation's record: "SLOPGEN1" in ASCII, read as a little-endian u64. */
 MAGIC : u64 : 0x314e4547504f4c53
@@ -171,7 +172,7 @@ generation_of :: fn(bytes : u8[]) -> Generation? {
         return null
     }
     made := Generation.{}
-    copy_into(view_of(cast[ptr[mut u8]](&made), size_of(Generation)), bytes)
+    memory.copy(view_of(cast[ptr[mut u8]](&made), size_of(Generation)), bytes)
     if check(&made) is_some {
         return null
     }
@@ -321,20 +322,6 @@ ended_line :: fn(line : ptr[u8[COMMAND_LINE_BYTES]]) -> bool {
         }
     }
     return false
-}
-
-/**
- * Copy bytes into a view, as many as both have.
- *
- * @param into Where the bytes go; bytes past from's count are left as they were.
- * @param from The bytes copied; those past into's count aren't copied. It mustn't overlap into.
- */
-copy_into :: fn(into : mut u8[], from : u8[]) {
-    for i in 0..<into.count {
-        if i < from.count {
-            into[i] = from[i]
-        }
-    }
 }
 
 /**

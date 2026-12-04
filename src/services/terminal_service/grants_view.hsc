@@ -13,6 +13,7 @@ import dir from "std:os/slop_os/dir"
 import terminal from "std:os/slop_os/terminal"
 import text_buffer from "std:text_buffer"
 import screen from "../../screen"
+import memory from "std:memory"
 
 /** The USB HID usage of the G key, which opens the grants view from the secure attention key's screen. */
 USAGE_G : u16 : 0x0a
@@ -122,7 +123,7 @@ list_grants :: fn(service : ptr[mut Service]) {
         match ask_home(home, port, &out, &into) {
             case Issued(link) => {
                 made := Kept.{number = link.number, write = link.write}
-                made.count = copy_bytes(os.items(&into, link.path), made.path[0..<made.path.count])
+                made.count = memory.copy(made.path[0..<made.path.count], os.items(&into, link.path))
                 grants.entries[at] = made
                 grants.count = at + 1
                 cursor = link.next

@@ -10,6 +10,7 @@ import memory from "std:memory"
 import schema from "std:schema"
 import testing from "std:testing"
 import text_buffer from "std:text_buffer"
+import strings from "std:strings"
 import time from "std:time"
 import shell_language as language from ".."
 
@@ -144,7 +145,7 @@ rendered :: fn(value : language.Value, nested : bool = true) -> string {
     storage : u8[4096]
     out := text_buffer.make(storage)
     language.render(&out, value, nested)
-    return language.joined(text_buffer.as_string(&out), "")
+    return strings.clone(text_buffer.as_string(&out)) or_else ""
 }
 
 // ---- Parsing and evaluating
@@ -491,7 +492,7 @@ tables_fit_the_terminal #test :: fn(t : ptr[mut testing.T]) -> testing.Outcome {
     language.render(&out, .List(rows), false, 10)
     testing.expect_eq(
         t,
-        language.joined(text_buffer.as_string(&out), ""),
+        strings.clone(text_buffer.as_string(&out)) or_else "",
         "name     n\nabcdef…  0\nab       1",
         "the name column narrowed to 7, so each line is 10 columns at most"
     )
@@ -499,7 +500,7 @@ tables_fit_the_terminal #test :: fn(t : ptr[mut testing.T]) -> testing.Outcome {
     language.render(&wide, .List(rows), false, 80)
     testing.expect_eq(
         t,
-        language.joined(text_buffer.as_string(&wide), ""),
+        strings.clone(text_buffer.as_string(&wide)) or_else "",
         "name          n\nabcdefghijkl  0\nab            1",
         "a table that fits is as it was"
     )

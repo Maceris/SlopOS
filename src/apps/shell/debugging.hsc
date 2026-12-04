@@ -9,6 +9,7 @@ import terminal from "std:terminal"
 import text_buffer from "std:text_buffer"
 import crash_reports from "../../crash_reports"
 import shell_language as language from "../../shell_language"
+import strings from "std:strings"
 
 /*
  * The debugger (decisions/0183, 12b): debug name arguments runs a program as a call would, under an intercept of its
@@ -821,7 +822,7 @@ say_local :: fn(session : ptr[mut Debugging], name : string) {
     where :: found[3]
     where_bytes :: string_bytes(where)
     gathered := false
-    if starts_with(where, "p:") && where_bytes.count > 2 {
+    if strings.starts_with(where, "p:") && where_bytes.count > 2 {
         gathered = gather_pieces(&place, string_of(&where_bytes[2], where_bytes.count - 2), &held)
     }
     else {
