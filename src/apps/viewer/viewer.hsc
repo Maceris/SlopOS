@@ -569,7 +569,7 @@ list_folder :: fn(viewer : ptr[mut Viewer]) {
     }
     // Insertion sort, in place through a view of the entries: folders are short
     entries :: viewer.entries[0..<viewer.entries.count]
-    for i in cast[usize](1)..<entries.count {
+    for i in 1..<entries.count {
         j := i
         loop {
             if j == 0 || j >= entries.count {
@@ -878,7 +878,7 @@ is_text :: fn(bytes : u8[]) -> bool {
         else {
             return false
         }
-        for i in cast[usize](1)..<length {
+        for i in 1..<length {
             // Cut off at the end: the file goes on past what was read
             if at + i >= bytes.count {
                 return true

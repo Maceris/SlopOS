@@ -220,7 +220,7 @@ encode :: fn(
  */
 put :: fn(out : ptr[mut u8[..]], offset : usize, value : u64, count : usize) {
     target : mut u8[] = out^
-    for i in cast[usize](0)..<count {
+    for i in 0..<count {
         at :: offset + i
         if at < target.count && i < 8 {
             target[at] = cast[u8]((value >> (8 * cast[u64](i))) & 0xff)
@@ -252,7 +252,7 @@ tail :: fn(out : ptr[mut u8[..]], bytes : u8[]) -> usize {
  * @param count How many zero bytes are added; 0 adds none.
  */
 zero :: fn(out : ptr[mut u8[..]], count : usize) {
-    for i in cast[usize](0)..<count {
+    for i in 0..<count {
         runtime.array_add(out, cast[u8](0))
     }
 }

@@ -258,7 +258,7 @@ sample_of :: fn(kernel : ptr[mut Kernel], thread : ptr[mut Thread]) -> slop_os.S
     sample := slop_os.Sample.{thread = thread.id, fiber = running_fiber_of(kernel, thread), count = 1}
     sample.frames[0] = cast[u64](arch.instruction_pointer(&thread.registers))
     frame := arch.get_user_register(&thread.registers, SAMPLE_FRAME_REGISTER)
-    for depth in cast[usize](1)..<sample.frames.count {
+    for depth in 1..<sample.frames.count {
         record : u64[2]
         if frame < SAMPLE_RECORD_BELOW + 8
             || frame & 7 != 0

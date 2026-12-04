@@ -77,7 +77,7 @@ main :: fn(crash : u64?) -> int {
  */
 words_of :: fn(first : ptr[u64], count : usize) -> u64 {
     sum : u64 = 0
-    for i in cast[usize](0)..<count {
+    for i in 0..<count {
         sum += intrinsics.volatile_load_u64(cast[ptr[u64]](cast[uintptr](first) + cast[uintptr](i * 8)))
     }
     return sum

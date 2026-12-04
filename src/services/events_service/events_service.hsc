@@ -256,7 +256,7 @@ main :: fn(log : slop_os.DebugLog?, clients : os.Listener[events.Events]) -> int
     log_line.write(service.log, "events: serving")
     into := os.Incoming.{}
     loop {
-        for i in cast[usize](0)..<service.connected.count {
+        for i in 0..<service.connected.count {
             serve(service, i, &into)
         }
         short := false
@@ -600,7 +600,7 @@ source_named :: fn(service : ptr[mut Service], name : u8[]) -> usize {
  * @return The source's index in sources, or NOWHERE if there's none of that name.
  */
 find_source :: fn(service : ptr[Service], name : u8[]) -> usize {
-    for i in cast[usize](0)..<service.source_count {
+    for i in 0..<service.source_count {
         if i < MAX_SOURCES && same_name(&service.sources[i], name) {
             return i
         }
@@ -1240,7 +1240,7 @@ store :: fn(service : ptr[mut Service], end : slop_os.Channel) {
     service.store = directory
     service.storing = true
     stored := 0
-    for i in cast[usize](0)..<service.source_count {
+    for i in 0..<service.source_count {
         source :: &service.sources[i % MAX_SOURCES]
         source.filed = false
         source.file_bytes = 0
@@ -1352,7 +1352,7 @@ render :: fn(
     count : usize = 0
     cursor := at + size_of(slop_os_abi.EventsRecord)
     end :: at + size
-    for i in cast[usize](0)..<cast[usize](record.argument_count) {
+    for i in 0..<cast[usize](record.argument_count) {
         if cursor + size_of(slop_os_abi.EventsArgument) > end || count >= slop_os_abi.EVENTS_MAX_ARGUMENTS {
             break
         }
@@ -1689,7 +1689,7 @@ read_file :: fn(service : ptr[mut Service], source : ptr[Source], extension : st
         if runtime.array_try_reserve(into, into.count + cast[usize](count)) != null {
             return false
         }
-        for i in cast[usize](0)..<count {
+        for i in 0..<count {
             if i < buffer.count {
                 runtime.array_add(into, buffer[i])
             }
@@ -1727,7 +1727,7 @@ first_argument :: fn(bytes : u8[], at : usize) -> ArgumentAt {
         return none
     }
     cursor := at + size_of(slop_os_abi.EventsRecord)
-    for i in cast[usize](0)..<cast[usize](record.argument_count) {
+    for i in 0..<cast[usize](record.argument_count) {
         if cursor + size_of(slop_os_abi.EventsArgument) > at + size {
             return none
         }

@@ -3403,7 +3403,7 @@ relieve :: fn(sessions : ptr[mut Manager]) {
  */
 start_installations :: fn(sessions : ptr[mut Manager], number : u32) {
     list :: read_installations(sessions)
-    for i in cast[usize](0)..<list.entries.count {
+    for i in 0..<list.entries.count {
         if i < cast[usize](list.count) {
             _ = start_installation(sessions, number, list.entries[i])
         }
@@ -3865,7 +3865,7 @@ uninstall :: fn(sessions : ptr[mut Manager], number : u32, name : string) -> boo
     stop_installation(sessions, number, name)
     list :: read_installations(sessions)
     kept := system_records.Installations.{}
-    for i in cast[usize](0)..<list.entries.count {
+    for i in 0..<list.entries.count {
         if i < cast[usize](list.count) && system_records.text_of(&list.entries[i].name) != name {
             at :: cast[usize](kept.count)
             if at < kept.entries.count {

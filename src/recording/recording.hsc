@@ -689,7 +689,7 @@ pop :: fn(queue : ptr[mut u32[MAX_THREADS]], count : ptr[mut u32]) -> u32 {
         return NO_THREAD
     }
     first :: queue^[0]
-    for i in cast[usize](1)..<queue^.count {
+    for i in 1..<queue^.count {
         if cast[u32](i) < count^ {
             queue^[i - 1] = queue^[i]
         }
@@ -1263,7 +1263,7 @@ keep_received :: fn(
         size :: cast[usize](size_of_buffer(buffer, words))
         if i < 32 && shape.handle_outputs & (cast[u32](1) << cast[u32](i)) != 0 {
             handles :: size / 4
-            for h in cast[usize](0)..<handles {
+            for h in 0..<handles {
                 place :: at + h * 4
                 if place + 4 > recording.bytes.count || place >= recording.bytes.count {
                     break

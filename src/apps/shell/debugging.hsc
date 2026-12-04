@@ -526,7 +526,7 @@ say_where :: fn(session : ptr[mut Debugging]) {
     count :: if report.frame_count <= crash_reports.MAX_FRAMES { report.frame_count } else { crash_reports.MAX_FRAMES }
     // The frames' lines, from the debug file, after their names
     offsets : u64[crash_reports.MAX_FRAMES]
-    for i in cast[usize](0)..<cast[usize](count) {
+    for i in 0..<cast[usize](count) {
         if i < report.frames.count {
             offsets[i] = if report.frames[i] >= launched.image { report.frames[i] - launched.image } else { 0 }
         }
@@ -659,7 +659,7 @@ split_words :: fn(line #escaping : string, words : ptr[mut string[4]]) -> usize 
     bytes :: string_bytes(line)
     count : usize = 0
     start : usize = 0
-    for i in cast[usize](0)..<(bytes.count + 1) {
+    for i in 0..<(bytes.count + 1) {
         at_end :: i >= bytes.count || bytes[i] == 0x20
         if !at_end {
             continue
@@ -893,7 +893,7 @@ split_all :: fn(line #escaping : string, words : ptr[mut string[6]]) -> usize {
     bytes :: string_bytes(line)
     count : usize = 0
     start : usize = 0
-    for i in cast[usize](0)..<(bytes.count + 1) {
+    for i in 0..<(bytes.count + 1) {
         if i < bytes.count && bytes[i] != 0x20 {
             continue
         }
@@ -926,7 +926,7 @@ ValuePlace :: struct #scoped {
 gather_pieces :: fn(place : ptr[mut ValuePlace], pieces : string, into : ptr[mut u8[..]]) -> bool {
     bytes :: string_bytes(pieces)
     start : usize = 0
-    for i in cast[usize](0)..<(bytes.count + 1) {
+    for i in 0..<(bytes.count + 1) {
         if i < bytes.count && bytes[i] != 0x2c {
             continue
         }
@@ -1034,7 +1034,7 @@ split_at_colons :: fn(text #escaping : string, parts : ptr[mut string[3]]) -> us
     bytes :: string_bytes(text)
     count : usize = 0
     start : usize = 0
-    for i in cast[usize](0)..<(bytes.count + 1) {
+    for i in 0..<(bytes.count + 1) {
         if i < bytes.count && bytes[i] != 0x3a {
             continue
         }
@@ -1181,8 +1181,8 @@ say_fibers :: fn(session : ptr[mut Debugging]) {
     // The frames named, in one ask, each fiber's in turn
     asked : u64[MAX_FIBERS_SHOWN * FIBER_FRAMES]
     asked_count : usize = 0
-    for i in cast[usize](0)..<shown {
-        for j in cast[usize](0)..<counts[i] {
+    for i in 0..<shown {
+        for j in 0..<counts[i] {
             from :: i * FIBER_FRAMES + j
             if from < offsets.count && asked_count < asked.count {
                 asked[asked_count] = offsets[from]
@@ -1199,7 +1199,7 @@ say_fibers :: fn(session : ptr[mut Debugging]) {
     }
     at : usize = 0
     say(shell, message("% fibers", shown + more))
-    for i in cast[usize](0)..<shown {
+    for i in 0..<shown {
         state :: states[i]
         address :: fibers[i]
         what :: if address == current {
@@ -1210,7 +1210,7 @@ say_fibers :: fn(session : ptr[mut Debugging]) {
         }
         else if state == 1 { "running" } else if state == 2 { "suspended" } else { "finished" }
         say(shell, message("  fiber %{#x}: %", address, what))
-        for j in cast[usize](0)..<counts[i] {
+        for j in 0..<counts[i] {
             name :: next_line(answer, named, &at)
             say(shell, message("    #% %", j, if name == "" { "?" } else { name }))
         }

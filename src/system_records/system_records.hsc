@@ -268,7 +268,7 @@ installations_check :: fn(installations : ptr[Installations]) -> string? {
     if installations.count > MAX_INSTALLATIONS {
         return "has more installations than there's room for"
     }
-    for i in cast[usize](0)..<installations.entries.count {
+    for i in 0..<installations.entries.count {
         if i >= cast[usize](installations.count) {
             break
         }
@@ -276,7 +276,7 @@ installations_check :: fn(installations : ptr[Installations]) -> string? {
         if !valid_name(&entry.name, false) || !valid_name(&entry.program, false) {
             return "has an installation without a name or a program"
         }
-        for j in cast[usize](0)..<i {
+        for j in 0..<i {
             if j < installations.entries.count && text_of(&installations.entries[j].name) == text_of(&entry.name) {
                 return "has two installations of one name"
             }
@@ -329,14 +329,14 @@ check :: fn(records : ptr[SystemRecords]) -> Problem? {
     if records.default_cpu.has != 1 || !cpu_holds(records.default_cpu) {
         return Problem.{reason = "has no default CPU share within its period", service = MAX_SERVICES}
     }
-    for i in cast[usize](0)..<records.served.count {
+    for i in 0..<records.served.count {
         if i < cast[usize](records.served_count)
             && i < records.served_by.count
             && records.served_by[i] > SERVED_BY_SESSION_MANAGER {
             return Problem.{reason = "has a protocol served by nothing it knows", service = MAX_SERVICES}
         }
     }
-    for i in cast[usize](0)..<records.parameters.count {
+    for i in 0..<records.parameters.count {
         if i >= cast[usize](records.parameter_count) {
             break
         }
@@ -345,7 +345,7 @@ check :: fn(records : ptr[SystemRecords]) -> Problem? {
             return Problem.{reason = "has a parameter that isn't one", service = MAX_SERVICES}
         }
     }
-    for i in cast[usize](0)..<records.services.count {
+    for i in 0..<records.services.count {
         if i >= cast[usize](records.service_count) {
             break
         }
@@ -357,7 +357,7 @@ check :: fn(records : ptr[SystemRecords]) -> Problem? {
         if !valid_name(&service.module, true) {
             return Problem.{reason = "has a service without a module", service = at}
         }
-        for j in cast[usize](0)..<i {
+        for j in 0..<i {
             if j < records.services.count && text_of(&records.services[j].name) == text_of(&service.name) {
                 return Problem.{reason = "has two services of one name", service = at}
             }
@@ -426,12 +426,12 @@ cpu_holds :: fn(cpu : CpuRecord) -> bool {
  * @return True if it's served.
  */
 served :: fn(records : ptr[SystemRecords], tag : u64) -> bool {
-    for i in cast[usize](0)..<records.served.count {
+    for i in 0..<records.served.count {
         if i < cast[usize](records.served_count) && records.served[i] == tag {
             return true
         }
     }
-    for i in cast[usize](0)..<records.parameters.count {
+    for i in 0..<records.parameters.count {
         if i < cast[usize](records.parameter_count)
             && records.parameters[i].kind == KIND_LISTENER
             && records.parameters[i].tag == tag {
@@ -450,13 +450,13 @@ served :: fn(records : ptr[SystemRecords], tag : u64) -> bool {
  * @return True if some late service serves it and nothing else does; false if something else does, or nothing does.
  */
 served_only_late :: fn(records : ptr[SystemRecords], tag : u64) -> bool {
-    for i in cast[usize](0)..<records.served.count {
+    for i in 0..<records.served.count {
         if i < cast[usize](records.served_count) && records.served[i] == tag {
             return false
         }
     }
     late_server := false
-    for i in cast[usize](0)..<records.services.count {
+    for i in 0..<records.services.count {
         if i >= cast[usize](records.service_count) {
             break
         }
@@ -498,7 +498,7 @@ apply :: fn(records : ptr[mut SystemRecords], overrides : ptr[SystemOverrides]) 
         return Problem.{reason = "tunes more than MAX_TUNED", service = MAX_SERVICES}
     }
     changed := records^
-    for i in cast[usize](0)..<overrides.tuned.count {
+    for i in 0..<overrides.tuned.count {
         if i >= cast[usize](overrides.count) {
             break
         }
@@ -540,7 +540,7 @@ apply :: fn(records : ptr[mut SystemRecords], overrides : ptr[SystemOverrides]) 
  * @return Its index in services; MAX_SERVICES if there's none of that name.
  */
 index_of :: fn(records : ptr[SystemRecords], name : string) -> usize {
-    for i in cast[usize](0)..<records.services.count {
+    for i in 0..<records.services.count {
         if i < cast[usize](records.service_count) && text_of(&records.services[i].name) == name {
             return i
         }
@@ -614,7 +614,7 @@ text_of :: fn(name : ptr[u8[NAME_BYTES]]) -> string {
  * @return True if it fits; false, the place all zeros, if it doesn't.
  */
 set_name :: fn(name : ptr[mut u8[NAME_BYTES]], text : string) -> bool {
-    for i in cast[usize](0)..<name.count {
+    for i in 0..<name.count {
         name^[i] = 0
     }
     if text.count >= NAME_BYTES {

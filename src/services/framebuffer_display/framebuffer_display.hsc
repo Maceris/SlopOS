@@ -130,10 +130,10 @@ main :: fn(
     runtime.log_info("serving % by %", given.width, given.height)
     into := os.Incoming.{}
     loop {
-        for i in cast[usize](0)..<shown.clients.count {
+        for i in 0..<shown.clients.count {
             serve(shown, i, &into)
         }
-        for i in cast[usize](0)..<shown.lenders.count {
+        for i in 0..<shown.lenders.count {
             serve_lender(shown, i, &into)
         }
         if service_kit.stopping() {
@@ -273,7 +273,7 @@ copy_to_framebuffer :: fn(shown : ptr[Display], buffer : u32, rect : display.Rec
             cast[ptr[mut u8]](shown.pixels_at + cast[u64](y) * shown.pitch + cast[u64](rect.x) * 4),
             row_bytes
         )
-        for i in cast[usize](0)..<target.count {
+        for i in 0..<target.count {
             if i < source.count {
                 target[i] = source[i]
             }

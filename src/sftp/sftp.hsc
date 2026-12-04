@@ -162,7 +162,7 @@ request :: fn(sftp : ptr[mut Sftp], packet : u8[]) {
         count :: normalize(path, normal[0..<SFTP_PATH_BYTES]) or_return status(sftp, id, SSH_FX_NO_SUCH_FILE)
         shown : u8[SFTP_PATH_BYTES + 1]
         shown[0] = 0x2f
-        for i in cast[usize](0)..<count {
+        for i in 0..<count {
             if i + 1 < shown.count && i < normal.count {
                 shown[i + 1] = normal[i]
             }
@@ -522,7 +522,7 @@ put_long_name :: fn(out : mut u8[], writer : ptr[mut ssh.Writer], name : u8[], d
         ssh.set_byte(digits[0..<20], 0, 0x30)
         count = 1
     }
-    for i in cast[usize](0)..<count {
+    for i in 0..<count {
         ssh.put_u8(out, writer, ssh.byte_at(digits[0..<20], count - 1 - i))
     }
     ssh.put_bytes(out, writer, string_bytes(" Jan  1 00:00 "))
@@ -635,7 +635,7 @@ end_sftp :: fn(sftp : ptr[mut Sftp]) {
 normalize :: fn(path : u8[], into : mut u8[]) -> usize? {
     count := cast[usize](0)
     start := cast[usize](0)
-    for i in cast[usize](0)..<path.count + 1 {
+    for i in 0..<path.count + 1 {
         end_of_part :: i == path.count || ssh.byte_at(path, i) == 0x2f
         if i < path.count && ssh.byte_at(path, i) == 0 {
             return null

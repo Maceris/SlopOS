@@ -83,7 +83,7 @@ main :: fn(
     bytes :: string_bytes(names or_else "")
     start : usize = 0
     asked : usize = 0
-    for i in cast[usize](0)..<bytes.count {
+    for i in 0..<bytes.count {
         if bytes[i] != 0x0a {
             continue
         }
@@ -135,7 +135,7 @@ answer_queries :: fn(elf : u8[], queries : string, into : ptr[mut text_buffer.Te
     bytes :: string_bytes(queries)
     start : usize = 0
     asked : usize = 0
-    for i in cast[usize](0)..<bytes.count {
+    for i in 0..<bytes.count {
         if bytes[i] != 0x0a {
             continue
         }

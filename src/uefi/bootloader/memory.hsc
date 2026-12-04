@@ -146,7 +146,7 @@ map_memory :: fn(tables : ptr[PageTables], offset : u64) -> bool {
     if !read_memory_map(&memory) {
         return false
     }
-    for i in cast[usize](0)..<memory.size / memory.descriptor_size {
+    for i in 0..<memory.size / memory.descriptor_size {
         descriptor :: descriptor_at(&memory, i)
         kind :: memory_kind(descriptor.kind)
         start := descriptor.physical_start
@@ -233,7 +233,7 @@ insert_region :: fn(handoff : ptr[mut boot_protocol.Handoff], count : usize, reg
  */
 convert_memory_map :: fn(map : ptr[MemoryMap], handoff : ptr[mut boot_protocol.Handoff]) {
     count := cast[usize](0)
-    for i in cast[usize](0)..<map.size / map.descriptor_size {
+    for i in 0..<map.size / map.descriptor_size {
         descriptor :: descriptor_at(map, i)
         if count >= handoff.regions.count || descriptor.pages == 0 {
             continue

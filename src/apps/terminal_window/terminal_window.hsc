@@ -160,7 +160,7 @@ main :: fn(
         else {
             take_keys(term)
         }
-        for i in cast[usize](0)..<term.clients.count {
+        for i in 0..<term.clients.count {
             serve(term, i, &into)
         }
         deliver(term)
@@ -270,14 +270,14 @@ deliver :: fn(term : ptr[mut Term]) {
         return void
     }
     term.held = 0
-    for i in cast[usize](0)..<left {
+    for i in 0..<left {
         if i + count < term.events.count {
             moved := term.events[i + count]
             moved.text_start = moved.text_start - cast[u32](text_end)
             term.events[i] = moved
         }
     }
-    for i in cast[usize](0)..<text_left {
+    for i in 0..<text_left {
         if i + text_end < term.text.count {
             term.text[i] = term.text[i + text_end]
         }

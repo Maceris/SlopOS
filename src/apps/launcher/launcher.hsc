@@ -329,7 +329,7 @@ is_shown :: fn(launcher : ptr[Launcher], listed : ptr[Listed]) -> bool {
     if wanted.count > name.count {
         return false
     }
-    for start in cast[usize](0)..<(name.count - wanted.count + 1) {
+    for start in 0..<(name.count - wanted.count + 1) {
         same := true
         for byte, i in wanted {
             if start + i >= name.count || name[start + i] != byte {

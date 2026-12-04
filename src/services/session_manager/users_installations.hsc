@@ -143,7 +143,7 @@ write_user_installations :: fn(
  */
 start_user_installations :: fn(sessions : ptr[mut Manager], number : u32) {
     list :: read_user_installations(sessions, number)
-    for i in cast[usize](0)..<list.entries.count {
+    for i in 0..<list.entries.count {
         if i < cast[usize](list.count) {
             _ = start_installation(sessions, number, list.entries[i])
         }
@@ -349,7 +349,7 @@ uninstall_users :: fn(sessions : ptr[mut Manager], number : u32, name : string) 
         return .Refused(.Failed)
     }
     kept := system_records.Installations.{}
-    for i in cast[usize](0)..<users.entries.count {
+    for i in 0..<users.entries.count {
         if i < cast[usize](users.count) && system_records.text_of(&users.entries[i].name) != name {
             at :: cast[usize](kept.count)
             if at < kept.entries.count {
@@ -468,7 +468,7 @@ user_sessions :: fn(sessions : ptr[mut Manager], number : u32) -> u32[] {
  * @return True if one of its first count entries has it.
  */
 has_installation :: fn(list : system_records.Installations, name : string) -> bool {
-    for i in cast[usize](0)..<list.entries.count {
+    for i in 0..<list.entries.count {
         if i < cast[usize](list.count) && system_records.text_of(&list.entries[i].name) == name {
             return true
         }
@@ -813,7 +813,7 @@ restart_pressed :: fn(sessions : ptr[mut Manager], number : u32) {
             read_installations(sessions),
             read_user_installations(sessions, number)
         ] {
-            for i in cast[usize](0)..<list.entries.count {
+            for i in 0..<list.entries.count {
                 if i < cast[usize](list.count) && system_records.text_of(&list.entries[i].name) == name {
                     runtime.log_info("starting % again in session %, stopped under memory pressure", name, number)
                     _ = start_installation(sessions, number, list.entries[i])

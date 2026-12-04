@@ -394,7 +394,7 @@ wake :: fn(service : ptr[mut Store], value : usize) {
         return void
     }
     entry :: &service.values[value]
-    for i in cast[usize](0)..<service.clients.count {
+    for i in 0..<service.clients.count {
         client :: &service.clients[i]
         end :: service.connected.ends[i]
         if client.admin
@@ -663,7 +663,7 @@ connection_for :: fn(service : ptr[mut Store], owner : string, name : string) ->
         return null
     }
     value := NOWHERE
-    for i in cast[usize](0)..<service.values.count {
+    for i in 0..<service.values.count {
         if i < service.value_count && owner_of(&service.values[i]) == owner && name_of(&service.values[i]) == name {
             value = i
         }
@@ -744,7 +744,7 @@ forget :: fn(service : ptr[mut Store], owner : string) -> bool {
     if !valid_owner(owner) {
         return false
     }
-    for i in cast[usize](0)..<service.values.count {
+    for i in 0..<service.values.count {
         if i < service.value_count && owner_of(&service.values[i]) == owner {
             service.values[i].newest = 0
         }
@@ -847,7 +847,7 @@ version_path :: fn(path : ptr[mut Path], value : ptr[Value], version : u64) -> s
         left /= 10
     }
     while left != 0
-    for i in cast[usize](0)..<count {
+    for i in 0..<count {
         at :: count - 1 - i
         if path.count < path.bytes.count {
             path.bytes[path.count] = digits[at]

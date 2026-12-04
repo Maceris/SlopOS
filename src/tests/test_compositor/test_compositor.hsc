@@ -230,7 +230,7 @@ give_buffer :: fn(client : ptr[mut Client], id : u32, blue : u8, green : u8, red
         return false
     }
     pixels :: view_of(cast[ptr[mut u8]](address), cast[usize](bytes))
-    for at in cast[usize](0)..<pixels.count {
+    for at in 0..<pixels.count {
         channel :: at % 4
         pixels[at] = if channel == 0 {
             blue

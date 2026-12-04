@@ -68,7 +68,7 @@ add_client #export :: fn(clients : ptr[mut Clients], port : slop_os.Port, end : 
  */
 add_client_index #export :: fn(clients : ptr[mut Clients], port : slop_os.Port, end : slop_os.Channel) -> usize? {
     index := clients.count
-    for i in cast[usize](0)..<clients.count {
+    for i in 0..<clients.count {
         if i < clients.ends.count && cast[slop_os.Handle](clients.ends[i]) == slop_os.NO_HANDLE {
             index = i
             break

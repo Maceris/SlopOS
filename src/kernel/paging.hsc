@@ -458,7 +458,7 @@ evict_page :: fn(kernel : ptr[mut Kernel], memory : ptr[mut Memory], offset : u6
     }
     unlock_at(&memory.lock, .MemoryParent)
     // Every CPU forgets it, and the tables that emptied, before either is used again
-    for i in cast[usize](0)..<unmapped.count {
+    for i in 0..<unmapped.count {
         if i >= count {
             break
         }

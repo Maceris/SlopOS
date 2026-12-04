@@ -161,7 +161,7 @@ form_of :: fn(manifest : ptr[schema.Schema], program : u8[]) -> Form? {
  * @param form The form, whose fields' text is freed and emptied; it can be shown again, empty.
  */
 free_form :: fn(form : ptr[mut Form]) {
-    for i in cast[usize](0)..<form.fields.count {
+    for i in 0..<form.fields.count {
         runtime.array_free(&form.fields[i].text)
     }
 }
@@ -177,7 +177,7 @@ show_form :: fn(u : ptr[mut ui.Ui], form : ptr[mut Form]) -> bool {
     if form.field_count == 0 {
         _ = ui.label(u, "It takes nothing to be asked for.")
     }
-    for i in cast[usize](0)..<form.fields.count {
+    for i in 0..<form.fields.count {
         if i >= form.field_count {
             break
         }
@@ -215,7 +215,7 @@ show_form :: fn(u : ptr[mut ui.Ui], form : ptr[mut Form]) -> bool {
 command_line :: fn(form : ptr[Form]) -> string {
     line : u8[..]
     add_bytes(&line, program_of(form))
-    for i in cast[usize](0)..<form.fields.count {
+    for i in 0..<form.fields.count {
         if i >= form.field_count {
             break
         }

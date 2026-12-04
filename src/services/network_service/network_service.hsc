@@ -984,7 +984,7 @@ answered :: fn(service : ptr[mut Service], end : slop_os.Channel, result : slop_
  */
 drop_broken :: fn(service : ptr[mut Service]) {
     serving :: &service.serving
-    for i in cast[usize](0)..<serving.client_broken.count {
+    for i in 0..<serving.client_broken.count {
         if serving.client_broken[i] {
             serving.client_broken[i] = false
             if i < serving.clients.count && cast[slop_os.Handle](serving.clients.ends[i]) != slop_os.NO_HANDLE {
@@ -1690,14 +1690,14 @@ accept_pending :: fn(service : ptr[mut Service], index : usize) {
         connection :: slot.pending[0]
         remote :: slot.pending_remote[0]
         memory :: slot.held[0]
-        for i in cast[usize](1)..<slot.pending_count {
+        for i in 1..<slot.pending_count {
             if i < slot.pending.count {
                 slot.pending[i - 1] = slot.pending[i]
                 slot.pending_remote[i - 1] = slot.pending_remote[i]
             }
         }
         slot.pending_count -= 1
-        for i in cast[usize](1)..<slot.held_count {
+        for i in 1..<slot.held_count {
             if i < slot.held.count {
                 slot.held[i - 1] = slot.held[i]
             }

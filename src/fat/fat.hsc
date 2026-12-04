@@ -250,7 +250,7 @@ note_sector :: fn(volume : ptr[mut Volume], sector : u64, failed : bool) {
     if volume.failed_count > MAX_FAILED_SECTORS {
         return void
     }
-    for i in cast[usize](0)..<volume.failed_sectors.count {
+    for i in 0..<volume.failed_sectors.count {
         if i < cast[usize](volume.failed_count) && volume.failed_sectors[i] == sector {
             if !failed {
                 last :: cast[usize](volume.failed_count) - 1

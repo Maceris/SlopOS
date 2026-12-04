@@ -1468,7 +1468,7 @@ read_segment :: fn(bytes : u8[]) -> Segment? {
         }
         else if kind == TCP_OPTION_SACK && length >= 10 {
             count :: (length - 2) / 8
-            for i in cast[usize](0)..<count {
+            for i in 0..<count {
                 if segment.sack_count < segment.sacks.count {
                     segment.sacks[segment.sack_count] = SackBlock.{
                         start = u32_at(bytes, at + 2 + i * 8),
@@ -1876,7 +1876,7 @@ take_sacks :: fn(tcb : ptr[mut Tcb], segment : ptr[Segment]) {
     if !tcb.sack {
         return void
     }
-    for i in cast[usize](0)..<segment.sack_count {
+    for i in 0..<segment.sack_count {
         if i >= segment.sacks.count {
             break
         }

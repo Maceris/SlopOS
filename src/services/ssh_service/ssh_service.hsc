@@ -481,7 +481,7 @@ log_in_with_password :: fn(service : ptr[mut Service], remote : ptr[mut Remote])
     offered :: ssh.offered_password_of(&remote.conn)
     password : u8[ssh.PASSWORD_BYTES]
     count :: min(offered.count, password.count)
-    for i in cast[usize](0)..<count {
+    for i in 0..<count {
         if i < password.count {
             password[i] = compiler.declassify(cast[u8](offered[i]))
         }

@@ -66,7 +66,7 @@ strlen #export #calling_convention(.c) #no_context :: fn(text : ptr[u8]) -> usiz
  * @return How many bytes come before the 0 byte, or most if there's none among the first most.
  */
 strnlen #export #calling_convention(.c) #no_context :: fn(text : ptr[u8], most : usize) -> usize {
-    for count in cast[usize](0)..<most {
+    for count in 0..<most {
         if byte_at(text, count) == 0 {
             return count
         }
@@ -84,7 +84,7 @@ strnlen #export #calling_convention(.c) #no_context :: fn(text : ptr[u8], most :
  */
 memchr #export #calling_convention(.c) #no_context :: fn(bytes : ptr[u8], byte : i32, count : usize) -> ptr[mut u8]? {
     wanted :: cast[u8](byte & 0xff)
-    for i in cast[usize](0)..<count {
+    for i in 0..<count {
         if byte_at(bytes, i) == wanted {
             return at_offset(bytes, i)
         }
@@ -121,7 +121,7 @@ strcmp #export #calling_convention(.c) #no_context :: fn(a : ptr[u8], b : ptr[u8
  * @return As strcmp's, for the first most bytes.
  */
 strncmp #export #calling_convention(.c) #no_context :: fn(a : ptr[u8], b : ptr[u8], most : usize) -> i32 {
-    for i in cast[usize](0)..<most {
+    for i in 0..<most {
         x :: byte_at(a, i)
         y :: byte_at(b, i)
         if x != y || x == 0 {
@@ -154,7 +154,7 @@ strxfrm #export #calling_convention(.c) #no_context :: fn(to : ptr[mut u8]?, fro
     count :: strlen(from)
     match to {
         case Some(into) => if count < size {
-            for i in cast[usize](0)..<count + 1 {
+            for i in 0..<count + 1 {
                 set_byte(into, i, byte_at(from, i))
             }
         }
@@ -193,7 +193,7 @@ strcpy #export #calling_convention(.c) #no_context :: fn(to : ptr[mut u8], from 
  */
 strncpy #export #calling_convention(.c) #no_context :: fn(to : ptr[mut u8], from : ptr[u8], count : usize) -> ptr[mut u8] {
     ended := false
-    for i in cast[usize](0)..<count {
+    for i in 0..<count {
         byte :: if ended { cast[u8](0) } else { byte_at(from, i) }
         if byte == 0 {
             ended = true
@@ -226,7 +226,7 @@ strcat #export #calling_convention(.c) #no_context :: fn(to : ptr[mut u8], from 
 strncat #export #calling_convention(.c) #no_context :: fn(to : ptr[mut u8], from : ptr[u8], most : usize) -> ptr[mut u8] {
     end :: strlen(to)
     count :: strnlen(from, most)
-    for i in cast[usize](0)..<count {
+    for i in 0..<count {
         set_byte(to, end + i, byte_at(from, i))
     }
     set_byte(to, end + count, 0)
@@ -422,7 +422,7 @@ strcasecmp #export #calling_convention(.c) #no_context :: fn(a : ptr[u8], b : pt
  * @return As strncmp's, of the strings lowered.
  */
 strncasecmp #export #calling_convention(.c) #no_context :: fn(a : ptr[u8], b : ptr[u8], most : usize) -> i32 {
-    for i in cast[usize](0)..<most {
+    for i in 0..<most {
         x :: to_lower(byte_at(a, i))
         y :: to_lower(byte_at(b, i))
         if x != y || x == 0 {
@@ -452,7 +452,7 @@ strdup #export #calling_convention(.c) :: fn(text : ptr[u8]) -> ptr[mut u8]? {
 strndup #export #calling_convention(.c) :: fn(text : ptr[u8], most : usize) -> ptr[mut u8]? {
     count :: strnlen(text, most)
     made :: malloc(count + 1) or_return null
-    for i in cast[usize](0)..<count {
+    for i in 0..<count {
         set_byte(made, i, byte_at(text, i))
     }
     set_byte(made, count, 0)

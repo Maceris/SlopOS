@@ -249,7 +249,7 @@ main :: fn(
     runtime.log_info("serving")
     into := os.Incoming.{}
     loop {
-        for i in cast[usize](0)..<service.connected.count {
+        for i in 0..<service.connected.count {
             serve(service, i, &into)
         }
         // Asked to stop, as the system shuts down (decisions/0182): what it was doing is done
@@ -680,7 +680,7 @@ file_for :: fn(service : ptr[mut Store], slot : usize) -> usize? {
     service.reads += 1
     chosen := NOWHERE
     oldest := ~cast[u64](0)
-    for i in cast[usize](0)..<service.files.count {
+    for i in 0..<service.files.count {
         if i >= service.file_limit {
             break
         }

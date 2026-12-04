@@ -275,7 +275,7 @@ bundle_refers :: fn(record : u8[], each : ptr[mut Hash[..]]) -> Result[bool, run
         if count > 0 && (at >= value.count || count > (value.count - at) / 32) {
             return .Ok(false)
         }
-        for i in cast[usize](0)..<count {
+        for i in 0..<count {
             if runtime.array_try_add(each, hash_at(value, at + i * 32)) != null {
                 return .Error(.OutOfMemory)
             }
@@ -330,7 +330,7 @@ root_entries :: fn(
         || runtime.array_try_reserve(bundles, bundles.count + count) != null {
         return .Error(.OutOfMemory)
     }
-    for i in cast[usize](0)..<count {
+    for i in 0..<count {
         entry :: at + i * entry_size
         name_count :: cast[usize](word(value, entry + offset_of(RootEntry, name)))
         name_at :: cast[usize](word(value, entry + offset_of(RootEntry, name) + 8))

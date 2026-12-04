@@ -133,7 +133,7 @@ import boot_protocol from "../../boot_protocol"
                 count := cast[usize](0)
                 enabled := cast[usize](0)
                 if mp.get_number_of_processors(mp, &count, &enabled) == uefi.SUCCESS {
-                    for i in cast[usize](0)..<count {
+                    for i in 0..<count {
                         info := uefi.ProcessorInfo.{}
                         if mp.get_processor_info(mp, i, &info) != uefi.SUCCESS
                             || info.status & uefi.PROCESSOR_ENABLED == 0

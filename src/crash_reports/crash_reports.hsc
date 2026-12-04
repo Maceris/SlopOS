@@ -140,7 +140,7 @@ take :: fn(
     storage : ptr[mut Storage]
 ) -> CrashReport[] {
     count : usize = 0
-    for round in cast[usize](0)..<MAX_STOPS {
+    for round in 0..<MAX_STOPS {
         stop := slop_os.StopInfo.{}
         match slop_os.intercept_next(faults.intercept, &stop) {
             case Ok => {}

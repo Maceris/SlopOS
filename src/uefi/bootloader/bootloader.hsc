@@ -126,7 +126,7 @@ main :: fn() -> int {
     handoff.size = cast[u64](size_of(boot_protocol.Handoff))
     write_command_line(handoff, &generation)
     // The boot set, each file in its own pages, checked against its hash
-    for i in cast[usize](0)..<generation.files.count {
+    for i in 0..<generation.files.count {
         if i >= cast[usize](generation.file_count) {
             break
         }

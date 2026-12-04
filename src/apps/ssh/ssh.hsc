@@ -330,7 +330,7 @@ check_host_key :: fn(client : ptr[mut Client]) -> bool {
     known :: os.read_entire_file_in(client.directory, ".ssh/known_hosts") or_else ""
     lines :: string_bytes(known)
     start := cast[usize](0)
-    for i in cast[usize](0)..<lines.count + 1 {
+    for i in 0..<lines.count + 1 {
         if i < lines.count && ssh.byte_at(lines, i) != 0x0a {
             continue
         }
@@ -402,7 +402,7 @@ check_host_key :: fn(client : ptr[mut Client]) -> bool {
             for byte, i in old {
                 ssh.set_byte(kept, i, byte)
             }
-            for i in cast[usize](0)..<count {
+            for i in 0..<count {
                 ssh.set_byte(kept, old.count + i, ssh.byte_at(line[0..<line.count], i))
             }
             _ = os.write_entire_file_in(client.directory, ".ssh/known_hosts", string_of_bytes(kept))

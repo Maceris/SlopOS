@@ -368,14 +368,14 @@ main :: fn(
     runtime.log_info("serving % by %", compositor.info.width, compositor.info.height)
     into := os.Incoming.{}
     loop {
-        for i in cast[usize](0)..<compositor.clients.count {
+        for i in 0..<compositor.clients.count {
             serve(compositor, i, &into)
         }
         take_seat(compositor, &into)
         if !canvas.is_empty(compositor.damage) || any_submitted(compositor) {
             composite(compositor)
         }
-        for i in cast[usize](0)..<compositor.clients.count {
+        for i in 0..<compositor.clients.count {
             deliver(compositor, i)
         }
         if service_kit.stopping() {
@@ -2076,7 +2076,7 @@ blit :: fn(target : canvas.Image, from : ptr[ClientBuffer], rect : canvas.Rect, 
             _ = memory.copy(written, read)
             continue
         }
-        for pixel in cast[usize](0)..<width {
+        for pixel in 0..<width {
             over :: span_of(read, 4 * pixel, 4)
             under :: span(written, 4 * pixel, 4)
             if over.count == 4 && under.count == 4 {
@@ -2145,7 +2145,7 @@ draw_arrow :: fn(compositor : ptr[mut Compositor]) {
         canvas.Stroke.{width = 1.2, join = .Miter, miter_limit = 4}
     )
     pixels :: compositor.cursor.pixels
-    for at in cast[usize](0)..<pixels.count / 4 {
+    for at in 0..<pixels.count / 4 {
         pixel :: span(pixels, 4 * at, 4)
         if pixel.count < 4 {
             continue

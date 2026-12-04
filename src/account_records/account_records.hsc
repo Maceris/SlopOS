@@ -935,7 +935,7 @@ recovery_text #constant_time :: fn(code : ptr[RecoveryCode]) -> u8[RECOVERY_TEXT
     shown :: compiler.declassify(code^)
     text : u8[RECOVERY_TEXT_BYTES]
     at : usize = 0
-    for symbol in cast[usize](0)..<RECOVERY_SYMBOLS {
+    for symbol in 0..<RECOVERY_SYMBOLS {
         if symbol > 0 && symbol % 5 == 0 && at < text.count {
             text[at] = '-'
             at += 1

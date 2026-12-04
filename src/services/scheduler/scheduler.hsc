@@ -95,7 +95,7 @@ main :: fn(
         case Ok(made) => service.default_budget = made
         case Error(error) => log_line.write(service.log, "scheduler: no default budget: %", error)
     }
-    for i in cast[usize](0)..<records.services.count {
+    for i in 0..<records.services.count {
         if i >= cast[usize](records.service_count) {
             break
         }

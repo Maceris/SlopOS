@@ -144,7 +144,7 @@ check :: fn(generation : ptr[Generation]) -> string? {
     if generation.file_count > MAX_BOOT_FILES {
         return "has more files than there's room for"
     }
-    for i in cast[usize](0)..<generation.files.count {
+    for i in 0..<generation.files.count {
         if i >= cast[usize](generation.file_count) {
             break
         }
@@ -258,7 +258,7 @@ line_of :: fn(line : ptr[u8[COMMAND_LINE_BYTES]]) -> string {
  * @return True if text fit, false if it's NAME_BYTES or more bytes long, leaving name all zeros.
  */
 set_name :: fn(name : ptr[mut u8[NAME_BYTES]], text : string) -> bool {
-    for i in cast[usize](0)..<name.count {
+    for i in 0..<name.count {
         name^[i] = 0
     }
     if text.count >= NAME_BYTES {
@@ -280,7 +280,7 @@ set_name :: fn(name : ptr[mut u8[NAME_BYTES]], text : string) -> bool {
  * @return True if text fit, false if it's COMMAND_LINE_BYTES or more bytes long, leaving line all zeros.
  */
 set_line :: fn(line : ptr[mut u8[COMMAND_LINE_BYTES]], text : string) -> bool {
-    for i in cast[usize](0)..<line.count {
+    for i in 0..<line.count {
         line^[i] = 0
     }
     if text.count >= COMMAND_LINE_BYTES {
@@ -343,7 +343,7 @@ decimal :: fn(value : u64, digits : ptr[mut u8[20]]) -> string {
         left /= 10
     }
     while left != 0
-    for i in cast[usize](0)..<count {
+    for i in 0..<count {
         at :: count - 1 - i
         if i < digits.count {
             digits^[i] = reversed[at]

@@ -277,7 +277,7 @@ same_but_services :: fn(a : ptr[generations.Generation], b : ptr[generations.Gen
         || generations.line_of(&a.command_line) != generations.line_of(&b.command_line) {
         return false
     }
-    for i in cast[usize](0)..<a.files.count {
+    for i in 0..<a.files.count {
         if i < cast[usize](a.file_count)
             && (generations.text_of(&a.files[i].name) != generations.text_of(&b.files[i].name)
                 || !bundle.same(a.files[i].hash, b.files[i].hash)) {
@@ -480,7 +480,7 @@ substitute :: fn(service : ptr[mut Service], asked : update.SubstituteOf) -> upd
     made.tries_left = generations.TRIES
     // Its boot set without the booted generation's policy
     kept := cast[u32](0)
-    for i in cast[usize](0)..<made.files.count {
+    for i in 0..<made.files.count {
         if i < cast[usize](made.file_count) && generations.text_of(&made.files[i].name) != substitution.POLICY_FILE {
             if cast[usize](kept) < made.files.count {
                 made.files[kept] = made.files[i]
@@ -557,7 +557,7 @@ substitute :: fn(service : ptr[mut Service], asked : update.SubstituteOf) -> upd
  * @return The policy in its substitution.POLICY_FILE; an empty one if it has none, or it can't be read from the ESP.
  */
 policy_in :: fn(service : ptr[mut Service], generation : ptr[generations.Generation]) -> bundle.Substitutions {
-    for i in cast[usize](0)..<generation.files.count {
+    for i in 0..<generation.files.count {
         if i >= cast[usize](generation.file_count)
             || generations.text_of(&generation.files[i].name) != substitution.POLICY_FILE {
             continue
@@ -580,7 +580,7 @@ same_policy :: fn(a : bundle.Substitutions, b : bundle.Substitutions) -> bool {
     if a.count != b.count {
         return false
     }
-    for i in cast[usize](0)..<a.entries.count {
+    for i in 0..<a.entries.count {
         if cast[u64](i) < a.count
             && (!bundle.same(a.entries[i].from, b.entries[i].from) || !bundle.same(a.entries[i].to, b.entries[i].to)) {
             return false
@@ -602,7 +602,7 @@ library_in :: fn(
     generation : ptr[generations.Generation],
     hash : bundle.Hash
 ) -> bundle.Hash? {
-    for i in cast[usize](0)..<generation.files.count {
+    for i in 0..<generation.files.count {
         if i < cast[usize](generation.file_count)
             && strings.ends_with(generations.text_of(&generation.files[i].name), ".library")
             && bundle.same(generation.files[i].hash, hash) {
@@ -703,7 +703,7 @@ write_object :: fn(service : ptr[mut Service], hash : bundle.Hash, bytes : u8[])
 hashes_of :: fn(generation : ptr[generations.Generation]) -> bundle.Hash[..] {
     made : bundle.Hash[..]
     runtime.array_add(&made, generation.kernel)
-    for i in cast[usize](0)..<generation.files.count {
+    for i in 0..<generation.files.count {
         if i < cast[usize](generation.file_count) {
             runtime.array_add(&made, generation.files[i].hash)
         }

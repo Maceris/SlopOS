@@ -127,7 +127,7 @@ write_recording :: fn(
     value : u8[..]
     defer runtime.array_free(&value)
     header :: (size_of(recording.RecordingFile) + 7) & ~cast[usize](7)
-    for i in cast[usize](0)..<header {
+    for i in 0..<header {
         runtime.array_add(&value, cast[u8](0))
     }
     file := recording.RecordingFile.{
@@ -181,7 +181,7 @@ place_items :: fn[E](value : ptr[mut u8[..]], items : E[]) -> slop_os.Relative[E
     start :: value.count
     bytes :: items.count * size_of(E)
     source :: cast[ptr[u8]](items.data)
-    for i in cast[usize](0)..<bytes {
+    for i in 0..<bytes {
         runtime.array_add(value, cast[ptr[u8]](cast[u64](source) + cast[u64](i))^)
     }
     return slop_os.Relative[E].{offset = cast[u32](start), count = cast[u32](items.count)}

@@ -216,7 +216,7 @@ note_chunk :: fn(volume : ptr[mut Volume], file : u64, index : u64, failed : boo
     if volume.failed_count > MAX_FAILED_CHUNKS {
         return void
     }
-    for i in cast[usize](0)..<volume.failed_chunks.count {
+    for i in 0..<volume.failed_chunks.count {
         if i < cast[usize](volume.failed_count)
             && volume.failed_chunks[i].file == file
             && volume.failed_chunks[i].index == index {

@@ -153,7 +153,7 @@ main :: fn(
     }
     into := os.Incoming.{}
     loop {
-        for i in cast[usize](0)..<client.inputs.count {
+        for i in 0..<client.inputs.count {
             take_input(client, i, &into)
         }
         if service_kit.stopping() {
@@ -161,7 +161,7 @@ main :: fn(
         }
         // A Read that couldn't be sent is tried again, and while one's left unsent the wait is short
         unsent := false
-        for i in cast[usize](0)..<client.inputs.count {
+        for i in 0..<client.inputs.count {
             if i < client.unread.count && client.unread[i] && i < client.inputs.ends.count {
                 read_more(client, i)
                 unsent = unsent || client.unread[i]
@@ -312,7 +312,7 @@ draw_arrow :: fn(client : ptr[mut Client]) {
     )
     // Premultiplied as the canvas draws, divided back out
     pixels :: client.cursor.pixels
-    for at in cast[usize](0)..<pixels.count / 4 {
+    for at in 0..<pixels.count / 4 {
         pixel :: four(pixels, 4 * at)
         if pixel.count < 4 {
             continue

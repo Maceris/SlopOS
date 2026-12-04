@@ -2473,7 +2473,7 @@ open_system :: fn(supervisor : ptr[mut Supervisor], storage_slot : usize) {
  * @return True if the boot is healthy; false if it's degraded.
  */
 assess :: fn(supervisor : ptr[mut Supervisor]) -> bool {
-    for i in cast[usize](0)..<supervisor.started_count {
+    for i in 0..<supervisor.started_count {
         if i < supervisor.started.count {
             entry :: supervisor.started[i]
             if entry.done && entry.code != 0 {
@@ -2488,7 +2488,7 @@ assess :: fn(supervisor : ptr[mut Supervisor]) -> bool {
     }
     record : u8[..]
     defer runtime.array_free(&record)
-    for i in cast[usize](0)..<supervisor.missing_count {
+    for i in 0..<supervisor.missing_count {
         if i < supervisor.missing.count {
             each :: supervisor.missing[i]
             log_line.write(supervisor.log, "supervisor: degraded: % %, %", each.name, each.reason, each.code)
@@ -2792,7 +2792,7 @@ note_missing :: fn(supervisor : ptr[mut Supervisor], name : string, reason #esca
         return void
     }
     kept :: system_records.text_of(&service.name)
-    for i in cast[usize](0)..<supervisor.missing_count {
+    for i in 0..<supervisor.missing_count {
         if i < supervisor.missing.count && supervisor.missing[i].name == name {
             return void
         }

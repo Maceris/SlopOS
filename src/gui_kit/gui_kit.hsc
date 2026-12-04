@@ -564,7 +564,7 @@ begin :: fn(window : ptr[mut Window]) -> ptr[mut ui.Ui] {
     window.input.pressed = false
     window.input.released = false
     window.input.wheel = 0
-    for i in cast[usize](0)..<taken {
+    for i in 0..<taken {
         if window.queued.count > 0 {
             runtime.array_remove(&window.queued, 0)
         }
