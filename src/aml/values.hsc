@@ -2,6 +2,7 @@ package aml
 
 import runtime from "base:runtime"
 import memory from "std:memory"
+import hex from "std:encoding/hex"
 
 /*
  * AML's values. A string's, a buffer's and a package's contents are on one of two allocators: the evaluation's arena,
@@ -520,11 +521,8 @@ hexadecimal :: fn(text : u8[]) -> u64 {
         start = 2
     }
     for i in start..<text.count {
-        digit :: digit_value(text[i])
-        if digit >= 16 {
-            break
-        }
-        number = (number << 4) | digit
+        digit :: hex.digit_value(text[i]) or_break
+        number = (number << 4) | cast[u64](digit)
     }
     return number
 }
@@ -550,32 +548,13 @@ explicit_integer :: fn(text : u8[]) -> u64 {
     }
     number : u64 = 0
     for i in start..<text.count {
-        digit :: digit_value(text[i])
+        digit :: hex.digit_value(text[i]) or_break
         if digit >= 10 {
             break
         }
-        number = number * 10 + digit
+        number = number * 10 + cast[u64](digit)
     }
     return number
-}
-
-/**
- * A digit's value.
- *
- * @param character An ASCII character.
- * @return 0 to 15 for 0-9, a-f and A-F; 16 for anything else.
- */
-digit_value :: fn(character : u8) -> u64 {
-    if character >= cast[u8]('0') && character <= cast[u8]('9') {
-        return cast[u64](character - cast[u8]('0'))
-    }
-    if character >= cast[u8]('a') && character <= cast[u8]('f') {
-        return cast[u64](character - cast[u8]('a')) + 10
-    }
-    if character >= cast[u8]('A') && character <= cast[u8]('F') {
-        return cast[u64](character - cast[u8]('A')) + 10
-    }
-    return 16
 }
 
 /**

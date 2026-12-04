@@ -28,6 +28,7 @@ import programs from "../../protocols/programs"
 import sound as sound_protocol from "../../protocols/sound"
 import surface from "../../protocols/surface"
 import shell_language as language from "../../shell_language"
+import hex from "std:encoding/hex"
 
 /** The most bytes of a file it reads: 1 MiB, as the shell's view does. What's past them is said to be there. */
 MAX_FILE_BYTES : u64 : 1024 * 1024
@@ -901,14 +902,14 @@ hex_of :: fn(bytes : u8[]) -> string {
         }
         // The offset, eight digits
         for shift in u32.[28, 24, 20, 16, 12, 8, 4, 0] {
-            runtime.array_add(&out, hex_digit(at >> shift))
+            runtime.array_add(&out, hex.digit_of(cast[u8]((at >> shift) & 15), false))
         }
         for i in cast[usize](0)..<HEX_LINE_BYTES {
             runtime.array_add(&out, cast[u8](' '))
             if at + i < shown.count {
                 byte :: shown[at + i]
-                runtime.array_add(&out, hex_digit(cast[usize](byte >> 4)))
-                runtime.array_add(&out, hex_digit(cast[usize](byte)))
+                runtime.array_add(&out, hex.digit_of(byte >> 4, false))
+                runtime.array_add(&out, hex.digit_of(byte, false))
             }
         }
         runtime.array_add(&out, cast[u8](10))
@@ -925,12 +926,6 @@ add_bytes :: fn(to : ptr[mut u8[..]], bytes : u8[]) {
     for byte in bytes {
         runtime.array_add(to, byte)
     }
-}
-
-/** The lowercase hexadecimal digit of a number's low four bits. */
-hex_digit :: fn(value : usize) -> u8 {
-    low :: cast[u8](value & 15)
-    return if low < 10 { cast[u8]('0') + low } else { cast[u8]('a') + low - 10 }
 }
 
 /** Cut an array to its first count bytes; one no longer is left as it is. */

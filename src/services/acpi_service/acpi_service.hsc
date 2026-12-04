@@ -20,6 +20,7 @@ import aml from "../../aml"
 import service_kit from "../../libraries/service_kit"
 import platform from "../../protocols/platform"
 import power as power_protocol from "../../protocols/power"
+import hex from "std:encoding/hex"
 
 /** The most ranges of I/O ports kept, each as the platform service gave it. */
 MAX_PORT_GRANTS :: 64
@@ -332,8 +333,8 @@ GpeRegister :: struct {
 gpe_number :: fn(name : u32) -> u64 {
     underscore :: name & 0xff
     kind :: (name >> 8) & 0xff
-    high :: aml.digit_value(cast[u8]((name >> 16) & 0xff))
-    low :: aml.digit_value(cast[u8]((name >> 24) & 0xff))
+    high :: cast[u64](hex.digit_value(cast[u8]((name >> 16) & 0xff)) or_else 16)
+    low :: cast[u64](hex.digit_value(cast[u8]((name >> 24) & 0xff)) or_else 16)
     if underscore != 0x5f || (kind != 0x4c && kind != 0x45) || high >= 16 || low >= 16 {
         return 256
     }

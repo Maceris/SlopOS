@@ -13,6 +13,7 @@ package bundle
 import runtime from "base:runtime"
 import crypto from "std:crypto"
 import schema from "std:schema"
+import hex as hex_encoding from "std:encoding/hex"
 
 /** An object's name in the bundle store: the BLAKE3-256 hash of its bytes. */
 Hash :: struct {
@@ -177,19 +178,15 @@ write :: fn[T](value : T, into : ptr[mut u8[..]]) {
 }
 
 /**
- * Write a hash as hex text.
+ * Name a hash as 64 lowercase hex digits, its bytes in order, as objects are named in a store.
  *
- * @param hash The hash, all 32 bytes of it written.
- * @param storage Where the text is written.
- * @return The 64 lowercase hex characters, two a byte, high digit first: a view into storage, good while it is.
+ * @param hash The hash.
+ * @param storage Where the digits go; the name is a view of it, good as long as it is.
+ * @return The 64 digits.
  */
 hex :: fn(hash : Hash, storage : ptr[mut u8[64]]) -> string {
-    digits :: "0123456789abcdef"
-    for byte, i in hash.bytes {
-        storage^[(2 * i) % 64] = cast[u8](digits[cast[usize](byte >> 4)])
-        storage^[(2 * i + 1) % 64] = cast[u8](digits[cast[usize](byte & 15)])
-    }
-    return string_of(&storage^[0], 64)
+    _ = hex_encoding.encode(hash.bytes[0..<hash.bytes.count], storage^[0..<storage.count])
+    return string_of_bytes(storage^[0..<storage.count])
 }
 
 /**

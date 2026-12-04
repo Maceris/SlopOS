@@ -18,6 +18,8 @@
  */
 package system_records
 
+import hashing from "std:hashing"
+
 /**
  * What system records start with, "SLOPSYS4" as little-endian bytes; records without it aren't system records. 2 since
  * MAX_SERVICES grew from 32 to 48 (decisions/0188, 13c), 3 since it grew to 64 and MAX_PARAMETERS from 320 to 448 for
@@ -666,9 +668,5 @@ valid_name :: fn(name : ptr[u8[NAME_BYTES]], module : bool) -> bool {
  * @return The tag, as os.end_tag gives a Channel[P]'s.
  */
 tag_of :: fn(protocol : string) -> u64 {
-    hash : u64 = 0xcbf29ce484222325
-    for character in protocol {
-        hash = (hash ~ cast[u64](cast[u8](character))) * 0x100000001b3
-    }
-    return hash
+    return hashing.fnv1a_64(string_bytes(protocol))
 }

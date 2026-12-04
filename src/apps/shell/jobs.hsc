@@ -7,6 +7,7 @@ import lifecycle from "std:os/slop_os/lifecycle"
 import terminal from "std:terminal"
 import text_buffer from "std:text_buffer"
 import shell_language as language from "../../shell_language"
+import hashing from "std:hashing"
 
 /*
  * Jobs (design/shell.md §6, decisions/0174): the programs a line runs together. One runs in the foreground while the
@@ -258,10 +259,7 @@ show_progress :: fn(shell : ptr[mut Shell], running : ptr[mut Running]) {
     }
     shown :: text_buffer.as_string(&out)
     // FNV-1a, with 0 kept for nothing shown
-    hash : u64 = 0xcbf29ce484222325
-    for byte in string_bytes(shown) {
-        hash = (hash ~ cast[u64](byte)) * 0x100000001b3
-    }
+    hash := hashing.fnv1a_64(string_bytes(shown))
     if hash == 0 {
         hash = 1
     }

@@ -9,6 +9,7 @@ import terminal from "std:terminal"
 import text_buffer from "std:text_buffer"
 import unicode from "std:unicode"
 import shell_language as language from "../../shell_language"
+import hex from "std:encoding/hex"
 
 /*
  * Reading values (decisions/0179, 11e3): view, a file as a value, and page, a value a screen at a time. A typed
@@ -225,15 +226,15 @@ hex_of :: fn(bytes : u8[], size : u64) -> string {
             runtime.array_add(&out, cast[u8]('\n'))
         }
         for shift in 0..<8 {
-            runtime.array_add(&out, hex_digit((start >> (cast[usize](7 - shift) * 4)) & 15))
+            runtime.array_add(&out, hex.digit_of(cast[u8]((start >> (cast[usize](7 - shift) * 4)) & 15), false))
         }
         runtime.array_add(&out, cast[u8](' '))
         for i in 0..<HEX_LINE_BYTES {
             runtime.array_add(&out, cast[u8](' '))
             if start + i < shown && start + i < bytes.count {
                 byte :: bytes[start + i]
-                runtime.array_add(&out, hex_digit(cast[usize](byte >> 4)))
-                runtime.array_add(&out, hex_digit(cast[usize](byte & 15)))
+                runtime.array_add(&out, hex.digit_of(byte >> 4, false))
+                runtime.array_add(&out, hex.digit_of(byte & 15, false))
             }
             else {
                 runtime.array_add(&out, cast[u8](' '))
@@ -261,19 +262,6 @@ hex_of :: fn(bytes : u8[], size : u64) -> string {
         return ""
     }
     return string_of_bytes(out)
-}
-
-/**
- * Give a hexadecimal digit.
- *
- * @param value 0 to 15; anything larger gives a letter past f.
- * @return Its digit, 0 to 9 then a to f, as ASCII.
- */
-hex_digit :: fn(value : usize) -> u8 {
-    if value < 10 {
-        return cast[u8]('0') + cast[u8](value)
-    }
-    return cast[u8]('a') + cast[u8](value - 10)
 }
 
 // ---- The pager
