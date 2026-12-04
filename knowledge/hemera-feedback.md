@@ -28,31 +28,32 @@ Severity: **blocker** / **friction** / **nice**.
 Known limits, each an error rather than wrong code. Severity: nice.
 
 - A generic function declared inside a function (E4024); a generic type declared there works.
-- No checked arithmetic: integer overflow wraps, and nothing in `base` or `std` says when it would have. The shell's
-  language (11d, `src/shell_language/arithmetic.hsc`) checks its own with the sign tricks (`added`, `subtracted`,
-  `multiplied`); intrinsics over LLVM's `llvm.sadd.with.overflow` and its kin would be one instruction and a branch.
-  Marked `//STD(missing)`. Done 2026-11-23 (Before M19's N4, `decisions/0197`): `intrinsics.add_overflows`,
-  `subtract_overflows` and `multiply_overflows`, and `std:math`'s `checked_add`, `checked_subtract` and
-  `checked_multiply` giving optionals (`docs/operators.md`, *Integer overflow*); the shell's language uses them.
-- `is_ok` and `is_error` bind as loosely as `if`, so `a is_error || b is_error` doesn't parse: each needs parentheses
-  or a variable of its own, as M16's greeter and powerbox kept needing. Chosen with the project's owner (2026-11-21):
-  they bind tighter than `&&` and `||`, as a comparison does. Severity: friction. Done 2026-11-21 (Hemera 0454b7c):
-  a level of their own between `&&` and the comparisons, in the parser and the formatter (`docs/operators.md`).
-- An escape a string doesn't know is the character after the backslash (`docs/types.md`), so `"\x00"` is `x00`, not a
-  zero byte, with nothing said: std/audio's test wrote a WAV file's bytes that way and read three characters. A warning
-  for an escape that isn't one of the table's (`\n`, `\t`, `\r`, `\0`, `\u{...}`, `\\`, `\"`) would catch it.
-  Severity: friction (2026-11-22). Done 2026-11-23 (N4): W2003, for any but `\\`, `\"` and `\'` past the table's,
-  in strings and characters. Its first build found the bootloader's backspace, `"\x08 \x08"`, showing `x08 x08`.
-- One undeclared name can hide behind its consequences: in M18's 18b, a name a shell file never declared gave about 64
-  E4030 errors ("escapes into the stack") in code that used it, and the error naming it was lost among them. Errors
-  that follow from a name that couldn't be resolved would be better left out. Severity: friction (2026-11-23). Done
-  2026-11-23 (N4): the cause was a function whose body had the error, left out of the stack-pointer check, so its
-  callers took it to give back pointers from everything they passed it; it's taken to give back nothing now.
 - The bounds proof loses a counter kept at most a constant count through a loop: `if n < buffer.count { buffer[n] =
   byte; n += 1 }` over elements, then `buffer[0..<n]`, is E4031 when `buffer` is a fixed array, as its count is the
   constant, and the bound against it loosens by one each time around until it's dropped (widening without
   thresholds). `docs/types.md` says one "kept below a count keeps that". Found in Before M19's N2, where the powerbox
   needed an `if` it can't reach. Severity: friction (2026-11-23).
+
+- The bounds proof doesn't see through `min`, `max` or `clamp`: `buffer[min(n, buffer.count - 1)]` and
+  `bytes[at..<min(at + size, bytes.count)]` are E4031, and a field `#at_most` a constant set from `min(x, LIMIT)` is
+  E4048, where `if x < LIMIT { x } else { LIMIT }` passes. Found replacing SlopOS's local minimums with the builtins
+  (2026-12-04); eight sites kept their `if`. Severity: friction.
+- An unqualified call reached an imported package's function: `src/kernel/console/console.hsc` called `decode_utf8`,
+  which only `psf2` declares, without `psf2.`, and it compiled. Found when psf2's copy was deleted (2026-12-04).
+  Severity: friction (it should have been an undeclared name).
+- `std:memory/mmio` takes `uintptr` bases and offsets; SlopOS's register addresses are `u64` throughout, and `u64`
+  doesn't cast implicitly to `uintptr`, so each call would need two casts: SlopOS keeps its own volatile helpers.
+  Severity: friction (2026-12-04).
+- `std:encoding/binary`'s `read_at` gives an optional and `write_at` a bool, so a format reader that treats past the
+  end as 0 writes `binary.read_at[u32le](b, at) or_else 0` and `_ = binary.write_at(b, at, cast[u32le](v))` at every
+  field. fat, gpt and slopfs's keys use them; net_stack's ~300 big-endian reads and writes keep their own `get_be16`
+  and the like. A clamped-to-zero reader beside them would fit. Severity: nice (2026-12-04).
+- No way to give a sort context: `slices.sort_by` takes a named function and Hemera has no closures, so the shell
+  language's sort on a field chosen at run time keeps its own sort. Severity: nice (2026-12-04).
+- No `strings` function that joins or concatenates into the caller's fixed buffer (its `put` is private), so the
+  fixed-buffer `joined` functions in the kernel and gui_kit stay. Severity: nice (2026-12-04).
+- `clamp(x, low, high)` with `low > high`, as a 0-sized display gives `clamp(x, 0, size - 1)` after a check, isn't
+  said in `docs/` either way. Severity: nice (2026-12-04).
 
 - An identifier can't start with `_`, so an `#export` can't be named `_Exit` or `__libc_open`, and `#link_name` is only
   for `#foreign`: 20l's libc (`decisions/0201`) names its Hemera primitives `slopos_libc_*` and writes `_Exit` and
@@ -311,6 +312,24 @@ big.lua holds 9.6 MB in 4000-byte strings on Lua's 16 MiB (19 MiB of pages befor
 `os.LaunchOptions.memory_budget`: the budget a launched program's is split off, which needs `RIGHT_BUDGET_CHARGE`
 (null for the launcher's own), so a shell launches each program from a budget the session manager made for it of
 the sessions', rather than its own.
+
+Then, moved from the open items on 2026-12-04 (each done 2026-11-21 to 23): checked arithmetic
+(`intrinsics.add_overflows` and its kin, `std:math`'s `checked_add` and the like, `docs/operators.md`), `is_ok` and
+`is_error` binding tighter than `&&` and `||`, W2003 for an escape a string doesn't know, and an undeclared name no
+longer hidden behind E4030s. Hemera's helper milestones gave builtins and std helpers SlopOS had kept copies of, which are
+now in their place: `min`, `max`, `clamp`, `align_up`, `string_of_bytes`, `to_lower`, `to_upper`, `is_digit`;
+`slices.equal`, `compare`, `sort_by`, `sort_stable_by`, `sort_by_key`, `sort_stable_by_key`; `std:strings`'s
+`starts_with`, `ends_with`, `contains`, `find`, `trim_any`, `concat`, `clone`, `join`, `compare`; `memory.copy`;
+`std:random`'s `seeded`, `generator_u64` and `generator_below` in the fuzz and chaos tests; `hashing.fnv1a_64`;
+`hex.digit_of`, `digit_value` and `encode`; `std:encoding/binary`'s `read_at` and `write_at` in fat, gpt and slopfs's
+keys; and `std:unicode`'s `decode` and `encode` in the console, psf2, slopfs and fat and gpt's names. Kept where they
+differ: NUL-terminated and ranged `text_of`s, fat's case-blind `same_name`, `bundle.from_hex` (lowercase only), libc's
+base-36 `digit_value`, fat's `utf8_of_units` (stops at a 0 unit, `?` for a lone surrogate), elf_loader's `page_up`
+(an optional on overflow), CRC-32, net_stack's ChaCha and the bootloader's KASLR generators, and net_stack's tests'
+xorshift draws: with std's generator in their place, `exchanges_bytes_on_a_lossy_link` timed out at seed 7 and
+`resolves_over_a_lossy_link` failed at seed 3, both passing with the old draws (a `TODO` in `net_stack_test.hsc`
+says to find out which side is wrong). `runtime.log_info` in the apps stayed: it's the log the boot tests read, not
+output for a person.
 
 ## 4. Features That Look Like a Strong Fit
 
