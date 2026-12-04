@@ -34,10 +34,6 @@ Known limits, each an error rather than wrong code. Severity: nice.
   thresholds). `docs/types.md` says one "kept below a count keeps that". Found in Before M19's N2, where the powerbox
   needed an `if` it can't reach. Severity: friction (2026-11-23).
 
-- The bounds proof doesn't see through `min`, `max` or `clamp`: `buffer[min(n, buffer.count - 1)]` and
-  `bytes[at..<min(at + size, bytes.count)]` are E4031, and a field `#at_most` a constant set from `min(x, LIMIT)` is
-  E4048, where `if x < LIMIT { x } else { LIMIT }` passes. Found replacing SlopOS's local minimums with the builtins
-  (2026-12-04); eight sites kept their `if`. Severity: friction.
 - `std:memory/mmio` takes `uintptr` bases and offsets; SlopOS's register addresses are `u64` throughout, and `u64`
   doesn't cast implicitly to `uintptr`, so each call would need two casts: SlopOS keeps its own volatile helpers.
   Severity: friction (2026-12-04).
@@ -330,7 +326,16 @@ reaching `psf2`'s is how imports work: `docs/packages.md` (Name Collision) makes
 name collides. And `clamp(x, low, high)` with `low > high` gives `low` for a value below `low` and `high` for any
 other; its doc now says so. Also from Hemera's range typing: a range with one typed bound takes that type, and two
 typed bounds the wider, so the `cast[usize](0)..<count` casts (about 248) can go where the other bound is typed; ranges
-of two literals, like `0..<32`, still give `int`. That cleanup waits on the owner.
+of two literals, like `0..<32`, still give `int`.
+Then three workarounds went (2026-12-04, Hemera 3d44c8d5). A character literal, or a constant of one, is a `u8` where
+one is wanted (`docs/types.md`, Characters; E2012 for one longer than a byte): 458 `cast[u8]('x')` dropped, libc's
+local `dot :: cast[u8]('.')` keeping its cast so it stays a `u8`. A range takes its typed bound's type: 118
+`cast[usize](0)` and `cast[usize](1)` lower bounds dropped, 124 kept where the other bound is literals or untyped
+constants (`0..<32`, `MAX_RINGS`), as such a range is an `int`. And the bounds proof sees through base's `min`, `max`
+and `clamp` of integers (`docs/types.md`, What's Proven), which it didn't when the helpers came in (an index or slice
+was E4031, a field `#at_most` set from `min(x, LIMIT)` E4048, where the `if` passed): the if forms kept for it, and
+the if-expression minimums and maximums left beside them, became 127 `min` or `max` calls and 3 `clamp`s, none of
+them failing the proof.
 
 ## 4. Features That Look Like a Strong Fit
 
