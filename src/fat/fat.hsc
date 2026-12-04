@@ -29,6 +29,9 @@
  */
 package fat
 
+import binary from "std:encoding/binary"
+import unicode from "std:unicode"
+
 /** The size of a sector, in bytes: the only sector size a volume may have (the BPB's bytes per sector). */
 SECTOR_BYTES : u64 : 512
 /** The size of a directory slot, in bytes: one short entry or one long-name entry. */
@@ -423,19 +426,19 @@ mount :: fn(device : Device) -> Result[Volume, FatError] {
     if !device.read(device.context, 0, 1, sector) {
         return .Error(.DeviceError)
     }
-    if get_u8(sector, 510) != 0x55 || get_u8(sector, 511) != 0xaa || cast[u64](get_u16(sector, 11)) != SECTOR_BYTES {
+    if (binary.read_at[u8](sector, 510) or_else 0) != 0x55 || (binary.read_at[u8](sector, 511) or_else 0) != 0xaa || cast[u64](binary.read_at[u16le](sector, 11) or_else 0) != SECTOR_BYTES {
         return .Error(.NotFat)
     }
-    per_cluster :: cast[u64](get_u8(sector, 13))
-    reserved :: cast[u64](get_u16(sector, 14))
-    fats :: cast[u64](get_u8(sector, 16))
-    root_entries :: get_u16(sector, 17)
-    small_total :: get_u16(sector, 19)
-    small_fat :: get_u16(sector, 22)
-    total :: cast[u64](get_u32(sector, 32))
-    fat_sectors :: cast[u64](get_u32(sector, 36))
-    root :: get_u32(sector, 44)
-    info :: cast[u64](get_u16(sector, 48))
+    per_cluster :: cast[u64](binary.read_at[u8](sector, 13) or_else 0)
+    reserved :: cast[u64](binary.read_at[u16le](sector, 14) or_else 0)
+    fats :: cast[u64](binary.read_at[u8](sector, 16) or_else 0)
+    root_entries :: binary.read_at[u16le](sector, 17) or_else 0
+    small_total :: binary.read_at[u16le](sector, 19) or_else 0
+    small_fat :: binary.read_at[u16le](sector, 22) or_else 0
+    total :: cast[u64](binary.read_at[u32le](sector, 32) or_else 0)
+    fat_sectors :: cast[u64](binary.read_at[u32le](sector, 36) or_else 0)
+    root :: binary.read_at[u32le](sector, 44) or_else 0
+    info :: cast[u64](binary.read_at[u16le](sector, 48) or_else 0)
     if per_cluster == 0
         || per_cluster & (per_cluster - 1) != 0
         || reserved == 0
@@ -476,7 +479,7 @@ mount :: fn(device : Device) -> Result[Volume, FatError] {
         stamp = EPOCH_STAMP,
     }
     for i in 0..<cast[usize](11) {
-        volume.label[i] = get_u8(sector, 71 + i)
+        volume.label[i] = binary.read_at[u8](sector, 71 + i) or_else 0
     }
     read_info(&volume)
     return .Ok(volume)
@@ -496,16 +499,16 @@ read_info :: fn(volume : ptr[mut Volume]) {
     }
     info : u8[512]
     if !read_sectors(volume, volume.info_sector, 1, info)
-        || get_u32(info, 0) != 0x41615252
-        || get_u32(info, 484) != 0x61417272
-        || get_u32(info, 508) != 0xaa550000 {
+        || (binary.read_at[u32le](info, 0) or_else 0) != 0x41615252
+        || (binary.read_at[u32le](info, 484) or_else 0) != 0x61417272
+        || (binary.read_at[u32le](info, 508) or_else 0) != 0xaa550000 {
         return void
     }
-    free :: get_u32(info, 488)
+    free :: binary.read_at[u32le](info, 488) or_else 0
     if free <= volume.cluster_count {
         volume.free_count = free
     }
-    next :: get_u32(info, 492)
+    next :: binary.read_at[u32le](info, 492) or_else 0
     if is_cluster(volume, next) {
         volume.next_free = next
     }
@@ -534,11 +537,11 @@ write_info :: fn(volume : ptr[mut Volume]) -> FatError? {
     if !read_sectors(volume, volume.info_sector, 1, info) {
         return FatError.DeviceError
     }
-    if get_u32(info, 0) != 0x41615252 || get_u32(info, 484) != 0x61417272 {
+    if (binary.read_at[u32le](info, 0) or_else 0) != 0x41615252 || (binary.read_at[u32le](info, 484) or_else 0) != 0x61417272 {
         return null
     }
-    put_u32(info, 488, volume.free_count)
-    put_u32(info, 492, volume.next_free)
+    _ = binary.write_at(info, 488, cast[u32le](volume.free_count))
+    _ = binary.write_at(info, 492, cast[u32le](volume.next_free))
     // The backup boot sector, at 6 as the BPB says, has FSInfo's backup after it
     backup :: cast[u64](6) + volume.info_sector
     for at in u64.[volume.info_sector, backup] {
@@ -592,7 +595,7 @@ count_free :: fn(volume : ptr[mut Volume]) -> Result[u32, FatError] {
             cluster :: at + index
             if cluster >= 2
                 && cluster < last
-                && get_u32(sector, cast[usize](index * 4)) & CLUSTER_MASK == FREE_CLUSTER {
+                && (binary.read_at[u32le](sector, cast[usize](index * 4)) or_else 0) & CLUSTER_MASK == FREE_CLUSTER {
                 free += 1
             }
         }
@@ -649,7 +652,7 @@ fat_entry :: fn(volume : ptr[mut Volume], cluster : u32) -> Result[u32, FatError
     if !read_sectors(volume, volume.reserved_sectors + offset / SECTOR_BYTES, 1, sector) {
         return .Error(.DeviceError)
     }
-    return .Ok(get_u32(sector, cast[usize](offset % SECTOR_BYTES)) & CLUSTER_MASK)
+    return .Ok((binary.read_at[u32le](sector, cast[usize](offset % SECTOR_BYTES)) or_else 0) & CLUSTER_MASK)
 }
 
 /**
@@ -678,7 +681,7 @@ set_fat_entry :: fn(volume : ptr[mut Volume], cluster : u32, value : u32) -> Fat
             return FatError.DeviceError
         }
         within :: cast[usize](offset % SECTOR_BYTES)
-        put_u32(sector, within, (get_u32(sector, within) & ~CLUSTER_MASK) | (value & CLUSTER_MASK))
+        _ = binary.write_at(sector, within, cast[u32le](((binary.read_at[u32le](sector, within) or_else 0) & ~CLUSTER_MASK) | (value & CLUSTER_MASK)))
         if !write_sectors(volume, at, 1, sector) {
             return FatError.DeviceError
         }
@@ -904,7 +907,7 @@ read_slot :: fn(volume : ptr[mut Volume], at : SlotAt, into : ptr[mut u8[32]]) -
         return FatError.DeviceError
     }
     for i in 0..<cast[usize](32) {
-        into^[i] = get_u8(sector, at.offset + i)
+        into^[i] = binary.read_at[u8](sector, at.offset + i) or_else 0
     }
     return null
 }
@@ -927,7 +930,7 @@ write_slot :: fn(volume : ptr[mut Volume], at : SlotAt, from : ptr[u8[32]]) -> F
         return FatError.DeviceError
     }
     for byte, i in from^ {
-        put_u8(sector, at.offset + i, byte)
+        _ = binary.write_at(sector, at.offset + i, cast[u8](byte))
     }
     if !write_sectors(volume, at.sector, 1, sector) {
         return FatError.DeviceError
@@ -1024,9 +1027,9 @@ next_entry :: fn(volume : ptr[mut Volume], directory : u32, slot : u32) -> Resul
         for i in 0..<cast[usize](11) {
             entry.short_name[i] = bytes[i]
         }
-        entry.first_cluster = cast[u32](get_u16(bytes, 20)) << 16 | cast[u32](get_u16(bytes, 26))
-        entry.size = get_u32(bytes, 28)
-        entry.written = cast[u32](get_u16(bytes, 24)) << 16 | cast[u32](get_u16(bytes, 22))
+        entry.first_cluster = cast[u32](binary.read_at[u16le](bytes, 20) or_else 0) << 16 | cast[u32](binary.read_at[u16le](bytes, 26) or_else 0)
+        entry.size = binary.read_at[u32le](bytes, 28) or_else 0
+        entry.written = cast[u32](binary.read_at[u16le](bytes, 24) or_else 0) << 16 | cast[u32](binary.read_at[u16le](bytes, 22) or_else 0)
         entry.place = Place.{directory = directory, slot = current, long_entries = 0}
         if long_count != 0 && expected == 0 && short_checksum(&entry.short_name) == checksum {
             entry.name_length = utf8_of_units(view_of(&units[0], cast[usize](long_count) * 13), &entry.name)
@@ -1073,9 +1076,9 @@ entry_at :: fn(volume : ptr[mut Volume], place : Place, name : string) -> Result
     for i in 0..<cast[usize](11) {
         entry.short_name[i] = bytes[i]
     }
-    entry.first_cluster = cast[u32](get_u16(bytes, 20)) << 16 | cast[u32](get_u16(bytes, 26))
-    entry.size = get_u32(bytes, 28)
-    entry.written = cast[u32](get_u16(bytes, 24)) << 16 | cast[u32](get_u16(bytes, 22))
+    entry.first_cluster = cast[u32](binary.read_at[u16le](bytes, 20) or_else 0) << 16 | cast[u32](binary.read_at[u16le](bytes, 26) or_else 0)
+    entry.size = binary.read_at[u32le](bytes, 28) or_else 0
+    entry.written = cast[u32](binary.read_at[u16le](bytes, 24) or_else 0) << 16 | cast[u32](binary.read_at[u16le](bytes, 22) or_else 0)
     entry.name_length = copy_name(name, &entry.name)
     return .Ok(entry)
 }
@@ -1201,7 +1204,7 @@ read :: fn(volume : ptr[mut Volume], entry : ptr[Entry], offset : u64, into : mu
         for i in 0..<count {
             target :: cast[usize](done + i)
             if target < into.count {
-                into[target] = get_u8(sector, cast[usize](from + i))
+                into[target] = binary.read_at[u8](sector, cast[usize](from + i)) or_else 0
             }
         }
         done += count
@@ -1283,7 +1286,7 @@ write :: fn(volume : ptr[mut Volume], entry : ptr[mut Entry], offset : u64, from
         for i in 0..<count {
             source :: cast[usize](done + i)
             if source < from.count {
-                put_u8(sector, cast[usize](start + i), from[source])
+                _ = binary.write_at(sector, cast[usize](start + i), cast[u8](from[source]))
             }
         }
         if !write_sectors(volume, at, 1, sector) {
@@ -1438,7 +1441,7 @@ zero_range :: fn(volume : ptr[mut Volume], entry : ptr[mut Entry], start : u64, 
             return .Error(.DeviceError)
         }
         for i in 0..<count {
-            put_u8(sector, cast[usize](at % SECTOR_BYTES + i), 0)
+            _ = binary.write_at(sector, cast[usize](at % SECTOR_BYTES + i), cast[u8](0))
         }
         if !write_sectors(volume, sector_at, 1, sector) {
             return .Error(.DeviceError)
@@ -1465,12 +1468,12 @@ update_entry :: fn(volume : ptr[mut Volume], entry : ptr[mut Entry]) -> Result[v
         case Some(error) => return .Error(error)
         case None => {}
     }
-    put_u16(bytes, 20, cast[u16](entry.first_cluster >> 16))
-    put_u16(bytes, 26, cast[u16](entry.first_cluster & 0xffff))
-    put_u32(bytes, 28, if entry.attributes & DIRECTORY != 0 { cast[u32](0) } else { entry.size })
-    put_u16(bytes, 18, cast[u16](volume.stamp >> 16))
-    put_u16(bytes, 22, cast[u16](volume.stamp & 0xffff))
-    put_u16(bytes, 24, cast[u16](volume.stamp >> 16))
+    _ = binary.write_at(bytes, 20, cast[u16le](cast[u16](entry.first_cluster >> 16)))
+    _ = binary.write_at(bytes, 26, cast[u16le](cast[u16](entry.first_cluster & 0xffff)))
+    _ = binary.write_at(bytes, 28, cast[u32le](if entry.attributes & DIRECTORY != 0 { cast[u32](0) } else { entry.size }))
+    _ = binary.write_at(bytes, 18, cast[u16le](cast[u16](volume.stamp >> 16)))
+    _ = binary.write_at(bytes, 22, cast[u16le](cast[u16](volume.stamp & 0xffff)))
+    _ = binary.write_at(bytes, 24, cast[u16le](cast[u16](volume.stamp >> 16)))
     entry.written = volume.stamp
     match write_slot(volume, at, &bytes) {
         case Some(error) => return .Error(error)
@@ -1566,7 +1569,7 @@ make_entry :: fn(
                 units[index % units.count]
             }
             else if index == unit_count { cast[u16](0) } else { cast[u16](0xffff) }
-            put_u16(bytes, position, unit)
+            _ = binary.write_at(bytes, position, cast[u16le](unit))
         }
         at :: slot_at(volume, directory, first_slot + k)? or_return .Error(.Corrupt)
         match write_slot(volume, at, &bytes) {
@@ -1638,14 +1641,14 @@ short_entry_of :: fn(entry : ptr[Entry], case_flags : u8) -> u8[32] {
     bytes[12] = case_flags
     // Made, written to and read now: entry.written, the epoch for an entry that has none
     stamp :: if entry.written == 0 { EPOCH_STAMP } else { entry.written }
-    put_u16(bytes, 14, cast[u16](stamp & 0xffff))
-    put_u16(bytes, 16, cast[u16](stamp >> 16))
-    put_u16(bytes, 18, cast[u16](stamp >> 16))
-    put_u16(bytes, 20, cast[u16](entry.first_cluster >> 16))
-    put_u16(bytes, 22, cast[u16](stamp & 0xffff))
-    put_u16(bytes, 24, cast[u16](stamp >> 16))
-    put_u16(bytes, 26, cast[u16](entry.first_cluster & 0xffff))
-    put_u32(bytes, 28, if entry.attributes & DIRECTORY != 0 { cast[u32](0) } else { entry.size })
+    _ = binary.write_at(bytes, 14, cast[u16le](cast[u16](stamp & 0xffff)))
+    _ = binary.write_at(bytes, 16, cast[u16le](cast[u16](stamp >> 16)))
+    _ = binary.write_at(bytes, 18, cast[u16le](cast[u16](stamp >> 16)))
+    _ = binary.write_at(bytes, 20, cast[u16le](cast[u16](entry.first_cluster >> 16)))
+    _ = binary.write_at(bytes, 22, cast[u16le](cast[u16](stamp & 0xffff)))
+    _ = binary.write_at(bytes, 24, cast[u16le](cast[u16](stamp >> 16)))
+    _ = binary.write_at(bytes, 26, cast[u16le](cast[u16](entry.first_cluster & 0xffff)))
+    _ = binary.write_at(bytes, 28, cast[u32le](if entry.attributes & DIRECTORY != 0 { cast[u32](0) } else { entry.size }))
     return bytes
 }
 
@@ -1921,7 +1924,7 @@ is_beneath :: fn(volume : ptr[mut Volume], directory : u32, ancestor : u32) -> R
             case Some(error) => return .Error(error)
             case None => {}
         }
-        parent :: cast[u32](get_u16(bytes, 20)) << 16 | cast[u32](get_u16(bytes, 26))
+        parent :: cast[u32](binary.read_at[u16le](bytes, 20) or_else 0) << 16 | cast[u32](binary.read_at[u16le](bytes, 26) or_else 0)
         current = if parent == 0 { volume.root_cluster } else { parent }
     }
     return .Error(.Corrupt)
@@ -2141,54 +2144,11 @@ utf8_of_units :: fn(units : u16[], into : ptr[mut u8[NAME_BYTES]]) -> u32 {
         else if unit >= 0xd800 && unit < 0xe000 {
             code = cast[u32]('?')
         }
-        length = put_utf8(into, length, code)
-    }
-    return cast[u32](length)
-}
-
-/**
- * Put a code point as UTF-8 into a name buffer, if all its bytes fit.
- *
- * @param into Where the UTF-8 goes, a name buffer of NAME_BYTES.
- * @param at The byte offset to put it at, 0 to NAME_BYTES.
- * @param code The code point, at most 0x10ffff.
- * @return Where the next code point goes: at plus its 1 to 4 bytes, or at if they didn't fit, so nothing was written.
- */
-put_utf8 :: fn(into : ptr[mut u8[NAME_BYTES]], at : usize, code : u32) -> usize {
-    bytes : u8[4]
-    count : usize = 0
-    if code < 0x80 {
-        bytes[0] = cast[u8](code)
-        count = 1
-    }
-    else if code < 0x800 {
-        bytes[0] = cast[u8](0xc0 | (code >> 6))
-        bytes[1] = cast[u8](0x80 | (code & 0x3f))
-        count = 2
-    }
-    else if code < 0x10000 {
-        bytes[0] = cast[u8](0xe0 | (code >> 12))
-        bytes[1] = cast[u8](0x80 | ((code >> 6) & 0x3f))
-        bytes[2] = cast[u8](0x80 | (code & 0x3f))
-        count = 3
-    }
-    else {
-        bytes[0] = cast[u8](0xf0 | (code >> 18))
-        bytes[1] = cast[u8](0x80 | ((code >> 12) & 0x3f))
-        bytes[2] = cast[u8](0x80 | ((code >> 6) & 0x3f))
-        bytes[3] = cast[u8](0x80 | (code & 0x3f))
-        count = 4
-    }
-    if at + count > NAME_BYTES {
-        return at
-    }
-    for byte, j in bytes {
-        k :: at + j
-        if j < count && k < into^.count {
-            into^[k] = byte
+        if length < into.count {
+            length += unicode.encode(code, into^[length..<into.count])
         }
     }
-    return at + count
+    return cast[u32](length)
 }
 
 /**
@@ -2552,43 +2512,43 @@ format :: fn(device : Device, sector_count : u64, sectors_per_cluster : u64, lab
     boot[1] = 0x58
     boot[2] = 0x90
     for character, i in "SLOPOS  " {
-        put_u8(boot, 3 + i, cast[u8](character))
+        _ = binary.write_at(boot, 3 + i, cast[u8](character))
     }
-    put_u16(boot, 11, cast[u16](SECTOR_BYTES))
-    put_u8(boot, 13, cast[u8](sectors_per_cluster))
-    put_u16(boot, 14, cast[u16](reserved))
-    put_u8(boot, 16, 2)
-    put_u8(boot, 21, 0xf8)
-    put_u16(boot, 24, 63)
-    put_u16(boot, 26, 255)
-    put_u32(boot, 32, cast[u32](sector_count))
-    put_u32(boot, 36, cast[u32](fat_sectors))
-    put_u32(boot, 44, 2)
-    put_u16(boot, 48, 1)
-    put_u16(boot, 50, 6)
-    put_u8(boot, 64, 0x80)
-    put_u8(boot, 66, 0x29)
-    put_u32(boot, 67, 0x534c4f50)
+    _ = binary.write_at(boot, 11, cast[u16le](cast[u16](SECTOR_BYTES)))
+    _ = binary.write_at(boot, 13, cast[u8](sectors_per_cluster))
+    _ = binary.write_at(boot, 14, cast[u16le](cast[u16](reserved)))
+    _ = binary.write_at(boot, 16, cast[u8](2))
+    _ = binary.write_at(boot, 21, cast[u8](0xf8))
+    _ = binary.write_at(boot, 24, cast[u16le](63))
+    _ = binary.write_at(boot, 26, cast[u16le](255))
+    _ = binary.write_at(boot, 32, cast[u32le](cast[u32](sector_count)))
+    _ = binary.write_at(boot, 36, cast[u32le](cast[u32](fat_sectors)))
+    _ = binary.write_at(boot, 44, cast[u32le](2))
+    _ = binary.write_at(boot, 48, cast[u16le](1))
+    _ = binary.write_at(boot, 50, cast[u16le](6))
+    _ = binary.write_at(boot, 64, cast[u8](0x80))
+    _ = binary.write_at(boot, 66, cast[u8](0x29))
+    _ = binary.write_at(boot, 67, cast[u32le](0x534c4f50))
     for i in 0..<cast[usize](11) {
-        put_u8(boot, 71 + i, if i < label.count { to_upper(cast[u8](label[i])) } else { cast[u8](' ') })
+        _ = binary.write_at(boot, 71 + i, cast[u8](if i < label.count { to_upper(cast[u8](label[i])) } else { cast[u8](' ') }))
     }
     for character, i in "FAT32   " {
-        put_u8(boot, 82 + i, cast[u8](character))
+        _ = binary.write_at(boot, 82 + i, cast[u8](character))
     }
-    put_u8(boot, 510, 0x55)
-    put_u8(boot, 511, 0xaa)
+    _ = binary.write_at(boot, 510, cast[u8](0x55))
+    _ = binary.write_at(boot, 511, cast[u8](0xaa))
     // FSInfo: its signatures, every cluster but the root's free, and the next after it
     info : u8[512]
-    put_u32(info, 0, 0x41615252)
-    put_u32(info, 484, 0x61417272)
-    put_u32(info, 488, cast[u32](clusters) - 1)
-    put_u32(info, 492, 3)
-    put_u32(info, 508, 0xaa550000)
+    _ = binary.write_at(info, 0, cast[u32le](0x41615252))
+    _ = binary.write_at(info, 484, cast[u32le](0x61417272))
+    _ = binary.write_at(info, 488, cast[u32le](cast[u32](clusters) - 1))
+    _ = binary.write_at(info, 492, cast[u32le](3))
+    _ = binary.write_at(info, 508, cast[u32le](0xaa550000))
     // Each FAT's first sector: the media byte, the end marker, and the root's one cluster
     fat : u8[512]
-    put_u32(fat, 0, 0x0ffffff8)
-    put_u32(fat, 4, 0x0fffffff)
-    put_u32(fat, 8, CHAIN_END_MARK)
+    _ = binary.write_at(fat, 0, cast[u32le](0x0ffffff8))
+    _ = binary.write_at(fat, 4, cast[u32le](0x0fffffff))
+    _ = binary.write_at(fat, 8, cast[u32le](CHAIN_END_MARK))
     for at in u64.[0, 6] {
         if !device.write(device.context, at, 1, boot) || !device.write(device.context, at + 1, 1, info) {
             return FatError.DeviceError
@@ -2603,73 +2563,3 @@ format :: fn(device : Device, sector_count : u64, sectors_per_cluster : u64, lab
 }
 
 // Little-endian bytes in a buffer, where they fit.
-
-/**
- * Get a byte from a buffer.
- *
- * @param bytes The bytes read from, as a rule a sector's or a slot's.
- * @param at The byte's offset from the buffer's start; any value, as one past the end reads 0.
- * @return The byte; 0 if at is past the buffer's end.
- */
-get_u8 :: fn(bytes : u8[], at : usize) -> u8 {
-    return if at < bytes.count { bytes[at] } else { cast[u8](0) }
-}
-
-/**
- * Get a little-endian u16 from a buffer.
- *
- * @param bytes The bytes read from, as a rule a sector's or a slot's.
- * @param at Its first byte's offset.
- * @return The value, any byte past the buffer's end taken as 0.
- */
-get_u16 :: fn(bytes : u8[], at : usize) -> u16 {
-    return cast[u16](get_u8(bytes, at)) | cast[u16](get_u8(bytes, at + 1)) << 8
-}
-
-/**
- * Get a little-endian u32 from a buffer.
- *
- * @param bytes The bytes read from: a sector's or a slot's, or a buffer of 4 or more.
- * @param at Its first byte's offset.
- * @return The value, any byte past the buffer's end taken as 0.
- */
-get_u32 :: fn(bytes : u8[], at : usize) -> u32 {
-    return cast[u32](get_u16(bytes, at)) | cast[u32](get_u16(bytes, at + 2)) << 16
-}
-
-/**
- * Put a byte into a buffer, if it's within it.
- *
- * @param bytes The bytes written to, as a rule a sector's or a slot's.
- * @param at The byte's offset; past the buffer's end, nothing is written.
- * @param value The byte, any value.
- */
-put_u8 :: fn(bytes : mut u8[], at : usize, value : u8) {
-    if at < bytes.count {
-        bytes[at] = value
-    }
-}
-
-/**
- * Put a little-endian u16 into a buffer, each byte only if it's within it.
- *
- * @param bytes The bytes written to, as a rule a sector's or a slot's.
- * @param at Its first byte's offset.
- * @param value The value, any u16, written low byte first.
- */
-put_u16 :: fn(bytes : mut u8[], at : usize, value : u16) {
-    put_u8(bytes, at, cast[u8](value & 0xff))
-    put_u8(bytes, at + 1, cast[u8](value >> 8))
-}
-
-/**
- * Put a little-endian u32 into a buffer, each byte only if it's within it.
- *
- * @param bytes The bytes written to, as a rule a sector's or a slot's.
- * @param at Its first byte's offset.
- * @param value The value, any u32, written low byte first.
- */
-put_u32 :: fn(bytes : mut u8[], at : usize, value : u32) {
-    put_u16(bytes, at, cast[u16](value & 0xffff))
-    put_u16(bytes, at + 2, cast[u16](value >> 16))
-}

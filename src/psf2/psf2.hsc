@@ -6,6 +6,7 @@
 package psf2
 
 import runtime from "base:runtime"
+import unicode from "std:unicode"
 
 // SPEC: PSF1 and PSF2 font formats, as documented with the Linux kbd package (psffontformat)
 
@@ -237,7 +238,10 @@ table_entry :: fn(font : ptr[Font], at : usize) -> (TableEntry, u32, usize) {
     if table[at] == PSF2_SEQUENCE_START {
         return .SequenceStart, 0, 1
     }
-    code_point, length :: decode_utf8(table, at)
+    code_point, length :: unicode.decode(table, at)
+    if length == 0 {
+        return .Point, unicode.REPLACEMENT, 1
+    }
     return .Point, code_point, length
 }
 
@@ -347,68 +351,3 @@ glyph_rows :: fn(font : ptr[Font], glyph : u16) -> u8[] {
     }
     return glyphs[start..<end]
 }
-
-/**
- * Decode the code point encoded in UTF-8 at a byte offset.
- *
- * SPEC: RFC 3629 (UTF-8), section 3
- *
- * @param bytes The bytes decoded from.
- * @param at Where the code point starts, in bytes.
- * @return The code point; U+FFFD for a malformed, overlong or cut-off sequence, a surrogate, a value past U+10FFFF,
- *     or an offset past the end.
- * @return How many bytes it takes: 1 to 4, and 1 for U+FFFD put in a malformed sequence's place, so decoding always
- *     moves on.
- */
-decode_utf8 :: fn(bytes : u8[], at : usize) -> (u32, usize) {
-    if at >= bytes.count {
-        return REPLACEMENT_CHARACTER, 1
-    }
-    first :: cast[u32](bytes[at])
-    if first < 0x80 {
-        return first, 1
-    }
-    length : usize = 0
-    code_point : u32 = 0
-    minimum : u32 = 0
-    if (first & 0xe0) == 0xc0 {
-        length = 2
-        code_point = first & 0x1f
-        minimum = 0x80
-    }
-    else if (first & 0xf0) == 0xe0 {
-        length = 3
-        code_point = first & 0x0f
-        minimum = 0x800
-    }
-    else if (first & 0xf8) == 0xf0 {
-        length = 4
-        code_point = first & 0x07
-        minimum = 0x10000
-    }
-    else {
-        return REPLACEMENT_CHARACTER, 1
-    }
-    if at + length > bytes.count {
-        return REPLACEMENT_CHARACTER, 1
-    }
-    for i in 1..<length {
-        index :: at + i
-        if index >= bytes.count {
-            return REPLACEMENT_CHARACTER, 1
-        }
-        next :: cast[u32](bytes[index])
-        if (next & 0xc0) != 0x80 {
-            return REPLACEMENT_CHARACTER, 1
-        }
-        code_point = (code_point << 6) | (next & 0x3f)
-    }
-    // Overlong encodings, surrogates and values past U+10FFFF aren't valid UTF-8
-    if code_point < minimum || code_point > 0x10ffff || (code_point >= 0xd800 && code_point <= 0xdfff) {
-        return REPLACEMENT_CHARACTER, 1
-    }
-    return code_point, length
-}
-
-/** U+FFFD, what a malformed UTF-8 sequence decodes as. */
-REPLACEMENT_CHARACTER : u32 : 0xfffd

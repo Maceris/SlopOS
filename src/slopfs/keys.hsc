@@ -4,6 +4,7 @@ import compiler from "base:compiler"
 import runtime from "base:runtime"
 import crypto from "std:crypto"
 import random from "std:random"
+import binary from "std:encoding/binary"
 
 /*
  * Encryption (roadmap 8e, design/storage.md §5, decisions/0042): an encrypted volume's every block, its tree's nodes
@@ -207,56 +208,6 @@ generation_key :: fn(keys : ptr[Keys], number : u32) -> ptr[crypto.Key256]? {
     return null
 }
 
-/**
- * Put a little-endian u64 into a buffer, each byte only if it's within it.
- *
- * @param into The bytes written to, as associated data or a hash's input.
- * @param at Its first byte's offset.
- * @param value The value, any u64, written low byte first.
- */
-put_u64 :: fn(into : mut u8[], at : usize, value : u64) {
-    for i in cast[usize](0)..<8 {
-        j :: at + i
-        if j < into.count {
-            into[j] = cast[u8](value >> (8 * cast[u64](i)))
-        }
-    }
-}
-
-/**
- * Put a little-endian u32 into a buffer, each byte only if it's within it.
- *
- * @param into The bytes written to, as a seal's count.
- * @param at Its first byte's offset.
- * @param value The value, any u32, written low byte first.
- */
-put_u32 :: fn(into : mut u8[], at : usize, value : u32) {
-    for i in cast[usize](0)..<4 {
-        j :: at + i
-        if j < into.count {
-            into[j] = cast[u8](value >> (8 * cast[u32](i)))
-        }
-    }
-}
-
-/**
- * Get a little-endian u32 from a buffer.
- *
- * @param from The bytes read from, as a seal's count.
- * @param at Its first byte's offset.
- * @return The value, any byte past the buffer's end taken as 0.
- */
-get_u32 :: fn(from : u8[], at : usize) -> u32 {
-    value : u32 = 0
-    for i in cast[usize](0)..<4 {
-        j :: at + i
-        if j < from.count {
-            value = value | (cast[u32](from[j]) << (8 * cast[u32](i)))
-        }
-    }
-    return value
-}
-
 /** What a block key's BLAKE3 starts with, so it's derived for nothing else. */
 BLOCK_KEY_CONTEXT :: "slopfs block key"
 
@@ -285,7 +236,7 @@ derive_block_key #constant_time :: fn(
             hasher := started
             crypto.blake3_update_secret(&hasher, crypto.as_secret(string_bytes(BLOCK_KEY_CONTEXT)))
             transaction_bytes : u8[8]
-            put_u64(transaction_bytes, 0, transaction)
+            _ = binary.write_at(transaction_bytes, 0, cast[u64le](transaction))
             crypto.blake3_update_secret(&hasher, crypto.as_secret(transaction_bytes))
             crypto.blake3_update_secret(&hasher, crypto.as_secret(salt))
             output : crypto.SecretByte[32]
@@ -308,9 +259,9 @@ derive_block_key #constant_time :: fn(
  */
 associated_of :: fn(pointer : ptr[BlockPointer], owner : u64) -> u8[24] {
     associated : u8[24]
-    put_u64(associated, 0, cast[u64](pointer.address))
-    put_u64(associated, 8, cast[u64](pointer.birth))
-    put_u64(associated, 16, owner)
+    _ = binary.write_at(associated, 0, cast[u64le](cast[u64](pointer.address)))
+    _ = binary.write_at(associated, 8, cast[u64le](cast[u64](pointer.birth)))
+    _ = binary.write_at(associated, 16, cast[u64le](owner))
     return associated
 }
 
@@ -428,7 +379,7 @@ seal_block #constant_time :: fn(
     for i in cast[usize](0)..<8 {
         seal[SEAL_SALT + i] = keys.salt[i]
     }
-    put_u32(seal, SEAL_COUNT, count)
+    _ = binary.write_at(seal, SEAL_COUNT, cast[u32le](count))
     pointer.seal = seal
     return true
 }
@@ -456,7 +407,7 @@ open_block #constant_time :: fn(
     seal :: pointer.seal
     key := derive_block_key(generation, cast[u64](pointer.birth), seal[SEAL_SALT..<SEAL_SALT + 8])
     defer zero_key(&key)
-    nonce :: nonce_of(get_u32(seal, SEAL_COUNT))
+    nonce :: nonce_of((binary.read_at[u32le](seal, SEAL_COUNT) or_else 0))
     associated :: associated_of(pointer, owner)
     tag : crypto.Tag128
     for i in cast[usize](0)..<16 {
@@ -486,7 +437,7 @@ wrap_associated :: fn(what : string, container : u8[16], volume : u64) -> u8[48]
     for i in cast[usize](0)..<16 {
         associated[24 + i] = container[i]
     }
-    put_u64(associated, 40, volume)
+    _ = binary.write_at(associated, 40, cast[u64le](volume))
     return associated
 }
 

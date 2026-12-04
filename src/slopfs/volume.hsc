@@ -2,6 +2,7 @@ package slopfs
 
 import runtime from "base:runtime"
 import crypto from "std:crypto"
+import unicode from "std:unicode"
 
 /*
  * A volume (design/storage.md §3): one tree of its objects, each directory's entries and each file's chunks, keyed
@@ -1087,7 +1088,7 @@ name_holds :: fn(name : string) -> bool {
         if at >= bytes.count {
             break
         }
-        point, length :: decode_utf8(bytes, at)
+        point, length :: unicode.decode(bytes, at)
         if length == 0 || point == cast[u32]('/') || !visible(point) {
             return false
         }
@@ -1097,67 +1098,10 @@ name_holds :: fn(name : string) -> bool {
 }
 
 /**
- * Decode the UTF-8 code point at an offset in bytes.
- *
- * @param bytes The bytes, any; they aren't trusted to be UTF-8.
- * @param at The byte offset of the code point's first byte.
- * @return point The code point; 0 when length is.
- * @return length Its length in bytes, 1 to 4; 0 at the end, or for bytes that aren't UTF-8, an overlong form, a
- *     surrogate or past 0x10ffff.
- */
-decode_utf8 :: fn(bytes : u8[], at : usize) -> (point : u32, length : usize) {
-    if at >= bytes.count {
-        return 0, 0
-    }
-    first :: cast[u32](bytes[at])
-    length : usize = 0
-    point := cast[u32](0)
-    smallest := cast[u32](0)
-    if first < 0x80 {
-        return first, 1
-    }
-    else if first & 0xe0 == 0xc0 {
-        length = 2
-        point = first & 0x1f
-        smallest = 0x80
-    }
-    else if first & 0xf0 == 0xe0 {
-        length = 3
-        point = first & 0x0f
-        smallest = 0x800
-    }
-    else if first & 0xf8 == 0xf0 {
-        length = 4
-        point = first & 0x07
-        smallest = 0x10000
-    }
-    else {
-        return 0, 0
-    }
-    if at + length > bytes.count {
-        return 0, 0
-    }
-    for i in 1..<length {
-        if at + i >= bytes.count {
-            return 0, 0
-        }
-        next :: cast[u32](bytes[at + i])
-        if next & 0xc0 != 0x80 {
-            return 0, 0
-        }
-        point = (point << 6) | (next & 0x3f)
-    }
-    if point < smallest || point > 0x10ffff || (point >= 0xd800 && point <= 0xdfff) {
-        return 0, 0
-    }
-    return point, length
-}
-
-/**
  * Tell whether a code point shows: not a control, a bidirectional control, or a default ignorable
  * (DerivedCoreProperties).
  *
- * @param point The code point, as decode_utf8 gave it.
+ * @param point The code point, as unicode.decode gave it.
  * @return True if it shows; false for U+0000 to U+001F, U+007F to U+009F, and the ranges in INVISIBLE.
  */
 visible :: fn(point : u32) -> bool {

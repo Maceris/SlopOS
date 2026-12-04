@@ -13,6 +13,9 @@
  */
 package gpt
 
+import binary from "std:encoding/binary"
+import unicode from "std:unicode"
+
 /** The size of a disk block, in bytes: GPT's logical block, the only size this package reads or writes. */
 BLOCK_BYTES : u64 : 512
 /** The 8 ASCII bytes a header starts with, not terminated. */
@@ -336,55 +339,11 @@ utf8_of_name :: fn(name : ptr[u16le[NAME_UNITS]], into : ptr[mut u8[NAME_BYTES]]
         else if unit >= 0xd800 && unit < 0xe000 {
             code = cast[u32]('?')
         }
-        length = put_utf8(into, length, code)
-    }
-    return cast[u32](length)
-}
-
-/**
- * Put a code point as UTF-8 into a name buffer, if all its bytes fit.
- *
- * @param into Where the UTF-8 goes, a name buffer of NAME_BYTES.
- * @param at The byte offset to put it at, 0 to NAME_BYTES.
- * @param code The code point, at most 0x10ffff; surrogates aren't checked for.
- * @return Where the next code point goes: at plus its 1 to 4 bytes, or at unchanged if they didn't fit, so nothing
- *     was written.
- */
-put_utf8 :: fn(into : ptr[mut u8[NAME_BYTES]], at : usize, code : u32) -> usize {
-    bytes : u8[4]
-    count : usize = 0
-    if code < 0x80 {
-        bytes[0] = cast[u8](code)
-        count = 1
-    }
-    else if code < 0x800 {
-        bytes[0] = cast[u8](0xc0 | (code >> 6))
-        bytes[1] = cast[u8](0x80 | (code & 0x3f))
-        count = 2
-    }
-    else if code < 0x10000 {
-        bytes[0] = cast[u8](0xe0 | (code >> 12))
-        bytes[1] = cast[u8](0x80 | ((code >> 6) & 0x3f))
-        bytes[2] = cast[u8](0x80 | (code & 0x3f))
-        count = 3
-    }
-    else {
-        bytes[0] = cast[u8](0xf0 | (code >> 18))
-        bytes[1] = cast[u8](0x80 | ((code >> 12) & 0x3f))
-        bytes[2] = cast[u8](0x80 | ((code >> 6) & 0x3f))
-        bytes[3] = cast[u8](0x80 | (code & 0x3f))
-        count = 4
-    }
-    if at + count > NAME_BYTES {
-        return at
-    }
-    for byte, j in bytes {
-        k :: at + j
-        if j < count && k < into^.count {
-            into^[k] = byte
+        if length < into.count {
+            length += unicode.encode(code, into^[length..<into.count])
         }
     }
-    return at + count
+    return cast[u32](length)
 }
 
 /**
@@ -498,20 +457,20 @@ write_table :: fn(image : mut u8[], block_count : u64, disk_guid : Guid, partiti
     entries_crc :: crc32(entries)
     // The protective MBR: one partition of type 0xee over the whole disk, from block 1, and the boot signature
     mbr :: cast[usize](446)
-    put_u8(image, mbr + 2, 2)
-    put_u8(image, mbr + 4, 0xee)
-    put_u8(image, mbr + 5, 0xff)
-    put_u8(image, mbr + 6, 0xff)
-    put_u8(image, mbr + 7, 0xff)
-    put_u32(image, mbr + 8, 1)
-    put_u32(image, mbr + 12, if block_count - 1 > 0xffffffff { 0xffffffff } else { cast[u32](block_count - 1) })
-    put_u8(image, 510, 0x55)
-    put_u8(image, 511, 0xaa)
+    _ = binary.write_at(image, mbr + 2, cast[u8](2))
+    _ = binary.write_at(image, mbr + 4, cast[u8](0xee))
+    _ = binary.write_at(image, mbr + 5, cast[u8](0xff))
+    _ = binary.write_at(image, mbr + 6, cast[u8](0xff))
+    _ = binary.write_at(image, mbr + 7, cast[u8](0xff))
+    _ = binary.write_at(image, mbr + 8, cast[u32le](1))
+    _ = binary.write_at(image, mbr + 12, cast[u32le](if block_count - 1 > 0xffffffff { 0xffffffff } else { cast[u32](block_count - 1) }))
+    _ = binary.write_at(image, 510, cast[u8](0x55))
+    _ = binary.write_at(image, 511, cast[u8](0xaa))
     primary :: cast[usize](2 * BLOCK_BYTES)
     backup :: cast[usize]((block_count - ENTRY_BLOCKS - 1) * BLOCK_BYTES)
     for byte, i in entries {
-        put_u8(image, primary + i, byte)
-        put_u8(image, backup + i, byte)
+        _ = binary.write_at(image, primary + i, cast[u8](byte))
+        _ = binary.write_at(image, backup + i, cast[u8](byte))
     }
     put_header(image, 1, block_count - 1, 2, first_usable, last_usable, disk_guid, entries_crc)
     put_header(
@@ -573,32 +532,6 @@ put_header :: fn(
     header.header_crc = cast[u32le](crc32(view_of(cast[ptr[u8]](&header), cast[usize](HEADER_BYTES))))
     start :: cast[usize](at * BLOCK_BYTES)
     for byte, i in view_of(cast[ptr[u8]](&header), cast[usize](HEADER_BYTES)) {
-        put_u8(image, start + i, byte)
-    }
-}
-
-/**
- * Put a byte into an image, if it's within it.
- *
- * @param image The disk's bytes; nothing past their end is written.
- * @param at The byte offset; past the image's end, nothing is written.
- * @param value The byte, any value.
- */
-put_u8 :: fn(image : mut u8[], at : usize, value : u8) {
-    if at < image.count {
-        image[at] = value
-    }
-}
-
-/**
- * Put a little-endian u32 into an image, each of its bytes only if it's within the image.
- *
- * @param image The disk's bytes; nothing past their end is written.
- * @param at The byte offset of its first byte.
- * @param value The value, any u32, written low byte first.
- */
-put_u32 :: fn(image : mut u8[], at : usize, value : u32) {
-    for i in 0..<cast[usize](4) {
-        put_u8(image, at + i, cast[u8]((value >> (8 * cast[u32](i))) & 0xff))
+        _ = binary.write_at(image, start + i, cast[u8](byte))
     }
 }

@@ -2,6 +2,7 @@ package console
 
 import boot_info from "../../boot_info"
 import psf2 from "../../psf2"
+import unicode from "std:unicode"
 
 /**
  * A text console on a framebuffer: a grid of character cells, written left to right and top to
@@ -142,8 +143,10 @@ write :: fn(console : ptr[mut Console], text : string) {
         at : usize = 0
     }
     loop {
-        code_point, length :: decode_utf8(bytes, at)
-        at += length
+        decoded, length :: unicode.decode(bytes, at)
+        // A malformed sequence, or the end, is U+FFFD, a byte at a time, so the loop always moves on
+        code_point :: if length == 0 { unicode.REPLACEMENT } else { decoded }
+        at += if length == 0 { cast[usize](1) } else { length }
         if code_point == cast[u32]('\n') {
             new_line(console)
             continue
@@ -166,7 +169,7 @@ write :: fn(console : ptr[mut Console], text : string) {
  *
  * @param font The console's parsed PSF font, whose views are of the built-in font data in the kernel image, so it
  *     stays valid for the kernel's life.
- * @param code_point The Unicode code point to draw, as decode_utf8 gives it; U+FFFD for a malformed sequence.
+ * @param code_point The Unicode code point to draw, as write decodes it; U+FFFD for a malformed sequence.
  * @return Its glyph's index, or the font's replacement glyph when it has none.
  */
 glyph_for :: fn(font : ptr[psf2.Font], code_point : u32) -> u16 {
