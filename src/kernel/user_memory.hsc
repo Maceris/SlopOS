@@ -116,7 +116,7 @@ copy_user :: fn(
         }
         // As far as this page goes
         in_page :: 4096 - (at & 4095)
-        piece :: if size - copied < in_page { size - copied } else { in_page }
+        piece :: min(size - copied, in_page)
         user :: kernel.frames.direct_map_offset + cast[u64](found.physical_address)
         if to_user {
             intrinsics.mem_copy(cast[mut rawptr](user), cast[rawptr](other + copied), cast[usize](piece))

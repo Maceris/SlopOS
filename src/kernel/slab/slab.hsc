@@ -142,7 +142,7 @@ make_cache :: fn(object_size : u64, alignment : u64) -> SlabCache {
         alignment > 0 && alignment & (alignment - 1) == 0 && alignment <= frames.FRAME_SIZE,
         "a cache's alignment is a power of two up to a frame"
     )
-    granule :: if alignment > OBJECT_GRANULE { alignment } else { OBJECT_GRANULE }
+    granule :: max(alignment, OBJECT_GRANULE)
     size :: align_up(if object_size > 0 { object_size } else { 1 }, granule)
     cache : SlabCache
     cache.object_size = size

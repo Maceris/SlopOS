@@ -230,7 +230,7 @@ wakes_for_its_deadlines_with_every_cpu_busy #test :: fn(t : ptr[mut testing.T]) 
         "the spinners' budget, nearly every CPU at priority 10"
     )?
     defer slop_os.handle_close(cast[slop_os.Handle](spinning.budget))
-    count :: if cpus > MAX_SPINNERS { MAX_SPINNERS } else { cpus }
+    count :: min(MAX_SPINNERS, cpus)
     threads : ptr[mut runtime.Thread][MAX_SPINNERS]
     started := cast[usize](0)
     for i in 0..<count {

@@ -726,7 +726,7 @@ move :: fn(reached : ptr[Reach], first : u64, count : u64, bytes : mut u8[], wri
         if moved >= count {
             return true
         }
-        now :: if count - moved < per { count - moved } else { per }
+        now :: min(count - moved, per)
         base :: cast[usize](moved * slopfs.BLOCK_BYTES)
         end :: base + cast[usize](now * slopfs.BLOCK_BYTES)
         available :: bytes.count

@@ -256,11 +256,6 @@ connect :: fn(end : slop_os.Channel, port : slop_os.Port, budget : slop_os.Memor
  *     program's name, good while program is; "" for none.
  */
 name_of :: fn(program : ptr[Program]) -> string {
-    count :: if cast[usize](program.name_bytes) <= program.name.count {
-        cast[usize](program.name_bytes)
-    }
-    else {
-        program.name.count
-    }
+    count :: min(cast[usize](program.name_bytes), program.name.count)
     return if count == 0 { "" } else { string_of(&program.name[0], count) }
 }

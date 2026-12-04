@@ -659,7 +659,7 @@ written :: fn(viewer : ptr[mut Viewer], path : string) -> string {
     if described is_some {
         return say(viewer, "It couldn't be read.")
     }
-    most :: if size < MAX_FILE_BYTES { size } else { MAX_FILE_BYTES }
+    most :: min(size, MAX_FILE_BYTES)
     bytes, made :: runtime.new_array(u8, cast[usize](most))
     if made != null {
         return say(viewer, "There's no memory to read it.")

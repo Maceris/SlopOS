@@ -98,7 +98,7 @@ stop_entry :: fn(supervisor : ptr[mut Supervisor], index : usize, deadline : u64
     entry.done = true
     entry.running = false
     now :: slop_os.clock_monotonic() or_else 0
-    own :: if now + STOP_DEADLINE < deadline { now + STOP_DEADLINE } else { deadline }
+    own :: min(now + STOP_DEADLINE, deadline)
     // test_ignore_stop's service isn't asked, as if it didn't listen
     if entry.lifecycle != NONE && entry.name != supervisor.ignore_stop {
         _ = lifecycle.stop(entry.lifecycle)

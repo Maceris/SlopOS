@@ -265,7 +265,7 @@ read_blocks :: fn(context : rawptr, first : u64, count : u64, into : mut u8[]) -
         if done >= count {
             break
         }
-        now :: if count - done < per_read { count - done } else { per_read }
+        now :: min(count - done, per_read)
         transfer :: block.Transfer.{tag = 1, first = first + done, count = cast[u32](now), offset = 0}
         match call(server.disk, server.disk_port, .Read(transfer)) {
             case Finished(completion) => {

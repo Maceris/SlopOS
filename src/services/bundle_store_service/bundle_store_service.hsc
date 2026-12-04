@@ -1062,7 +1062,7 @@ store_object :: fn(service : ptr[mut Store], put : bundle_store.PutOf) -> bool {
         if done >= put.size {
             break
         }
-        now :: if put.size - done < PUT_CHUNK { put.size - done } else { PUT_CHUNK }
+        now :: min(put.size - done, PUT_CHUNK)
         length :: cast[usize](now)
         if length > chunk.count {
             whole = false

@@ -564,7 +564,7 @@ converted :: fn(
      */
     made :: temporary_bytes(
         interpreter,
-        cast[u64](if most < DECIMAL_STRING_BYTES { most } else { DECIMAL_STRING_BYTES })
+        cast[u64](min(most, DECIMAL_STRING_BYTES))
     )?
     storage :: made.data
     count : usize = 0

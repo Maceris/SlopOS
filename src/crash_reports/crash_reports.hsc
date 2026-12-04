@@ -278,7 +278,7 @@ describe :: fn(report : ptr[CrashReport], into : ptr[mut text_buffer.TextBuffer]
     if !frames {
         return void
     }
-    count :: if report.frame_count <= MAX_FRAMES { report.frame_count } else { MAX_FRAMES }
+    count :: min(report.frame_count, MAX_FRAMES)
     for i in cast[u32](0)..<count {
         if cast[usize](i) >= report.frames.count {
             break

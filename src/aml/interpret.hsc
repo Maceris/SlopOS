@@ -825,12 +825,7 @@ run_extended_statement :: fn(
         milliseconds :: evaluate_integer(interpreter, frame, cursor)?
         interpreter.host.sleep(
             interpreter.host.state,
-            if milliseconds < interpreter.limits.sleep_milliseconds {
-                milliseconds
-            }
-            else {
-                interpreter.limits.sleep_milliseconds
-            }
+            min(milliseconds, interpreter.limits.sleep_milliseconds)
         )
         return .Ok(.Next)
     }
@@ -1128,7 +1123,7 @@ evaluate_buffer :: fn(
         return .Error(.Truncated)
     }
     given :: cursor.code[start..<end]
-    made :: temporary_bytes(interpreter, if cast[u64](given.count) > size { cast[u64](given.count) } else { size })?
+    made :: temporary_bytes(interpreter, max(cast[u64](given.count), size))?
     memory.copy(made.data, given)
     cursor.at = end
     return .Ok(.Buffer(made))
@@ -1179,7 +1174,7 @@ evaluate_package :: fn(
             return .Error(.Memory)
         }
     }
-    total :: if cast[u64](elements.count) > count { cast[u64](elements.count) } else { count }
+    total :: max(cast[u64](elements.count), count)
     made :: temporary_package(interpreter, total)?
     made_elements :: made.elements
     for element, i in elements {

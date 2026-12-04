@@ -189,7 +189,7 @@ send_udp6 :: fn(stack : ptr[mut Stack], to : Ipv6, from_port : u16, to_port : u1
     }
     datagram : u8[MAX_FRAME]
     most :: datagram.count - IPV6_HEADER - ETHERNET_HEADER
-    length :: if UDP_HEADER + payload.count < most { UDP_HEADER + payload.count } else { most }
+    length :: min(UDP_HEADER + payload.count, most)
     bytes :: view_of(&datagram[0], length)
     put_u16(bytes, 0, from_port)
     put_u16(bytes, 2, to_port)
@@ -237,12 +237,7 @@ deliver_datagram :: fn(stack : ptr[mut Stack], from : IpAddress, from_port : u16
                 datagram.socket = (cast[u32](socket.generation) << 16) | cast[u32](i)
                 datagram.from = from
                 datagram.from_port = from_port
-                datagram.length = if payload.count < datagram.bytes.count {
-                    payload.count
-                }
-                else {
-                    datagram.bytes.count
-                }
+                datagram.length = min(payload.count, datagram.bytes.count)
                 put_bytes(view_of(&datagram.bytes[0], datagram.bytes.count), 0, payload)
                 socket.ready = true
                 return void

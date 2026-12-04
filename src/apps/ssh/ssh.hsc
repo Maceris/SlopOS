@@ -114,12 +114,7 @@ main :: fn(
     }
     client :: runtime.new(Client)
     client.console = terminal.open(console) or_return .Error(.Unreachable(where))
-    client.command_count = if command.count <= client.command_bytes.count {
-        command.count
-    }
-    else {
-        client.command_bytes.count
-    }
+    client.command_count = min(command.count, client.command_bytes.count)
     for byte, i in string_bytes(command) {
         if i < client.command_bytes.count {
             client.command_bytes[i] = byte

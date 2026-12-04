@@ -1022,7 +1022,7 @@ channel_write :: fn(
         size_of(slop_os.MessageHeader)
     )
     start :: (tail + 8) & mask
-    first :: if size < ring_bytes - start { size } else { ring_bytes - start }
+    first :: min(size, ring_bytes - start)
     if !copy_from_user(kernel, thread.space, payload, ring + cast[u64](start), cast[u64](first))
         || !copy_from_user(kernel, thread.space, payload + cast[u64](first), ring, cast[u64](size - first)) {
         return slop_os.ChannelError.BadBuffer
@@ -1117,7 +1117,7 @@ channel_read :: fn(
         return .Failed(.BufferTooSmall, size)
     }
     start :: (head + 8) & mask
-    first :: if size < ring_bytes - start { size } else { ring_bytes - start }
+    first :: min(size, ring_bytes - start)
     if !copy_to_user(kernel, thread.space, buffer, ring + cast[u64](start), cast[u64](first))
         || !copy_to_user(kernel, thread.space, buffer + cast[u64](first), ring, cast[u64](size - first)) {
         return .Failed(.BadBuffer, 0)

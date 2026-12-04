@@ -324,7 +324,7 @@ move :: fn(server : ptr[mut Server], first : u64, count : u64, bytes : mut u8[],
         if moved >= count {
             return true
         }
-        now :: if count - moved < per { count - moved } else { per }
+        now :: min(count - moved, per)
         start :: cast[usize](moved * block.BLOCK_BYTES)
         end :: start + cast[usize](now * block.BLOCK_BYTES)
         if start > end || end > bytes.count {

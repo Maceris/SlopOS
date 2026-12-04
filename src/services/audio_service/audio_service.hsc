@@ -351,7 +351,7 @@ serve :: fn(service : ptr[mut Service], index : usize, into : ptr[mut os.Incomin
             case SetVolume(volume) => {
                 match stream_of(service, index) {
                     case Some(stream) => {
-                        kept :: if volume > sound.FULL_VOLUME { sound.FULL_VOLUME } else { volume }
+                        kept :: min(sound.FULL_VOLUME, volume)
                         stream.gain = cast[f32](kept) / 1000.0
                     }
                     case None => {}
@@ -479,7 +479,7 @@ set_session_volume :: fn(service : ptr[mut Service], index : usize, volume : u16
         return false
     }
     group :: service.streams[index].group
-    kept :: if volume > sound.FULL_VOLUME { sound.FULL_VOLUME } else { volume }
+    kept :: min(sound.FULL_VOLUME, volume)
     gain :: cast[f32](kept) / 1000.0
     for &slot in service.streams {
         if slot.kind == .Player && slot.group == group {
@@ -1441,7 +1441,7 @@ mix_into_driver :: fn(service : ptr[mut Service]) -> bool {
         match stream_of(service, i) {
             case Some(stream) => if stream.playing {
                 fill(service, i, stream)
-                frames :: if stream.carried < MIX_FRAMES { stream.carried } else { MIX_FRAMES }
+                frames :: min(stream.carried, MIX_FRAMES)
                 if stream.carried < MIX_FRAMES {
                     stream.underruns += 1
                 }

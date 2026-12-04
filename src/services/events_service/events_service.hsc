@@ -634,7 +634,7 @@ same_name :: fn(source : ptr[Source], name : u8[]) -> bool {
  * @return Its name, a view of the source's own bytes, good while the source is.
  */
 name_of :: fn(source : ptr[Source]) -> string {
-    count :: if source.name_count < NAME_BYTES { source.name_count } else { NAME_BYTES }
+    count :: min(source.name_count, NAME_BYTES)
     return string_of(&source.name[0], count)
 }
 
@@ -1010,7 +1010,7 @@ room_to_drain :: fn(
         return false
     }
     header :: header_bound(service, source)
-    return runtime.array_try_reserve(&source.pending, if header > PENDING_BYTES { header } else { PENDING_BYTES })
+    return runtime.array_try_reserve(&source.pending, max(header, PENDING_BYTES))
         == null
 }
 
@@ -1543,7 +1543,7 @@ answer_waiting :: fn(service : ptr[mut Service]) {
             continue
         }
         end :: service.connected.ends[waiting.client]
-        count :: if waiting.name_count < NAME_BYTES { waiting.name_count } else { NAME_BYTES }
+        count :: min(waiting.name_count, NAME_BYTES)
         if answer(service, end, view_of(&waiting.name[0], count), waiting.from, waiting.level) {
             service.waiting[i].client = NOWHERE
         }
@@ -1640,7 +1640,7 @@ send_found :: fn(
     defer runtime.array_free(&text)
     level :: render(service, bytes, at, &scan.formats, bytes, scan.instance, &text)
     record :: cast[ptr[slop_os_abi.EventsRecord]](address_in(bytes, at))
-    count :: if text.count < TEXT_LIMIT { text.count } else { TEXT_LIMIT }
+    count :: min(text.count, TEXT_LIMIT)
     out := os.Outgoing.{}
     response :: os.begin[events.Response](&out)
     shown :: part(text, 0, count)

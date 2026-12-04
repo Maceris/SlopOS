@@ -331,7 +331,7 @@ write_boot_samples :: fn(kernel : ptr[mut Kernel]) {
     }
     intrinsics.atomic_store_u64_release(&kernel.boot_samples, 0)
     ring :: cast[ptr[mut BootSamples]](ring_address)
-    kept :: if ring.written < BOOT_SAMPLES { ring.written } else { BOOT_SAMPLES }
+    kept :: min(ring.written, BOOT_SAMPLES)
     for taken, i in ring.samples {
         if cast[u64](i) >= kept {
             break

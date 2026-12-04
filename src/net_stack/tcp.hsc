@@ -1076,7 +1076,7 @@ tcp_output :: fn(stack : ptr[mut Stack], tcb : ptr[mut Tcb]) {
                 }
                 break
             }
-            most :: if room < cast[u64](segment_data(tcb)) { room } else { cast[u64](segment_data(tcb)) }
+            most :: min(room, cast[u64](segment_data(tcb)))
             length :: min(unsent, most)
             if !send_data(stack, tcb, tcb.snd_nxt, cast[u32](length)) {
                 tcp_abort(stack, connection_number(tcb))
@@ -1192,7 +1192,7 @@ offset_of :: fn(tcb : ptr[Tcb], seq : u32) -> u64 {
  */
 send_data :: fn(stack : ptr[mut Stack], tcb : ptr[mut Tcb], seq : u32, length : u32) -> bool {
     data : u8[MAX_FRAME]
-    count :: if cast[usize](length) < data.count { cast[usize](length) } else { data.count }
+    count :: min(cast[usize](length), data.count)
     bytes :: view_of(&data[0], count)
     if !ring_read(tcb.rings.send, offset_of(tcb, seq), bytes) {
         tcb.ring_gone = true
@@ -2052,7 +2052,7 @@ reduce_window :: fn(stack : ptr[mut Stack], tcb : ptr[mut Tcb]) {
 grow_window :: fn(stack : ptr[mut Stack], tcb : ptr[mut Tcb], acked : u64) {
     mss :: cast[u64](tcb.mss)
     if tcb.cwnd < tcb.ssthresh {
-        tcb.cwnd += if acked < 2 * mss { acked } else { 2 * mss }
+        tcb.cwnd += min(acked, 2 * mss)
         return void
     }
     segment :: cast[f64](mss)
@@ -2335,7 +2335,7 @@ retransmit :: fn(stack : ptr[mut Stack], tcb : ptr[mut Tcb]) {
         end_tcb(stack, tcb, .TimedOut)
         return void
     }
-    tcb.rto = if tcb.rto * 2 > MAX_RTO { MAX_RTO } else { tcb.rto * 2 }
+    tcb.rto = min(MAX_RTO, tcb.rto * 2)
     tcb.rto_deadline = stack.now + tcb.rto
     tcb.timing = false
     if syn {

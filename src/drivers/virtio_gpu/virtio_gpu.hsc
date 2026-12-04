@@ -471,7 +471,7 @@ preferred_size :: fn(driver : ptr[mut Driver]) -> (u32, u32) {
     if enabled == 0 || width == 0 || height == 0 {
         return DEFAULT_WIDTH, DEFAULT_HEIGHT
     }
-    return (if width < MAX_WIDTH { width } else { MAX_WIDTH }), (if height < MAX_HEIGHT { height } else { MAX_HEIGHT })
+    return (min(width, MAX_WIDTH)), (min(height, MAX_HEIGHT))
 }
 
 /** A command's header, of its type, its other fields 0. */
@@ -818,8 +818,8 @@ clipped :: fn(rect : display.Rect, whole : display.Rect) -> display.Rect {
     if rect.x >= whole.width || rect.y >= whole.height {
         return display.Rect.{}
     }
-    width :: if rect.width < whole.width - rect.x { rect.width } else { whole.width - rect.x }
-    height :: if rect.height < whole.height - rect.y { rect.height } else { whole.height - rect.y }
+    width :: min(rect.width, whole.width - rect.x)
+    height :: min(rect.height, whole.height - rect.y)
     return display.Rect.{x = rect.x, y = rect.y, width = width, height = height}
 }
 

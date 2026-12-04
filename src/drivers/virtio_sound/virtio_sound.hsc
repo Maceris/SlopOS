@@ -432,7 +432,7 @@ stream_request :: fn(driver : ptr[mut Driver], stream : u32, code : u32) -> bool
  * @return The stream and its format; null if none does, or the device didn't say.
  */
 choose_stream :: fn(driver : ptr[mut Driver], direction : u8) -> Found? {
-    count :: if cast[u64](driver.streams) < MAX_STREAMS { cast[u64](driver.streams) } else { MAX_STREAMS }
+    count :: min(cast[u64](driver.streams), MAX_STREAMS)
     if count == 0 {
         return null
     }

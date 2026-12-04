@@ -220,7 +220,7 @@ send_dhcp :: fn(stack : ptr[mut Stack], kind : u8) {
         // Half the time left to T2, or to the lease's end, but at least 60 s (RFC 2131 §4.4.5)
         until :: if stack.dhcp == .Renewing { stack.lease_t2 } else { stack.lease_end }
         half :: if until > stack.now { (until - stack.now) / 2 } else { cast[u64](0) }
-        wait = if half > 60 * SECOND { half } else { 60 * SECOND }
+        wait = max(half, 60 * SECOND)
         if stack.now + wait > until {
             wait = if until > stack.now { until - stack.now } else { cast[u64](0) }
         }
@@ -292,12 +292,7 @@ pseudo_sum_v4 :: fn(source : Ipv4, destination : Ipv4, protocol : u8, length : u
  */
 send_udp4 :: fn(stack : ptr[mut Stack], to : Ipv4, from_port : u16, to_port : u16, payload : u8[]) -> bool {
     datagram : u8[MAX_FRAME]
-    length :: if UDP_HEADER + payload.count < datagram.count - IPV4_HEADER - ETHERNET_HEADER {
-        UDP_HEADER + payload.count
-    }
-    else {
-        datagram.count - IPV4_HEADER - ETHERNET_HEADER
-    }
+    length :: min(UDP_HEADER + payload.count, datagram.count - IPV4_HEADER - ETHERNET_HEADER)
     bytes :: view_of(&datagram[0], length)
     put_u16(bytes, 0, from_port)
     put_u16(bytes, 2, to_port)

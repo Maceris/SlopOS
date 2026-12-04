@@ -96,7 +96,7 @@ aligned_alloc #export #calling_convention(.c) :: fn(alignment : usize, size : us
         set_errno(E_INVAL)
         return null
     }
-    return allocate(size, if alignment < HEADER_BYTES { HEADER_BYTES } else { alignment })
+    return allocate(size, max(HEADER_BYTES, alignment))
 }
 
 /**
@@ -112,7 +112,7 @@ posix_memalign #export #calling_convention(.c) :: fn(made : ptr[mut ptr[mut u8]?
     if alignment < 8 || (alignment & (alignment - 1)) != 0 {
         return E_INVAL
     }
-    made^ = allocate(size, if alignment < HEADER_BYTES { HEADER_BYTES } else { alignment }) or_return E_NOMEM
+    made^ = allocate(size, max(HEADER_BYTES, alignment)) or_return E_NOMEM
     return 0
 }
 

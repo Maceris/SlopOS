@@ -219,7 +219,7 @@ device_table_size :: fn(system : ptr[ArchSystem]) -> u64 {
  */
 device_bits_of :: fn(typer : u64) -> u64 {
     bits :: ((typer >> 13) & 0x1f) + 1
-    return if bits > MAX_DEVICE_BITS { MAX_DEVICE_BITS } else { bits }
+    return min(MAX_DEVICE_BITS, bits)
 }
 
 /**
@@ -449,7 +449,7 @@ add_msi_device :: fn(source : u32, memory : arch_interface.PhysicalAddress, even
     if !its.ready || cast[u64](source) >> its.device_bits != 0 {
         return void
     }
-    wanted :: if events > ITT_EVENTS { ITT_EVENTS } else { events }
+    wanted :: min(ITT_EVENTS, events)
     bits := cast[u64](1)
     loop {
         bits += 1

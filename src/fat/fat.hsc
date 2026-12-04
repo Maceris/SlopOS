@@ -1186,7 +1186,7 @@ read :: fn(volume : ptr[mut Volume], entry : ptr[Entry], offset : u64, into : mu
     if offset >= size || into.count == 0 {
         return .Ok(0)
     }
-    wanted :: if size - offset < cast[u64](into.count) { size - offset } else { cast[u64](into.count) }
+    wanted :: min(size - offset, cast[u64](into.count))
     done := cast[u64](0)
     cluster := cluster_at(volume, entry.first_cluster, offset / volume.cluster_bytes)? or_return .Error(.Corrupt)
     within := offset % volume.cluster_bytes
@@ -1200,7 +1200,7 @@ read :: fn(volume : ptr[mut Volume], entry : ptr[Entry], offset : u64, into : mu
             return .Error(.DeviceError)
         }
         from :: within % SECTOR_BYTES
-        count :: if SECTOR_BYTES - from < wanted - done { SECTOR_BYTES - from } else { wanted - done }
+        count :: min(SECTOR_BYTES - from, wanted - done)
         for i in 0..<count {
             target :: cast[usize](done + i)
             if target < into.count {
@@ -1272,12 +1272,7 @@ write :: fn(volume : ptr[mut Volume], entry : ptr[mut Entry], offset : u64, from
         }
         at :: sector_of(volume, cluster) + within / SECTOR_BYTES
         start :: within % SECTOR_BYTES
-        count :: if SECTOR_BYTES - start < cast[u64](from.count) - done {
-            SECTOR_BYTES - start
-        }
-        else {
-            cast[u64](from.count) - done
-        }
+        count :: min(SECTOR_BYTES - start, cast[u64](from.count) - done)
         if start != 0 || count != SECTOR_BYTES {
             if !read_sectors(volume, at, 1, sector) {
                 return .Error(.DeviceError)
@@ -1433,7 +1428,7 @@ zero_range :: fn(volume : ptr[mut Volume], entry : ptr[mut Entry], start : u64, 
         if at >= end {
             break
         }
-        count :: if end - at < SECTOR_BYTES - at % SECTOR_BYTES { end - at } else { SECTOR_BYTES - at % SECTOR_BYTES }
+        count :: min(end - at, SECTOR_BYTES - at % SECTOR_BYTES)
         cluster :: cluster_at(volume, entry.first_cluster, at / volume.cluster_bytes)? or_return .Error(.Corrupt)
         sector_at :: sector_of(volume, cluster) + (at % volume.cluster_bytes) / SECTOR_BYTES
         sector : u8[512]

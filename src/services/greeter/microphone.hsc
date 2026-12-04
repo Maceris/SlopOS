@@ -413,7 +413,7 @@ change_volume :: fn(greeter : ptr[mut Greeter], up : bool) {
     state :: &greeter.microphone
     number :: greeter.session or_return void
     volume :: if up {
-        if state.volume + VOLUME_STEP > sound.FULL_VOLUME { sound.FULL_VOLUME } else { state.volume + VOLUME_STEP }
+        min(sound.FULL_VOLUME, state.volume + VOLUME_STEP)
     }
     else {
         if state.volume < VOLUME_STEP { cast[u16](0) } else { state.volume - VOLUME_STEP }

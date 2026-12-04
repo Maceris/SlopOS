@@ -318,7 +318,7 @@ port_wait_begin :: fn(
     capacity : u32,
     deadline : u64
 ) -> WaitOutcome {
-    count :: if capacity < slop_os.MAX_PACKETS_PER_WAIT { capacity } else { slop_os.MAX_PACKETS_PER_WAIT }
+    count :: min(capacity, slop_os.MAX_PACKETS_PER_WAIT)
     if count == 0 {
         return .Failed(.BufferTooSmall)
     }

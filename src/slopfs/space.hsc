@@ -91,7 +91,7 @@ RESERVE_FLOOR : u64 : 128
  */
 reserve_of :: fn(block_count : u64) -> u64 {
     part :: block_count * RESERVE_PERCENT / 100
-    return if part > RESERVE_FLOOR { part } else { RESERVE_FLOOR }
+    return max(part, RESERVE_FLOOR)
 }
 
 /**

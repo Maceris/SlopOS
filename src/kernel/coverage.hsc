@@ -35,7 +35,7 @@ sys_coverage_take :: fn(
     if counted.count == 0 {
         return .Error(.NotCounted)
     }
-    count :: if counters.count < cast[u64](counted.count) { counters.count } else { cast[u64](counted.count) }
+    count :: min(counters.count, cast[u64](counted.count))
     if count > 0
         && !copy_to_user(
             per_cpu().kernel,

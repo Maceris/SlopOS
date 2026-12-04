@@ -106,12 +106,7 @@ start_translation :: fn(kernel : ptr[mut Kernel], index : u32) {
                 MAX_DOMAIN_IDS - 1
             }
             registered.remapping = registered.info.interrupts != 0
-            registered.interrupt_limit = if registered.info.interrupts < MAX_REMAPPED_INTERRUPTS {
-                registered.info.interrupts
-            }
-            else {
-                MAX_REMAPPED_INTERRUPTS
-            }
+            registered.interrupt_limit = min(registered.info.interrupts, MAX_REMAPPED_INTERRUPTS)
         }
         case Error(error) => failed = true
     }

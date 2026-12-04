@@ -523,7 +523,7 @@ say_where :: fn(session : ptr[mut Debugging]) {
         session.call.tree.text,
         session.stop
     )
-    count :: if report.frame_count <= crash_reports.MAX_FRAMES { report.frame_count } else { crash_reports.MAX_FRAMES }
+    count :: min(report.frame_count, crash_reports.MAX_FRAMES)
     // The frames' lines, from the debug file, after their names
     offsets : u64[crash_reports.MAX_FRAMES]
     for i in 0..<cast[usize](count) {

@@ -84,18 +84,8 @@ make_canvas :: fn(address : u64, layout : slop_os.FramebufferLayout) -> Canvas? 
         font = font,
         left = if layout.width > width { (layout.width - width) / 2 } else { cast[u32](0) },
         top = if layout.height > height { (layout.height - height) / 2 } else { cast[u32](0) },
-        columns = if layout.width / font.width < cast[u32](screen.COLUMNS) {
-            layout.width / font.width
-        }
-        else {
-            cast[u32](screen.COLUMNS)
-        },
-        rows = if layout.height / font.height < cast[u32](screen.ROWS) {
-            layout.height / font.height
-        }
-        else {
-            cast[u32](screen.ROWS)
-        },
+        columns = min(layout.width / font.width, cast[u32](screen.COLUMNS)),
+        rows = min(layout.height / font.height, cast[u32](screen.ROWS)),
     }
     clear(&made)
     return made

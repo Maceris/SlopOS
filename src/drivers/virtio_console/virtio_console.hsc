@@ -257,12 +257,7 @@ send :: fn(driver : ptr[mut Driver], bytes : u8[]) -> u32 {
     buffer :: driver.buffers + cast[u64](RECEIVE_BUFFERS) * BUFFER_BYTES
     sent : usize = 0
     loop {
-        count :: if bytes.count - sent < cast[usize](BUFFER_BYTES) {
-            bytes.count - sent
-        }
-        else {
-            cast[usize](BUFFER_BYTES)
-        }
+        count :: min(bytes.count - sent, cast[usize](BUFFER_BYTES))
         chunk :: view_of(cast[ptr[mut u8]](buffer), count)
         for &byte, i in chunk {
             from :: sent + i
@@ -369,8 +364,8 @@ answer_held :: fn(driver : ptr[mut Driver]) {
             continue
         }
         end :: driver.clients.ends[index]
-        count :: if driver.input_count < cast[usize](most^) { driver.input_count } else { cast[usize](most^) }
-        taken :: if count < serial.MAX_BYTES { count } else { cast[usize](serial.MAX_BYTES) }
+        count :: min(driver.input_count, cast[usize](most^))
+        taken :: min(count, cast[usize](serial.MAX_BYTES))
         // What's left, worked out before the send, which may write anything as far as the proof knows
         left :: driver.input_count - taken
         out := os.Outgoing.{}

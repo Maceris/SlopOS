@@ -302,7 +302,7 @@ read_sectors :: fn(context : rawptr, first : u64, count : u64, into : mut u8[]) 
         if moved >= count {
             return true
         }
-        now :: if count - moved < per { count - moved } else { per }
+        now :: min(count - moved, per)
         if !done(
             call(server, .Read(block.Transfer.{tag = 1, first = first + moved, count = cast[u32](now), offset = 0}))
         ) {
@@ -343,7 +343,7 @@ write_sectors :: fn(context : rawptr, first : u64, count : u64, from : u8[]) -> 
         if moved >= count {
             return true
         }
-        now :: if count - moved < per { count - moved } else { per }
+        now :: min(count - moved, per)
         start :: cast[usize](moved * block.BLOCK_BYTES)
         end :: start + cast[usize](now * block.BLOCK_BYTES)
         if start > end || end > from.count {
@@ -1314,7 +1314,7 @@ SCRATCH_BYTES : u64 : 64 * 1024
  * @return Its count, at most SCRATCH_BYTES and at least 1, in bytes.
  */
 scratch_size :: fn(transfer : files.Transfer) -> usize {
-    size :: if cast[u64](transfer.count) < SCRATCH_BYTES { cast[u64](transfer.count) } else { SCRATCH_BYTES }
+    size :: min(cast[u64](transfer.count), SCRATCH_BYTES)
     return cast[usize](if size == 0 { cast[u64](1) } else { size })
 }
 
@@ -1349,7 +1349,7 @@ write_from_buffer :: fn(
         if done >= total {
             break
         }
-        piece :: if total - done < cast[u64](scratch.count) { total - done } else { cast[u64](scratch.count) }
+        piece :: min(total - done, cast[u64](scratch.count))
         if piece > cast[u64](scratch.count) {
             break
         }
@@ -1407,7 +1407,7 @@ read_file :: fn(
         if done >= total {
             break
         }
-        piece :: if total - done < cast[u64](scratch.count) { total - done } else { cast[u64](scratch.count) }
+        piece :: min(total - done, cast[u64](scratch.count))
         if piece > cast[u64](scratch.count) {
             break
         }

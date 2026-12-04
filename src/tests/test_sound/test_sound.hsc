@@ -112,7 +112,7 @@ give_next :: fn(playing : ptr[mut Playing], port : slop_os.Port, period : u32) -
     channels :: cast[usize](playing.format.channels)
     frames :: cast[usize](playing.opened.period_frames)
     samples : f32[MOST_SAMPLES]
-    count :: if frames * channels < samples.count { frames * channels } else { samples.count }
+    count :: min(frames * channels, samples.count)
     for i in 0..<count {
         at :: playing.frame + cast[u64](i / channels)
         if i < samples.count {

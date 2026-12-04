@@ -248,8 +248,8 @@ clipped :: fn(rect : display.Rect, whole : display.Rect) -> display.Rect {
     if rect.x >= whole.width || rect.y >= whole.height {
         return display.Rect.{}
     }
-    width :: if rect.width < whole.width - rect.x { rect.width } else { whole.width - rect.x }
-    height :: if rect.height < whole.height - rect.y { rect.height } else { whole.height - rect.y }
+    width :: min(rect.width, whole.width - rect.x)
+    height :: min(rect.height, whole.height - rect.y)
     return display.Rect.{x = rect.x, y = rect.y, width = width, height = height}
 }
 

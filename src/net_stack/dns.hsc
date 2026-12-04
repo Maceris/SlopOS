@@ -424,12 +424,7 @@ from_cache :: fn(stack : ptr[mut Stack], lookup : ptr[Lookup], query : ptr[mut Q
 /** Cache a query's answer, in place of the entry that expires first. */
 cache_answer :: fn(stack : ptr[mut Stack], lookup : ptr[Lookup], query : ptr[Query], v6 : bool) {
     life :: if query.outcome == .Found {
-        if query.life < CACHE_LONGEST {
-            query.life
-        }
-        else {
-            CACHE_LONGEST
-        }
+        min(query.life, CACHE_LONGEST)
     }
     else if query.outcome == .NoSuchName || query.outcome == .NoAddress {
         NEGATIVE_LIFE

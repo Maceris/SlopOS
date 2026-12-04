@@ -2136,7 +2136,7 @@ write :: fn(volume : ptr[mut Volume], file : u64, offset : u64, from : u8[]) -> 
     if end < offset {
         return .Error(.TooLarge)
     }
-    size :: if end > cast[u64](record.size) { end } else { cast[u64](record.size) }
+    size :: max(end, cast[u64](record.size))
     inline :: size <= INLINE_BYTES
     chunk :: make(ChunkBuffer)?
     defer runtime.free(chunk)

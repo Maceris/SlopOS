@@ -784,13 +784,8 @@ send_icmpv6 :: fn(stack : ptr[mut Stack], from : Ipv6, to : Ipv6, message : mut 
  */
 send_ipv6 :: fn(stack : ptr[mut Stack], from : Ipv6, to : Ipv6, next : u8, payload : u8[], hop_limit : u8) -> bool {
     packet : u8[MAX_FRAME]
-    most :: if cast[usize](stack.mtu) < packet.count - ETHERNET_HEADER {
-        cast[usize](stack.mtu)
-    }
-    else {
-        packet.count - ETHERNET_HEADER
-    }
-    total :: if IPV6_HEADER + payload.count < most { IPV6_HEADER + payload.count } else { most }
+    most :: min(cast[usize](stack.mtu), packet.count - ETHERNET_HEADER)
+    total :: min(IPV6_HEADER + payload.count, most)
     bytes :: view_of(&packet[0], total)
     put_u8(bytes, 0, 0x60)
     put_u16(bytes, 4, cast[u16](total - IPV6_HEADER))

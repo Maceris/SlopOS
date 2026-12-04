@@ -479,12 +479,7 @@ serve_pipe :: fn(service : ptr[mut Service], remote : ptr[mut Remote]) -> bool {
     // A Read waiting: what's come, or Ended
     if remote.pipe_end != NONE && remote.pipe_wanted > 0 && remote.has_channel {
         chunk : u8[pipe.CHUNK_BYTES]
-        most :: if cast[usize](remote.pipe_wanted) < chunk.count {
-            cast[usize](remote.pipe_wanted)
-        }
-        else {
-            chunk.count
-        }
+        most :: min(cast[usize](remote.pipe_wanted), chunk.count)
         got :: ssh.channel_read(&remote.conn, remote.channel, ssh.range_mut(chunk[0..<chunk.count], 0, most))
         answer := os.Outgoing.{}
         response :: os.begin[pipe.Response](&answer)

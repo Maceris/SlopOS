@@ -166,7 +166,7 @@ synchronize_if_due :: fn(service : ptr[mut Clock], port : slop_os.Port) {
     }
     else {
         syncing.next = now + syncing.retry
-        syncing.retry = if syncing.retry * 2 < RETRY_MOST { syncing.retry * 2 } else { RETRY_MOST }
+        syncing.retry = min(syncing.retry * 2, RETRY_MOST)
     }
     _ = slop_os.port_set_timer(port, SYNC_KEY, syncing.next)
     if syncing.slew != 0 {
@@ -299,10 +299,7 @@ slew_if_due :: fn(service : ptr[mut Clock], port : slop_os.Port) {
     if syncing.slew == 0 || now < syncing.next_slew {
         return void
     }
-    step :: if syncing.slew > SLEW_STEP {
-        SLEW_STEP
-    }
-    else if syncing.slew < -SLEW_STEP { -SLEW_STEP } else { syncing.slew }
+    step :: clamp(syncing.slew, -SLEW_STEP, SLEW_STEP)
     current :: time_now(service) or_return void
     put_time(service, current + step)
     syncing.slew -= step

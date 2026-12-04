@@ -246,14 +246,11 @@ identify :: fn(
         return .Error(.Unsupported)
     }
     iommu.registers = base
-    iommu.address_bits = if OUTPUT_BITS[output] < 48 { OUTPUT_BITS[output] } else { 48 }
+    iommu.address_bits = min(OUTPUT_BITS[output], 48)
     iommu.levels = if iommu.address_bits > 39 { 4 } else { 3 }
     iommu.output_size = cast[u64](output)
     stream_bits :: cast[u64](queues & 0x3f)
-    iommu.stream_bits = if stream_bits < SPLIT {
-        SPLIT
-    }
-    else if stream_bits > MAX_STREAM_BITS { MAX_STREAM_BITS } else { stream_bits }
+    iommu.stream_bits = clamp(stream_bits, SPLIT, MAX_STREAM_BITS)
     // Its first-level stream table, its command queue and its event queue, each in whole pages
     memory :: first_level_bytes(iommu)
         + (cast[u64](1) << QUEUE_LOG) * COMMAND_BYTES

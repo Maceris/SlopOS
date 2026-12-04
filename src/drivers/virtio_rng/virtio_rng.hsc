@@ -171,7 +171,7 @@ serve :: fn(driver : ptr[mut Driver], end : slop_os.Channel) {
         }
         match os.message_of[rng.Request](&into)^ {
             case Read(count) => {
-                wanted :: if count < rng.MAX_BYTES { count } else { rng.MAX_BYTES }
+                wanted :: min(count, rng.MAX_BYTES)
                 given :: fill(driver, wanted)
                 out := os.Outgoing.{}
                 response :: os.begin[rng.Response](&out)

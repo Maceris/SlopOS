@@ -604,7 +604,7 @@ deliver_looped :: fn(stack : ptr[mut Stack], now : u64) -> bool {
         // Copied out, as what it makes may be kept in the place it leaves
         packet : u8[MAX_FRAME]
         kept :: &stack.looped[at]
-        length :: if kept.length < packet.count { kept.length } else { packet.count }
+        length :: min(kept.length, packet.count)
         for j in 0..<length {
             packet[j] = kept.bytes[j]
         }

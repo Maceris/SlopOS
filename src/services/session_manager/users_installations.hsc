@@ -401,7 +401,7 @@ installation_at :: fn(
                 }
             )
         }
-        at -= if at < cast[usize](list.count) { at } else { cast[usize](list.count) }
+        at -= min(at, cast[usize](list.count))
     }
     return .End
 }

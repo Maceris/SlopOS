@@ -253,7 +253,7 @@ part :: fn(bytes : u8[], from : usize, to : usize) -> u8[] {
 
 /** Copy a body in, as much as fits, and give its length. */
 fill :: fn(into : mut u8[], body : u8[]) -> usize {
-    count :: if body.count < into.count { body.count } else { into.count }
+    count :: min(body.count, into.count)
     for i in 0..<count {
         if i < body.count {
             into[i] = body[i]

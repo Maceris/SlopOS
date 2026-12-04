@@ -326,7 +326,7 @@ read_buffer_field :: fn(
     made :: temporary_bytes(interpreter, (node.bit_length + 7) / 8)?
     for done in 0..<((node.bit_length + 63) / 64) {
         at :: done * 64
-        count :: if node.bit_length - at < 64 { node.bit_length - at } else { 64 }
+        count :: min(node.bit_length - at, 64)
         put_bits(made.data, at, take_bits(buffer.data, node.bit_offset + at, count), count)
     }
     return .Ok(field_value(interpreter, made, node.bit_length))
@@ -353,7 +353,7 @@ write_buffer_field :: fn(
     source :: field_bytes(interpreter, value)?
     for done in 0..<((node.bit_length + 63) / 64) {
         at :: done * 64
-        count :: if node.bit_length - at < 64 { node.bit_length - at } else { 64 }
+        count :: min(node.bit_length - at, 64)
         put_bits(buffer.data, node.bit_offset + at, take_bits(source, at, count), count)
     }
     return .Ok
@@ -388,12 +388,7 @@ read_field :: fn(
         // The bits of this unit that are the field's
         unit_start :: unit * unit_bits
         from :: max(node.bit_offset, unit_start)
-        to :: if node.bit_offset + node.bit_length < unit_start + unit_bits {
-            node.bit_offset + node.bit_length
-        }
-        else {
-            unit_start + unit_bits
-        }
+        to :: min(node.bit_offset + node.bit_length, unit_start + unit_bits)
         put_bits(made.data, from - node.bit_offset, value >> (from - unit_start), to - from)
     }
     return .Ok(field_value(interpreter, made, node.bit_length))
@@ -428,12 +423,7 @@ write_field :: fn(
     for unit in first..=last {
         unit_start :: unit * unit_bits
         from :: max(node.bit_offset, unit_start)
-        to :: if node.bit_offset + node.bit_length < unit_start + unit_bits {
-            node.bit_offset + node.bit_length
-        }
-        else {
-            unit_start + unit_bits
-        }
+        to :: min(node.bit_offset + node.bit_length, unit_start + unit_bits)
         whole :: from == unit_start && to == unit_start + unit_bits
         // What the unit's other bits are written as
         base : u64 = 0

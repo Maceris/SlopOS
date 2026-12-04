@@ -870,7 +870,7 @@ slopos_libc_readdir #export #calling_convention(.c) :: fn(handle : i32, into : p
     into.inode = 0
     into.kind = if entry.is_directory { cast[u8](4) } else { cast[u8](8) }
     bytes :: string_bytes(entry.name)
-    count :: if bytes.count < MOST_NAME_BYTES { bytes.count } else { MOST_NAME_BYTES }
+    count :: min(bytes.count, MOST_NAME_BYTES)
     for i in 0..<into.name.count {
         into.name[i] = if i < count && i < bytes.count { bytes[i] } else { 0 }
     }

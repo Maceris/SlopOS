@@ -1647,7 +1647,7 @@ count :: fn(failures : ptr[mut Failures], free : u32, now : u64) {
             }
             wait = wait * 2
         }
-        failures.next = now + (if wait > MAX_WAIT { MAX_WAIT } else { wait })
+        failures.next = now + (min(MAX_WAIT, wait))
     }
 }
 

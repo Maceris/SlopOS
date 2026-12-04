@@ -218,7 +218,7 @@ attach :: fn(grid : ptr[mut Grid], bytes : u8[]) {
  * @param style The colours and attributes it's drawn in.
  */
 set :: fn(target : ptr[mut Cell], bytes : u8[], width : u8, style : terminal.Style) {
-    taken :: if bytes.count < target.bytes.count { bytes.count } else { target.bytes.count }
+    taken :: min(bytes.count, target.bytes.count)
     for i in 0..<taken {
         if i < bytes.count {
             target.bytes[i] = bytes[i]
@@ -411,7 +411,7 @@ mark_all :: fn(grid : ptr[mut Grid]) {
  */
 set_status :: fn(screen : ptr[mut Screen], text : string) {
     bytes :: string_bytes(text)
-    taken :: if bytes.count < screen.status.count { bytes.count } else { screen.status.count }
+    taken :: min(bytes.count, screen.status.count)
     same := taken == screen.status_count
     for i in 0..<taken {
         if i >= screen.status.count || i >= bytes.count {

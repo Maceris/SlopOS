@@ -407,7 +407,7 @@ pump :: fn(service : ptr[mut Service], remote : ptr[mut Remote]) {
                 )
             )
             // At most what it was given, which nothing but received's word says
-            used :: if taken <= remote.inbox_count { taken } else { remote.inbox_count }
+            used :: min(taken, remote.inbox_count)
             remote.inbox_first += used
             remote.inbox_count -= used
             moved = moved || taken > 0
@@ -520,7 +520,7 @@ password_answered :: fn(service : ptr[mut Service], remote : ptr[mut Remote], in
                     wait *= 2
                 }
             }
-            counted.next = now + (if wait < MAX_ADDRESS_WAIT { wait } else { MAX_ADDRESS_WAIT })
+            counted.next = now + (min(wait, MAX_ADDRESS_WAIT))
         }
     }
     ssh.answer_authentication(&remote.conn, allowed)

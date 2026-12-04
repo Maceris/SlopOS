@@ -148,7 +148,7 @@ serve :: fn(
                 bytes : u8[protocol.MAX_BYTES]
                 filled :: view_of(
                     &bytes[0],
-                    cast[usize](if count < protocol.MAX_BYTES { count } else { protocol.MAX_BYTES })
+                    cast[usize](min(count, protocol.MAX_BYTES))
                 )
                 random_stream.fill(&service.stream, filled)
                 out := os.Outgoing.{}

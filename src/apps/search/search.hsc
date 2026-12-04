@@ -206,7 +206,7 @@ search_file :: fn(search : ptr[mut Search], directory : os.Directory, path : str
     if (error is_some) || !os.all_zero(schema) {
         return true
     }
-    most :: if size < MAX_FILE_BYTES { size } else { MAX_FILE_BYTES }
+    most :: min(size, MAX_FILE_BYTES)
     if most == 0 {
         return true
     }

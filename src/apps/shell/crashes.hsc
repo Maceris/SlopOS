@@ -174,7 +174,7 @@ show_crash :: fn(shell : ptr[mut Shell], crash : ptr[Crash]) {
     names : u8[NAMES_BYTES]
     named :: name_frames(shell, crash, names)
     at : usize = 0
-    count :: if crash.count <= crash_reports.MAX_FRAMES { crash.count } else { crash_reports.MAX_FRAMES }
+    count :: min(crash.count, crash_reports.MAX_FRAMES)
     // The lines come after the names, from the debug file
     lines_at := at
     for i in cast[u32](0)..<count {

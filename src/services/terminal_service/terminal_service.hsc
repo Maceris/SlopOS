@@ -1027,7 +1027,7 @@ answer_empty :: fn(service : ptr[mut Service], end : slop_os.Channel) {
  */
 set_input :: fn(service : ptr[mut Service], bytes : u8[], cursor : usize) {
     hide_input(service)
-    count :: if bytes.count < view(service).input.count { bytes.count } else { view(service).input.count }
+    count :: min(bytes.count, view(service).input.count)
     view(service).input_count = count
     for byte, i in bytes {
         if i < view(service).input.count {
@@ -1048,7 +1048,7 @@ set_input :: fn(service : ptr[mut Service], bytes : u8[], cursor : usize) {
  * @param cursor Where the cursor is, a byte offset; past the line's end, it's put at the end.
  */
 keep_line :: fn(service : ptr[mut Service], index : usize, bytes : u8[], cursor : usize) {
-    count :: if bytes.count < view(service).kept.count { bytes.count } else { view(service).kept.count }
+    count :: min(bytes.count, view(service).kept.count)
     view(service).kept_from = index
     view(service).kept_count = count
     for byte, i in bytes {
@@ -1337,8 +1337,8 @@ clear :: fn(service : ptr[mut Service], area : terminal.Area) {
     if area.column >= COLUMNS || area.row >= PROGRAM_ROWS {
         return void
     }
-    columns :: if area.columns > COLUMNS - area.column { COLUMNS - area.column } else { area.columns }
-    rows :: if area.rows > PROGRAM_ROWS - area.row { PROGRAM_ROWS - area.row } else { area.rows }
+    columns :: min(COLUMNS - area.column, area.columns)
+    rows :: min(PROGRAM_ROWS - area.row, area.rows)
     for row in area.row..<area.row + rows {
         text_buffer.clear(&out)
         vt.append_move(&out, row + 1, area.column)
@@ -1698,7 +1698,7 @@ change_volume :: fn(service : ptr[mut Service], up : bool) {
         return void
     }
     volume :: if up {
-        if shown.volume + VOLUME_STEP > sound.FULL_VOLUME { sound.FULL_VOLUME } else { shown.volume + VOLUME_STEP }
+        min(sound.FULL_VOLUME, shown.volume + VOLUME_STEP)
     }
     else {
         if shown.volume < VOLUME_STEP { cast[u16](0) } else { shown.volume - VOLUME_STEP }
@@ -1934,7 +1934,7 @@ redraw :: fn(service : ptr[mut Service]) {
 redraw_rows :: fn(service : ptr[mut Service], first : u16, last_row : u16) {
     grid :: screen.shown(&view(service).screen)
     plain :: terminal.Style.{}
-    for row in first..<(if last_row < PROGRAM_ROWS { last_row } else { PROGRAM_ROWS }) {
+    for row in first..<(min(last_row, PROGRAM_ROWS)) {
         storage : u8[2048]
         out := text_buffer.make(storage)
         vt.append_move(&out, row + 1, 0)
@@ -2068,7 +2068,7 @@ read_more :: fn(service : ptr[mut Service]) {
     room :: service.decoded.events.count - service.decoded.count
     out := os.Outgoing.{}
     request :: os.begin[serial.Request](&out)
-    request^ = .Read(cast[u32](if room < cast[usize](serial.MAX_BYTES) { room } else { cast[usize](serial.MAX_BYTES) }))
+    request^ = .Read(cast[u32](min(room, cast[usize](serial.MAX_BYTES))))
     service.line_reading = serial.send_request(service.line_end, service.port, &out) is_none
 }
 
@@ -2524,12 +2524,7 @@ deliver :: fn(service : ptr[mut Service], connected : ptr[service_kit.Clients]) 
     }
     end :: connected.ends[owner]
     decoded :: &service.decoded
-    count := if decoded.count < cast[usize](view(service).held) {
-        decoded.count
-    }
-    else {
-        cast[usize](view(service).held)
-    }
+    count := min(decoded.count, cast[usize](view(service).held))
     loop {
         if count == 0 || count > decoded.events.count {
             return void

@@ -297,13 +297,13 @@ use_screen :: fn(term : ptr[mut RemoteTerminal], whole : bool, out : ptr[mut tex
 /** Set the line being typed, and where its cursor is; drawn at once on lines. */
 set_input :: fn(term : ptr[mut RemoteTerminal], text : u8[], cursor : u32, out : ptr[mut text_buffer.TextBuffer]) {
     hide_input(term, out)
-    term.input_count = if text.count < term.input.count { text.count } else { term.input.count }
+    term.input_count = min(text.count, term.input.count)
     for byte, i in text {
         if i < term.input.count {
             term.input[i] = byte
         }
     }
-    term.input_cursor = if cast[usize](cursor) < term.input_count { cast[usize](cursor) } else { term.input_count }
+    term.input_cursor = min(cast[usize](cursor), term.input_count)
     show_input(term, out)
 }
 

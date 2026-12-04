@@ -499,7 +499,7 @@ show_array :: fn(showing : ptr[mut Showing], type : ptr[schema.Type], dimension 
         add_shown(showing, message("[% elements]", count))
         return void
     }
-    shown :: if count < SHOW_ELEMENTS { count } else { SHOW_ELEMENTS }
+    shown :: min(count, SHOW_ELEMENTS)
     read : u8[..]
     defer runtime.array_free(&read)
     if each.kind != .Static {
@@ -579,7 +579,7 @@ show_text :: fn(showing : ptr[mut Showing], address : u64, count : u64, raw : bo
         add_shown(showing, if raw { "null" } else { "\"\"" })
         return void
     }
-    shown :: if count < SHOW_TEXT { count } else { SHOW_TEXT }
+    shown :: min(count, SHOW_TEXT)
     read : u8[..]
     defer runtime.array_free(&read)
     if shown > 0 && !read_remote(showing, address, shown, &read) {

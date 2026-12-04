@@ -3541,7 +3541,7 @@ sys_cpu_budget_cpus :: fn(
     known :: if count >= 64 { ~cast[u64](0) } else { (cast[u64](1) << cast[u64](count)) - 1 }
     words : u64[CPU_SET_WORDS]
     words[0] = cpu_budget_cpus_of(kernel, cast[ptr[CpuBudget]](object)) & known
-    written :: if cpus.count < cast[u64](CPU_SET_WORDS) { cpus.count } else { cast[u64](CPU_SET_WORDS) }
+    written :: min(cpus.count, cast[u64](CPU_SET_WORDS))
     if !copy_to_user(kernel, thread.space, cpus.address, cast[u64](&words[0]), written * 8) {
         return .Error(.BadBuffer)
     }

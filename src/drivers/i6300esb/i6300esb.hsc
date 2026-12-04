@@ -197,10 +197,7 @@ serve :: fn(driver : ptr[mut Driver], index : usize, into : ptr[mut os.Incoming]
  * @return The timeout taken: seconds, between LEAST_SECONDS and MOST_SECONDS.
  */
 arm :: fn(driver : ptr[mut Driver], seconds : u32) -> u32 {
-    taken :: if seconds < LEAST_SECONDS {
-        LEAST_SECONDS
-    }
-    else if seconds > MOST_SECONDS { MOST_SECONDS } else { seconds }
+    taken :: clamp(seconds, LEAST_SECONDS, MOST_SECONDS)
     // Each stage counts seconds << 9 ticks at about 1 kHz, half the timeout, as Linux's i6300esb.c sets them
     preload :: taken << 9
     unlock(driver.registers)

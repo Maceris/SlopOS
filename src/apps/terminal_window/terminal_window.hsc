@@ -244,7 +244,7 @@ deliver :: fn(term : ptr[mut Term]) {
     if term.count == 0 || term.held == 0 || reader >= term.clients.ends.count {
         return void
     }
-    count :: if term.count < cast[usize](term.held) { term.count } else { cast[usize](term.held) }
+    count :: min(term.count, cast[usize](term.held))
     // Those given are the first; their text's the queue's up to the next's start
     text_end :: if count < term.count && count < term.events.count {
         cast[usize](term.events[count].text_start)

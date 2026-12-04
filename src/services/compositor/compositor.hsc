@@ -570,7 +570,7 @@ serve :: fn(compositor : ptr[mut Compositor], index : usize, into : ptr[mut os.I
                 if first_request && !compositor.states[index].listener {
                     state :: &compositor.states[index]
                     text :: os.items(into, given)
-                    kept :: if text.count < state.name.count { text.count } else { state.name.count }
+                    kept :: min(text.count, state.name.count)
                     for byte, i in text {
                         if i < kept {
                             state.name[i] = byte
@@ -1732,7 +1732,7 @@ deliver :: fn(compositor : ptr[mut Compositor], client : usize) {
     if state.count == 0 || state.held == 0 {
         return void
     }
-    most := if state.count < cast[usize](state.held) { state.count } else { cast[usize](state.held) }
+    most := min(state.count, cast[usize](state.held))
     if most > surface.MAX_EVENTS {
         most = surface.MAX_EVENTS
     }
@@ -1834,7 +1834,7 @@ forget_text :: fn(state : ptr[mut ClientState], kept : usize) {
     if kept < state.text_count {
         intrinsics.secure_zero(&state.text[kept], state.text_count - kept)
     }
-    state.text_count = if kept < state.text_count { kept } else { state.text_count }
+    state.text_count = min(kept, state.text_count)
 }
 
 // ---- Drawing

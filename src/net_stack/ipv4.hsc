@@ -273,12 +273,7 @@ receive_icmp :: fn(stack : ptr[mut Stack], source : Ipv4, message : u8[]) {
     kind :: byte_at(message, 0)
     if kind == ICMP_ECHO_REQUEST {
         reply : u8[MAX_FRAME]
-        length :: if message.count < reply.count - IPV4_HEADER - ETHERNET_HEADER {
-            message.count
-        }
-        else {
-            reply.count - IPV4_HEADER - ETHERNET_HEADER
-        }
+        length :: min(message.count, reply.count - IPV4_HEADER - ETHERNET_HEADER)
         bytes :: view_of(&reply[0], length)
         put_bytes(bytes, 0, message)
         put_u8(bytes, 0, ICMP_ECHO_REPLY)
@@ -325,7 +320,7 @@ send_echo_v4 :: fn(stack : ptr[mut Stack], to : Ipv4, sequence : u16) -> bool {
 send_ipv4 :: fn(stack : ptr[mut Stack], to : Ipv4, protocol : u8, payload : u8[]) -> bool {
     packet : u8[MAX_FRAME]
     most :: cast[usize](stack.mtu)
-    total :: if IPV4_HEADER + payload.count < most { IPV4_HEADER + payload.count } else { most }
+    total :: min(IPV4_HEADER + payload.count, most)
     bytes :: view_of(&packet[0], min(total, packet.count))
     put_u8(bytes, 0, 0x45)
     put_u16(bytes, 2, cast[u16](bytes.count))

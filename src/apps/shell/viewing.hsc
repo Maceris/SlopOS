@@ -87,7 +87,7 @@ view_file :: fn(shell : ptr[mut Shell], tree : ptr[Node]) -> Result[Value, EvalE
     if described is_some {
         return error_at(argument.at, message("%: it couldn't be read", path))
     }
-    most :: if size < MAX_VIEW_BYTES { size } else { MAX_VIEW_BYTES }
+    most :: min(size, MAX_VIEW_BYTES)
     bytes, made :: runtime.new_array(u8, cast[usize](most))
     if made != null {
         return error_at(argument.at, message("%: there's no memory to read it", path))
@@ -215,7 +215,7 @@ file_text :: fn(bytes : u8[], unread : u64) -> string {
  * @return The text, on the heap, never freed.
  */
 hex_of :: fn(bytes : u8[], size : u64) -> string {
-    shown :: if bytes.count < MAX_HEX_BYTES { bytes.count } else { MAX_HEX_BYTES }
+    shown :: min(bytes.count, MAX_HEX_BYTES)
     out : u8[..]
     start := cast[usize](0)
     loop {
@@ -417,7 +417,7 @@ draw :: fn(shell : ptr[mut Shell], pager : ptr[Pager]) {
             _ = terminal.write(&shell.console, cut_to(pager.lines[at], columns))
         }
     }
-    shown_to :: if pager.top + screen < pager.lines.count { pager.top + screen } else { pager.lines.count }
+    shown_to :: min(pager.top + screen, pager.lines.count)
     status :: message(
         "lines %1-%2 of %3: Space and b page, Up and Down scroll, q quits",
         pager.top + 1,

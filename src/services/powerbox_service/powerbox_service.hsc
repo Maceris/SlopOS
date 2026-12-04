@@ -832,7 +832,7 @@ charge :: fn(asker : ptr[mut Asker], per_minute : u64, cost : u64) -> bool {
     most :: per_minute * 1000
     // Refilled for the time since, in nanoseconds' thousandths
     refill :: (now - asker.at) / (60_000_000_000 / most)
-    asker.credit = if asker.credit + refill > most { most } else { asker.credit + refill }
+    asker.credit = min(most, asker.credit + refill)
     asker.at = now
     if asker.credit < cost {
         asker.credit = 0
@@ -845,7 +845,7 @@ charge :: fn(asker : ptr[mut Asker], per_minute : u64, cost : u64) -> bool {
 /** Give back some of a credit for asking, at most per_minute thousand after, as for an ask the user granted. */
 refill_by :: fn(asker : ptr[mut Asker], per_minute : u64, amount : u64) {
     most :: per_minute * 1000
-    asker.credit = if asker.credit + amount > most { most } else { asker.credit + amount }
+    asker.credit = min(most, asker.credit + amount)
 }
 
 /**
@@ -863,7 +863,7 @@ give_back :: fn(box : ptr[mut Box], name : u8[], amount : u64) {
     for &asker in box.askers {
         if asker.count == name.count
             && slices.equal(asker.name[0..<asker.count], name) {
-            asker.credit = if asker.credit + amount > most { most } else { asker.credit + amount }
+            asker.credit = min(most, asker.credit + amount)
         }
     }
 }

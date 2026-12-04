@@ -257,7 +257,7 @@ finish_trace :: fn(supervisor : ptr[mut Supervisor]) {
     }
     add_to_row(&rows, "others", others.switches, others.wakes)
     slices.sort_stable_by(rows[0..<rows.count], busier)
-    shown :: if rows.count < cast[usize](trace.MAX_ROWS) { rows.count } else { cast[usize](trace.MAX_ROWS) }
+    shown :: min(rows.count, cast[usize](trace.MAX_ROWS))
     out := os.Outgoing.{}
     response :: os.begin[trace.Response](&out)
     response^ = .Traced(trace.Traced.{rows = os.append(&out, rows[0..<shown]), events = supervisor.trace_events})

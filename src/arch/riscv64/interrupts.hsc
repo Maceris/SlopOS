@@ -227,7 +227,7 @@ init_aia :: fn(system : ptr[mut ArchSystem], tree : ptr[devicetree.Tree]) -> boo
                 imsic_index = cast[u32]((group << cast[u64](hart_bits)) | hart_index),
             }
             system.hart_count += 1
-            groups = if group + 1 > groups { group + 1 } else { groups }
+            groups = max(group + 1, groups)
         }
         runtime.log_info("IMSIC: % supervisor interrupt files, in % groups", system.hart_count, groups)
         find_aplic(system, tree, cell_property(tree, &node, "phandle", 0))
@@ -921,8 +921,8 @@ msi_doorbell :: fn() -> arch_interface.MsiDoorbell? {
         past :: system.harts[i].imsic_file - lowest
         group :: if group_stride == 0 { cast[u64](0) } else { past / group_stride }
         within :: if group_stride == 0 { past } else { past % group_stride }
-        pages = if within / IMSIC_FILE_BYTES + 1 > pages { within / IMSIC_FILE_BYTES + 1 } else { pages }
-        groups = if group + 1 > groups { group + 1 } else { groups }
+        pages = max(within / IMSIC_FILE_BYTES + 1, pages)
+        groups = max(group + 1, groups)
     }
     if pages * groups > MAX_DOORBELL_PAGES || groups > cast[u64](MAX_IMSIC_RANGES) {
         return null

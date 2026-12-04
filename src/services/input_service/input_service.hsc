@@ -720,7 +720,7 @@ deliver :: fn(service : ptr[mut Service], connected : ptr[service_kit.Clients]) 
         return void
     }
     end :: connected.ends[reader]
-    most := if service.count < cast[usize](held) { service.count } else { cast[usize](held) }
+    most := min(service.count, cast[usize](held))
     if most > seat.MAX_EVENTS {
         most = seat.MAX_EVENTS
     }

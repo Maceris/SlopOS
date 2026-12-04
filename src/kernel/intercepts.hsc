@@ -59,7 +59,7 @@ CallSet :: struct {
  */
 read_calls :: fn(thread : ptr[mut Thread], calls : slop_os.UserBuffer) -> CallSet? {
     made := CallSet.{}
-    words :: if calls.count < cast[u64](CALL_WORDS) { calls.count } else { cast[u64](CALL_WORDS) }
+    words :: min(calls.count, cast[u64](CALL_WORDS))
     if words != 0
         && !copy_from_user(per_cpu().kernel, thread.space, calls.address, cast[u64](&made.words[0]), words * 8) {
         return null

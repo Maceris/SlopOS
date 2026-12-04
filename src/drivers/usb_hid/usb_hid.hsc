@@ -396,10 +396,10 @@ parse_layout :: fn(descriptor : u8[]) -> Layout {
             maximum = signed
         }
         else if tag == 0x74 {
-            size = if data > MAX_FIELD_BITS { MAX_FIELD_BITS } else { data }
+            size = min(MAX_FIELD_BITS, data)
         }
         else if tag == 0x94 {
-            count = if data > MAX_FIELD_COUNT { MAX_FIELD_COUNT } else { data }
+            count = min(MAX_FIELD_COUNT, data)
         }
         else if tag == 0x84 {
             // A report ID: only the first report's fields are taken
@@ -551,7 +551,7 @@ call_reset :: fn(driver : ptr[Driver]) -> bool {
  * @param length The report's bytes, at REPORT_OFFSET in the buffer.
  */
 report :: fn(driver : ptr[mut Driver], length : usize) {
-    bytes :: view_of(cast[ptr[u8]](driver.buffer + cast[u64](REPORT_OFFSET)), if length < cast[usize](REPORT_BYTES) { length } else { cast[usize](REPORT_BYTES) })
+    bytes :: view_of(cast[ptr[u8]](driver.buffer + cast[u64](REPORT_OFFSET)), min(length, cast[usize](REPORT_BYTES)))
     match driver.kind {
         case .Keyboard => keyboard_report(driver, bytes)
         case .Mouse => {

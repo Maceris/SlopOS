@@ -624,7 +624,7 @@ scratchpads :: fn(driver : ptr[Driver]) -> bool {
  */
 start_controller :: fn(driver : ptr[Driver], capabilities : u32) -> bool {
     slots :: read_u32(driver.registers, HCSPARAMS1) & 0xff
-    enabled :: if slots < cast[u32](MAX_DEVICES) { slots } else { cast[u32](MAX_DEVICES) }
+    enabled :: min(slots, cast[u32](MAX_DEVICES))
     write_u32(driver.operational, CONFIG, enabled)
     write_u64(driver.operational, DCBAAP, driver.memory_device + DCBAA_PAGE * PAGE)
     write_u64(driver.operational, CRCR, driver.commands.device | 1)
