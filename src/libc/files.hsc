@@ -199,7 +199,7 @@ free_resolved :: fn(resolved : Resolved) {
  *
  * @param error What std's files said.
  * @return The E constant: ENOENT, EACCES, EEXIST, ENOTDIR, EISDIR, ENOTEMPTY, ENOMEM, ENOSYS, EINVAL for an invalid
- *     path or a typed file, or EIO for anything else.
+ *     path or name or a typed file, or EIO for anything else.
  */
 errno_of :: fn(error : os.OsError) -> i32 {
     return match error {
@@ -210,6 +210,7 @@ errno_of :: fn(error : os.OsError) -> i32 {
         case .IsADirectory => E_ISDIR
         case .DirectoryNotEmpty => E_NOTEMPTY
         case .InvalidPath => E_INVAL
+        case .InvalidName => E_INVAL
         case .OutOfMemory => E_NOMEM
         case .WrongType => E_INVAL
         case .Unsupported => E_NOSYS
