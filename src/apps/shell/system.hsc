@@ -523,7 +523,7 @@ copied :: fn(bytes : u8[]) -> string {
     if kept.count == 0 {
         return ""
     }
-    return string_of(&kept[0], kept.count)
+    return string_of_bytes(kept)
 }
 
 /**
@@ -543,7 +543,7 @@ copied_first :: fn(bytes : u8[], count : usize) -> string {
     if kept.count == 0 {
         return ""
     }
-    return string_of(&kept[0], kept.count)
+    return string_of_bytes(kept)
 }
 
 /**

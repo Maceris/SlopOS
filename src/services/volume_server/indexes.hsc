@@ -57,7 +57,7 @@ declared :: fn(server : ptr[mut Server], index : usize, schema : u8[], field : u
         case Some(refusal) => return .Failed(refusal)
         case None => {}
     }
-    name :: if field.count == 0 { "" } else { string_of(&field[0], field.count) }
+    name :: string_of_bytes(field)
     match slopfs.declare_index(server.volume, schema, name) {
         case Ok(number) => {
             match slopfs.index_record(server.volume, number) {

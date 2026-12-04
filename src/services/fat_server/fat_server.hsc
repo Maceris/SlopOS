@@ -543,7 +543,7 @@ path_of :: fn(into : ptr[os.Incoming], path : slop_os.Relative[u8]) -> string? {
     if bytes.count == 0 || bytes.count > files.PATH_BYTES {
         return null
     }
-    return string_of(&bytes[0], bytes.count)
+    return string_of_bytes(bytes)
 }
 
 /** Where a path's last component goes: the directory that holds it, and its name. */
@@ -777,7 +777,7 @@ listing_of :: fn(
  * @return Whether they're the same in upper case.
  */
 same_byte :: fn(a : u8, b : u8) -> bool {
-    return fat.upper(a) == fat.upper(b)
+    return to_upper(a) == to_upper(b)
 }
 
 /**

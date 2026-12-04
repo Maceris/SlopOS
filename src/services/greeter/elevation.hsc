@@ -611,7 +611,7 @@ say_wait :: fn(asking : ptr[mut Asking], wait : u64) {
 /** Describe a key's line: its fingerprint, and its comment if it has one; or that it isn't a key. */
 describe_key :: fn(line : u8[], into : ptr[mut text_buffer.TextBuffer]) {
     match account_records.key_fingerprint(line) {
-        case Some(printed) => text_buffer.append(into, string_of(&printed[0], printed.count))
+        case Some(printed) => text_buffer.append(into, string_of_bytes(printed))
         case None => {
             text_buffer.append(into, "a line that isn't a key")
             return void

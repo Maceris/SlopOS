@@ -706,7 +706,7 @@ is_power_button :: fn(service : ptr[mut Acpi], hid : ptr[aml.Node]) -> bool {
     }
     match hid.value {
         case Integer(number) => return number == POWER_BUTTON_DEVICE
-        case String(text) => return aml.text_of(text.data) == "PNP0C0C"
+        case String(text) => return string_of_bytes(text.data) == "PNP0C0C"
         case _ => return false
     }
 }

@@ -358,7 +358,7 @@ resolve_path :: fn(shell : ptr[Shell], given #escaping : string) -> Result[strin
             runtime.array_add(&joined, byte)
         }
     }
-    return .Ok(if joined.count > 0 { string_of(&joined[0], joined.count) } else { "" })
+    return .Ok(string_of_bytes(joined))
 }
 
 /**

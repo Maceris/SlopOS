@@ -109,7 +109,7 @@ line_queries :: fn(offsets : u64[]) -> string {
     if text.count == 0 {
         return ""
     }
-    return string_of(&text[0], text.count)
+    return string_of_bytes(text)
 }
 
 /**

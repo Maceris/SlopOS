@@ -180,8 +180,8 @@ show_form :: fn(u : ptr[mut ui.Ui], form : ptr[mut Form]) -> bool {
             break
         }
         field :: &form.fields[i]
-        name :: text_of(filled(&field.name, field.name_count))
-        hint :: text_of(filled(&field.hint, field.hint_count))
+        name :: string_of_bytes(filled(&field.name, field.name_count))
+        hint :: string_of_bytes(filled(&field.hint, field.hint_count))
         _ = ui.open(u, "field", ui.Box.{width = ui.grow(), gap = 4, key = cast[u64](i)})
         match field.kind {
             case .Flag => _ = ui.checkbox(u, name, &field.checked, key = cast[u64](i))
@@ -243,7 +243,7 @@ command_line :: fn(form : ptr[Form]) -> string {
     if line.count == 0 {
         return ""
     }
-    return string_of(&line[0], line.count)
+    return string_of_bytes(line)
 }
 
 /**
@@ -391,9 +391,4 @@ filled :: fn[N : usize](bytes : ptr[u8[N]], count : usize) -> u8[] {
 /** A form's program's name, a view of it. */
 program_of :: fn(form : ptr[Form]) -> u8[] {
     return filled(&form.program, form.program_count)
-}
-
-/** Bytes as text, a view of them. */
-text_of :: fn(bytes : u8[]) -> string {
-    return if bytes.count > 0 { string_of(&bytes[0], bytes.count) } else { "" }
 }

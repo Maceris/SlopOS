@@ -291,7 +291,7 @@ replay_file :: fn(shell : ptr[mut Shell], tree #escaping : ptr[Node]) -> Result[
         return error_at(tree.at, message("% names no program", path))
     }
     inner := runtime.new(Node)
-    inner^ = Node.{kind = .Call, at = tree.at, text = message("%", string_of(&program[0], program.count))}
+    inner^ = Node.{kind = .Call, at = tree.at, text = message("%", string_of_bytes(program))}
     words :: os.items_of(bytes, file.arguments)
     start : usize = 0
     for byte, i in words {

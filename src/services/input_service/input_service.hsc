@@ -429,7 +429,7 @@ serve :: fn(
             case SetLayout(name) => {
                 bytes :: os.items(into, name)
                 if bytes.count > 0 {
-                    match keymaps.find(string_of(&bytes[0], bytes.count)) {
+                    match keymaps.find(string_of_bytes(bytes)) {
                         case Some(layout) => {
                             service.keymap = layout
                             runtime.log_info("typing through the % layout", layout.name)

@@ -408,11 +408,6 @@ name_of :: fn(listed : ptr[Listed]) -> u8[] {
     return if listed.name_count <= kept.count { kept[0..<listed.name_count] } else { kept }
 }
 
-/** Bytes as text. */
-string_of_bytes :: fn(bytes : u8[]) -> string {
-    return if bytes.count > 0 { string_of(&bytes[0], bytes.count) } else { "" }
-}
-
 /** Whether a program's listed name is a name. */
 is_named :: fn(listed : ptr[Listed], name : string) -> bool {
     bytes :: name_of(listed)

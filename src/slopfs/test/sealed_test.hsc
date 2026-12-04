@@ -23,22 +23,12 @@ TEST_ARGON2 :: crypto.Argon2Parameters.{memory_kib = 64, passes = 1, lanes = 1}
 MARKER :: "a sealed volume's own words"
 
 /**
- * Get text's bytes.
- *
- * @param text The text, whose bytes are viewed, not copied.
- * @return Its bytes, a view of it.
- */
-text_of :: fn(text : string) -> u8[] {
-    return string_bytes(text)
-}
-
-/**
  * Get the tests' passphrase as bytes.
  *
  * @return PASSPHRASE's bytes.
  */
 passphrase :: fn() -> u8[] {
-    return text_of(PASSPHRASE)
+    return string_bytes(PASSPHRASE)
 }
 
 /**
@@ -150,7 +140,7 @@ seal :: fn(t : ptr[mut testing.T], made : ptr[mut Sealed]) -> testing.Outcome {
     root :: slopfs.ROOT_OBJECT
     making_small :: slopfs.create(volume, root, "a sealed name.txt", .File)
     made.small = testing.require_ok(t, making_small, "an encrypted volume makes a file")?
-    writing_small :: slopfs.write(volume, made.small, 0, text_of(MARKER))
+    writing_small :: slopfs.write(volume, made.small, 0, string_bytes(MARKER))
     require_done(t, writing_small, "an encrypted volume writes a file inline")?
     making_large :: slopfs.create(volume, root, "large.bin", .File)
     made.large = testing.require_ok(t, making_large, "an encrypted volume makes a second file")?
@@ -304,11 +294,11 @@ check_nothing_on_the_disk :: fn(t : ptr[mut testing.T], cipher : slopfs.Cipher) 
     made := sealed_disk(t, cipher)?
     defer free_sealed(made)
     disk :: cast[ptr[mut Disk]](made.device.context)
-    testing.expect(t, !appears(disk, text_of(MARKER)), "a file's bytes, inline or in a chunk, are encrypted")
-    testing.expect(t, !appears(disk, text_of("a sealed name")), "a file's name is encrypted")
-    testing.expect(t, !appears(disk, text_of("large.bin")), "every file's name is encrypted")
+    testing.expect(t, !appears(disk, string_bytes(MARKER)), "a file's bytes, inline or in a chunk, are encrypted")
+    testing.expect(t, !appears(disk, string_bytes("a sealed name")), "a file's name is encrypted")
+    testing.expect(t, !appears(disk, string_bytes("large.bin")), "every file's name is encrypted")
     // design/storage.md §5
-    testing.expect(t, appears(disk, text_of("secret")), "a volume's name is the container's, which isn't encrypted")
+    testing.expect(t, appears(disk, string_bytes("secret")), "a volume's name is the container's, which isn't encrypted")
     return .Ok
 }
 
@@ -328,7 +318,7 @@ check_unlocking :: fn(t : ptr[mut testing.T], cipher : slopfs.Cipher) -> testing
     defer slopfs.unmount(container)
     locked :: slopfs.open_volume(container, 2)
     testing.expect_error(t, locked, .Locked, "an encrypted volume doesn't open without its keys")
-    wrong :: slopfs.open_sealed_volume(container, 2, text_of("not the passphrase"))
+    wrong :: slopfs.open_sealed_volume(container, 2, string_bytes("not the passphrase"))
     testing.expect_error(t, wrong, .WrongKey, "the wrong passphrase doesn't unwrap the volume's keys")
     // Checked whole with it locked: its extents are taken as the owners tree says
     verifying_locked :: slopfs.verify(container)
@@ -357,7 +347,7 @@ check_unlocking :: fn(t : ptr[mut testing.T], cipher : slopfs.Cipher) -> testing
     }
     testing.expect_none(
         t,
-        difference(marker[0..<got_marker], text_of(MARKER)),
+        difference(marker[0..<got_marker], string_bytes(MARKER)),
         "an encrypted inline file reads as written"
     )
     // Opened, it's walked whole

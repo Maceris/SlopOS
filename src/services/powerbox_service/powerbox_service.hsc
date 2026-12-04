@@ -498,12 +498,12 @@ ask :: fn(
     // Asked too often: refused without asking the user, who'd otherwise be asked over and over
     if !spend(box, name_of(box, index), 1000) {
         who :: name_of(box, index)
-        runtime.log_info("refused % without asking: it's asked too often", as_text(who))
+        runtime.log_info("refused % without asking: it's asked too often", string_of_bytes(who))
         return .Refused
     }
     if name_of(box, index).count > 0 && !charge(&box.session_asks, SESSION_ASKS_PER_MINUTE, 1000) {
         who :: name_of(box, index)
-        runtime.log_info("refused % without asking: the session's asked too often", as_text(who))
+        runtime.log_info("refused % without asking: the session's asked too often", string_of_bytes(who))
         return .Refused
     }
     if box.home_end == NONE || box.prompt_end == NONE {
@@ -557,7 +557,7 @@ ask :: fn(
     who :: name_of(box, index)
     runtime.log_info(
         "% asks for a %",
-        if who.count > 0 { string_of(&who[0], who.count) } else { "a program" },
+        if who.count > 0 { string_of_bytes(who) } else { "a program" },
         if kind == .Account {
             "new account"
         }
@@ -656,7 +656,7 @@ network_allowed :: fn(box : ptr[mut Box]) {
             described := text_buffer.make(storage)
             network.describe(&box.waiting.policy, &described)
             who :: name_of(box, box.waiting.client)
-            runtime.log_info("gave % a network connection: %", as_text(who), text_buffer.as_string(&described))
+            runtime.log_info("gave % a network connection: %", string_of_bytes(who), text_buffer.as_string(&described))
             answer(box, .NetworkGranted(made))
         }
         case None => answer(box, .Refused)
@@ -734,14 +734,14 @@ take_answer :: fn(box : ptr[mut Box], into : ptr[mut os.Incoming]) {
         }
         case MicrophoneGranted(given) => {
             who :: name_of(box, box.waiting.client)
-            runtime.log_info("gave % the microphone", as_text(who))
+            runtime.log_info("gave % the microphone", string_of_bytes(who))
             answer(box, .MicrophoneGranted(given))
         }
         case KeysListed(listed) => answer_listed(box, os.items(into, listed))
         case AccountMade(made) => {
             name :: os.items(into, made)
             who :: name_of(box, box.waiting.client)
-            runtime.log_info("made the account % for %", as_text(name), as_text(who))
+            runtime.log_info("made the account % for %", string_of_bytes(name), string_of_bytes(who))
             answer_made(box, name)
         }
         case Chosen(choice) => {
@@ -751,8 +751,8 @@ take_answer :: fn(box : ptr[mut Box], into : ptr[mut os.Incoming]) {
                 who :: name_of(box, box.waiting.client)
                 runtime.log_info(
                     "gave % %",
-                    if who.count > 0 { string_of(&who[0], who.count) } else { "a program" },
-                    if path.count > 0 { string_of(&path[0], path.count) } else { "the home" }
+                    if who.count > 0 { string_of_bytes(who) } else { "a program" },
+                    if path.count > 0 { string_of_bytes(path) } else { "the home" }
                 )
                 if choice.keep && box.waiting.key_count > 0 {
                     keep(box, box.waiting.client, box.waiting.key[0..<box.waiting.key_count], path, box.waiting.write)
@@ -1011,7 +1011,7 @@ take_sessions_answer :: fn(box : ptr[mut Box], into : ptr[mut os.Incoming]) {
     if asked == .Steer {
         match os.message_of[programs.Response](into)^ {
             case Steered(given) => {
-                runtime.log_info("let % steer a program it launched", as_text(name))
+                runtime.log_info("let % steer a program it launched", string_of_bytes(name))
                 answer_steered(box, given)
             }
             case _ => answer(box, .Refused)
@@ -1021,11 +1021,11 @@ take_sessions_answer :: fn(box : ptr[mut Box], into : ptr[mut os.Incoming]) {
     if asked == .Attach {
         match os.message_of[programs.Response](into)^ {
             case Attached(attached) => {
-                runtime.log_info("attached a debugger to %", as_text(name))
+                runtime.log_info("attached a debugger to %", string_of_bytes(name))
                 answer_attached(box, attached, os.items(into, attached.program))
             }
             case Refused(problem) => {
-                runtime.log_info("couldn't attach a debugger to %: %", as_text(name), problem)
+                runtime.log_info("couldn't attach a debugger to %: %", string_of_bytes(name), problem)
                 answer(box, .Refused)
             }
             case _ => answer(box, .Refused)
@@ -1396,7 +1396,7 @@ keep :: fn(box : ptr[mut Box], index : usize, key : u8[], path : u8[], write : b
     linking :: os.begin[dir.Request](&out)
     linking^ = .Link(dir.LinkTo.{path = os.append(&out, link), grant = given})
     match ask_dir_with(box, box.home_end, box.home_port, &out) {
-        case Done => runtime.log_info("kept % for %", string_of(&path[0], path.count), string_of(&who[0], who.count))
+        case Done => runtime.log_info("kept % for %", string_of_bytes(path), string_of_bytes(who))
         case _ => runtime.log_info("couldn't keep it")
     }
 }
@@ -1420,11 +1420,11 @@ reopen :: fn(box : ptr[mut Box], index : usize, key : u8[], kind : powerbox.Kind
     link :: kept_path(who, key, &storage)
     match opened(box, link, false, if kind == .Directory { prompt.Kind.Directory } else { prompt.Kind.File }, write) {
         case Some(given) => {
-            runtime.log_info("reopened % for %", as_text(key), as_text(who))
+            runtime.log_info("reopened % for %", string_of_bytes(key), string_of_bytes(who))
             return given
         }
         case None => {
-            runtime.log_info("couldn't reopen % for %", as_text(key), as_text(who))
+            runtime.log_info("couldn't reopen % for %", string_of_bytes(key), string_of_bytes(who))
             return .Refused
         }
     }
@@ -1486,16 +1486,6 @@ append_bytes :: fn(storage : ptr[mut u8[PATH_BYTES]], count : ptr[mut usize], by
             count^ = at + 1
         }
     }
-}
-
-/**
- * View bytes as text, for the log.
- *
- * @param bytes The bytes, not checked to be UTF-8.
- * @return The text, a view of bytes; empty for none.
- */
-as_text :: fn(bytes : u8[]) -> string {
-    return if bytes.count > 0 { string_of(&bytes[0], bytes.count) } else { "" }
 }
 
 /**

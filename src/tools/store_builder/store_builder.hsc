@@ -119,7 +119,7 @@ put :: fn(objects : string, bytes : u8[]) -> bundle.Hash? {
     folder_storage : u8[1024]
     folder :: joined(objects, "/", &folder_storage)
     path :: joined(folder, bundle.hex(hash, &hex_storage), &name_storage)
-    contents :: if bytes.count > 0 { string_of(&bytes[0], bytes.count) } else { "" }
+    contents :: string_of_bytes(bytes)
     if os.write_entire_file(path, contents) != null {
         runtime.log_error("store_builder: can't write %", path)
         return null

@@ -582,8 +582,3 @@ frame :: fn(term : ptr[mut Term]) {
     ui.close(u)
     _ = gui_kit.finish(term.window)
 }
-
-/** Bytes as text. */
-string_of_bytes :: fn(bytes : u8[]) -> string {
-    return if bytes.count > 0 { string_of(&bytes[0], bytes.count) } else { "" }
-}

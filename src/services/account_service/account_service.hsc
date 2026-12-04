@@ -584,7 +584,7 @@ made_account :: fn(
     log_line.write(
         service.log,
         "account_service: made the account %, %",
-        text_of(name),
+        string_of_bytes(name),
         if administrator { "the administrator" } else { "as the administrator allowed" }
     )
     return .Created(accounts.RecoveryText.{text = account_records.recovery_text(&code)})
@@ -650,7 +650,7 @@ join_shares #constant_time :: fn(
         if !account_records.set_keys(record, home) || !write_record(service, record) {
             return void
         }
-        log_line.write(service.log, "account_service: % has a key pair now", text_of(account_records.name_of(record)))
+        log_line.write(service.log, "account_service: % has a key pair now", string_of_bytes(account_records.name_of(record)))
     }
     key := account_records.secret_key(record, home) or_return void
     defer zero_x25519(&key)
@@ -710,7 +710,7 @@ join_share #constant_time :: fn(
                 log_line.write(
                     service.log,
                     "account_service: % has its new volume key's record in place",
-                    text_of(name)
+                    string_of_bytes(name)
                 )
             }
             keep_secret(service, name, &next_secret)
@@ -757,7 +757,7 @@ member_secret #constant_time :: fn(
  */
 linked :: fn(service : ptr[mut Service], root : slop_os.Channel, name : u8[], who : u8[], shared : slop_os.Channel) {
     if link_share(root, name, shared) {
-        log_line.write(service.log, "account_service: % joined %", text_of(who), text_of(name))
+        log_line.write(service.log, "account_service: % joined %", string_of_bytes(who), string_of_bytes(name))
     }
     _ = slop_os.handle_close(cast[slop_os.Handle](shared))
 }
@@ -826,13 +826,13 @@ share :: fn(service : ptr[mut Service], owner : u8[], name : u8[], member : u8[]
                 return .Failed
             }
             keep_secret(service, name, &secret)
-            log_line.write(service.log, "account_service: made the shared volume %, %'s", text_of(name), text_of(owner))
+            log_line.write(service.log, "account_service: made the shared volume %, %'s", string_of_bytes(name), string_of_bytes(owner))
         }
     }
     if !add_member(&record, member, &member_record, &secret) || !write_share(service, &record) {
         return .Failed
     }
-    log_line.write(service.log, "account_service: shared % with %", text_of(name), text_of(member))
+    log_line.write(service.log, "account_service: shared % with %", string_of_bytes(name), string_of_bytes(member))
     return root_grant(service, name, &secret)
 }
 
@@ -924,8 +924,8 @@ unshare #constant_time :: fn(
             log_line.write(
                 service.log,
                 "account_service: % couldn't be given a new volume key, so % is still in it",
-                text_of(name),
-                text_of(member)
+                string_of_bytes(name),
+                string_of_bytes(member)
             )
             return .Failed
         }
@@ -945,8 +945,8 @@ unshare #constant_time :: fn(
     log_line.write(
         service.log,
         "account_service: took % out of %, revoked % links into it, and gave it a new volume key, sealing with key generation %",
-        text_of(member),
-        text_of(name),
+        string_of_bytes(member),
+        string_of_bytes(name),
         revoked,
         generation
     )
@@ -1520,7 +1520,7 @@ recover :: fn(
     home := account_records.recover_home(&record, &code) or_return failed(service, client, name)
     defer account_records.zero_key(&home)
     succeeded(service, client, name)
-    log_line.write(service.log, "account_service: % recovered with its recovery code", text_of(name))
+    log_line.write(service.log, "account_service: % recovered with its recovery code", string_of_bytes(name))
     return replace_password(service, &record, &home, new_password)
 }
 
@@ -2030,14 +2030,4 @@ same :: fn(a : u8[], b : u8[]) -> bool {
         }
     }
     return true
-}
-
-/**
- * View an account's name as text, for the log.
- *
- * @param name The name's bytes, not checked to be UTF-8; the text returned is a view of them.
- * @return It as text, a view of name; empty for none.
- */
-text_of :: fn(name : u8[]) -> string {
-    return if name.count == 0 { "" } else { string_of(&name[0], name.count) }
 }

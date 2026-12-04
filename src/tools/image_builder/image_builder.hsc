@@ -249,7 +249,7 @@ main :: fn() -> int {
         }
         io.printf("partition % % % %\n", index, partition.first, partition.count, partition.name)
     }
-    if os.write_entire_file(output, string_of(&image[0], image.count)) != null {
+    if os.write_entire_file(output, string_of_bytes(image)) != null {
         io.eprintf("image_builder: can't write %\n", output)
         return 6
     }
@@ -289,7 +289,7 @@ fat_image :: fn(output : string, sectors : u64) -> int {
         }
         case None => {}
     }
-    if os.write_entire_file(output, string_of(&image[0], image.count)) != null {
+    if os.write_entire_file(output, string_of_bytes(image)) != null {
         io.eprintf("image_builder: can't write %\n", output)
         return 6
     }

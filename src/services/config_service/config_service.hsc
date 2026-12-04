@@ -219,15 +219,15 @@ serve :: fn(service : ptr[mut Store], index : usize, into : ptr[mut os.Incoming]
         request :: os.message_of[config.Request](into)^
         match request {
             case ValueFor(wanted) => {
-                if !client.admin && !(client.users && is_users(as_text(os.items(into, wanted.owner)))) {
+                if !client.admin && !(client.users && is_users(string_of_bytes(os.items(into, wanted.owner)))) {
                     refuse(end, service.port, .Refused)
                     continue
                 }
                 response :: os.begin[config.Response](&out)
                 match connection_for(
                     service,
-                    as_text(os.items(into, wanted.owner)),
-                    as_text(os.items(into, wanted.name))
+                    string_of_bytes(os.items(into, wanted.owner)),
+                    string_of_bytes(os.items(into, wanted.name))
                 ) {
                     case Some(connection) => response^ = .Opened(connection)
                     case None => response^ = .Failed(.Refused)
@@ -238,12 +238,12 @@ serve :: fn(service : ptr[mut Store], index : usize, into : ptr[mut os.Incoming]
                  * A user's values only on the session manager's, when an installation of theirs is removed
                  * (decisions/0153)
                  */
-                if !client.admin && !(client.users && is_users(as_text(os.items(into, owner)))) {
+                if !client.admin && !(client.users && is_users(string_of_bytes(os.items(into, owner)))) {
                     refuse(end, service.port, .Refused)
                     continue
                 }
                 response :: os.begin[config.Response](&out)
-                response^ = if forget(service, as_text(os.items(into, owner))) { .Done } else { .Failed(.NotKept) }
+                response^ = if forget(service, string_of_bytes(os.items(into, owner))) { .Done } else { .Failed(.NotKept) }
             }
             case UseDirectory(directory) => {
                 if !client.admin {
@@ -950,17 +950,7 @@ valid_name :: fn(name : string) -> bool {
  * @return Whether they're as long as each other, with the same bytes.
  */
 same_bytes :: fn(a : u8[], b : u8[]) -> bool {
-    return as_text(a) == as_text(b)
-}
-
-/**
- * Give bytes as text, without checking they're UTF-8.
- *
- * @param bytes The bytes, kept by the caller; the view points into them, so they must outlive it.
- * @return A view of them, good while they are; "" for none.
- */
-as_text :: fn(bytes : u8[]) -> string {
-    return if bytes.count > 0 { string_of(&bytes[0], bytes.count) } else { "" }
+    return string_of_bytes(a) == string_of_bytes(b)
 }
 
 /**

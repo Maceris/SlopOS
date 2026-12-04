@@ -65,5 +65,5 @@ put :: fn(directory : os.Directory, name : string, bytes : u8[]) -> bool {
     if bytes.count == 0 {
         return false
     }
-    return os.write_entire_file_in(directory, name, string_of(&bytes[0], bytes.count)) is_none
+    return os.write_entire_file_in(directory, name, string_of_bytes(bytes)) is_none
 }

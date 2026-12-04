@@ -1169,7 +1169,7 @@ create_volume :: fn(server : ptr[mut Server], name : u8[], cipher : u8, now : u6
         case _ => return .Failed
     }
     if name.count > 0 {
-        log_line.write(server.log, "container_service: made volume % (%)", id, string_of(&name[0], name.count))
+        log_line.write(server.log, "container_service: made volume % (%)", id, string_of_bytes(name))
     }
     return .Created(id)
 }

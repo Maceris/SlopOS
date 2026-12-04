@@ -202,7 +202,7 @@ file_text :: fn(bytes : u8[], unread : u64) -> string {
     if joined.count == 0 {
         return ""
     }
-    return string_of(&joined[0], joined.count)
+    return string_of_bytes(joined)
 }
 
 /**
@@ -260,7 +260,7 @@ hex_of :: fn(bytes : u8[], size : u64) -> string {
     if out.count == 0 {
         return ""
     }
-    return string_of(&out[0], out.count)
+    return string_of_bytes(out)
 }
 
 /**

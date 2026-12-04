@@ -5030,7 +5030,7 @@ bytes_of :: fn(out : ptr[mut os.Outgoing], text : string) -> slop_os.Relative[u8
  * @return The string; empty for no bytes.
  */
 text_of_items :: fn(bytes : u8[]) -> string {
-    return if bytes.count > 0 { string_of(&bytes[0], bytes.count) } else { "" }
+    return string_of_bytes(bytes)
 }
 
 /**

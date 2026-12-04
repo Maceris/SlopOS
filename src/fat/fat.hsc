@@ -1954,31 +1954,11 @@ same_name :: fn(a : string, b : string) -> bool {
         return false
     }
     for character, i in a {
-        if i >= b.count || upper(cast[u8](character)) != upper(cast[u8](b[i])) {
+        if i >= b.count || to_upper(cast[u8](character)) != to_upper(cast[u8](b[i])) {
             return false
         }
     }
     return true
-}
-
-/**
- * Upper-case an ASCII letter.
- *
- * @param byte A byte.
- * @return The upper-case letter for 'a' to 'z'; any other byte as it is.
- */
-upper :: fn(byte : u8) -> u8 {
-    return if byte >= cast[u8]('a') && byte <= cast[u8]('z') { byte - 32 } else { byte }
-}
-
-/**
- * Lower-case an ASCII letter.
- *
- * @param byte A byte.
- * @return The lower-case letter for 'A' to 'Z'; any other byte as it is.
- */
-lower :: fn(byte : u8) -> u8 {
-    return if byte >= cast[u8]('A') && byte <= cast[u8]('Z') { byte + 32 } else { byte }
 }
 
 /**
@@ -2002,7 +1982,7 @@ name_of_short :: fn(short : ptr[u8[11]], case_flags : u8, into : ptr[mut u8[NAME
         if i == 0 && byte == 0x05 {
             byte = 0xe5
         }
-        length = put_name_byte(into, length, if case_flags & LOWER_BASE != 0 { lower(byte) } else { byte })
+        length = put_name_byte(into, length, if case_flags & LOWER_BASE != 0 { to_lower(byte) } else { byte })
     }
     if short^[8] != cast[u8](' ') {
         length = put_name_byte(into, length, cast[u8]('.'))
@@ -2011,7 +1991,7 @@ name_of_short :: fn(short : ptr[u8[11]], case_flags : u8, into : ptr[mut u8[NAME
             if byte == cast[u8](' ') {
                 break
             }
-            length = put_name_byte(into, length, if case_flags & LOWER_EXTENSION != 0 { lower(byte) } else { byte })
+            length = put_name_byte(into, length, if case_flags & LOWER_EXTENSION != 0 { to_lower(byte) } else { byte })
         }
     }
     return cast[u32](length)
@@ -2268,7 +2248,7 @@ short_name_exactly :: fn(name : string, short : ptr[mut u8[11]]) -> bool {
             if extension >= 3 {
                 return false
             }
-            short^[8 + extension] = upper(byte)
+            short^[8 + extension] = to_upper(byte)
             extension += 1
             lower_extension = lower_extension || is_lower
             upper_extension = upper_extension || is_upper
@@ -2277,7 +2257,7 @@ short_name_exactly :: fn(name : string, short : ptr[mut u8[11]]) -> bool {
             if base >= 8 {
                 return false
             }
-            short^[base] = upper(byte)
+            short^[base] = to_upper(byte)
             base += 1
             lower_base = lower_base || is_lower
             upper_base = upper_base || is_upper
@@ -2374,7 +2354,7 @@ make_alias :: fn(
             continue
         }
         if base_count < base.count {
-            base[base_count] = if is_short_character(byte) { upper(byte) } else { cast[u8]('_') }
+            base[base_count] = if is_short_character(byte) { to_upper(byte) } else { cast[u8]('_') }
             base_count += 1
         }
     }
@@ -2392,7 +2372,7 @@ make_alias :: fn(
             continue
         }
         if extension_count < 3 {
-            short^[8 + extension_count] = if is_short_character(byte) { upper(byte) } else { cast[u8]('_') }
+            short^[8 + extension_count] = if is_short_character(byte) { to_upper(byte) } else { cast[u8]('_') }
             extension_count += 1
         }
     }
@@ -2590,7 +2570,7 @@ format :: fn(device : Device, sector_count : u64, sectors_per_cluster : u64, lab
     put_u8(boot, 66, 0x29)
     put_u32(boot, 67, 0x534c4f50)
     for i in 0..<cast[usize](11) {
-        put_u8(boot, 71 + i, if i < label.count { upper(cast[u8](label[i])) } else { cast[u8](' ') })
+        put_u8(boot, 71 + i, if i < label.count { to_upper(cast[u8](label[i])) } else { cast[u8](' ') })
     }
     for character, i in "FAT32   " {
         put_u8(boot, 82 + i, cast[u8](character))

@@ -284,7 +284,7 @@ session_started :: fn(service : ptr[mut Service], remote : ptr[mut Remote], numb
     log_line.write(
         service.log,
         "ssh_service: started a session for % %",
-        text_of(ssh.user_of(&remote.conn)),
+        string_of_bytes(ssh.user_of(&remote.conn)),
         if remote.starting_pipe {
             "for SFTP"
         }

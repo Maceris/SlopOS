@@ -504,7 +504,7 @@ text_of_file :: fn(end : slop_os.Channel) -> string? {
     if bytes.count == 0 {
         return ""
     }
-    return string_of(&bytes[0], bytes.count)
+    return string_of_bytes(bytes)
 }
 
 /**

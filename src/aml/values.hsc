@@ -478,19 +478,6 @@ temporary_copy :: fn(
 }
 
 /**
- * Bytes as text, for comparing and showing them.
- *
- * @param bytes The bytes.
- * @return A string viewing them; empty for none.
- */
-text_of :: fn(bytes : u8[]) -> string {
-    if bytes.count == 0 {
-        return ""
-    }
-    return string_of(&bytes[0], bytes.count)
-}
-
-/**
  * Copy bytes, as many as both have.
  *
  * @param into Where they're copied to.

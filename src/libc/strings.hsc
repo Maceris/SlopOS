@@ -403,16 +403,6 @@ strtok_r #export #calling_convention(.c) #no_context :: fn(
 }
 
 /**
- * Lower an ASCII letter, for the comparisons that ignore case.
- *
- * @param byte A byte.
- * @return Its lower case for A to Z; itself for any other.
- */
-lowered #no_context :: fn(byte : u8) -> u8 {
-    return if byte >= cast[u8]('A') && byte <= cast[u8]('Z') { byte + 32 } else { byte }
-}
-
-/**
  * Compare two C strings as strcmp does, ASCII letters' case ignored.
  *
  * @param a One string.
@@ -433,8 +423,8 @@ strcasecmp #export #calling_convention(.c) #no_context :: fn(a : ptr[u8], b : pt
  */
 strncasecmp #export #calling_convention(.c) #no_context :: fn(a : ptr[u8], b : ptr[u8], most : usize) -> i32 {
     for i in cast[usize](0)..<most {
-        x :: lowered(byte_at(a, i))
-        y :: lowered(byte_at(b, i))
+        x :: to_lower(byte_at(a, i))
+        y :: to_lower(byte_at(b, i))
         if x != y || x == 0 {
             return cast[i32](x) - cast[i32](y)
         }

@@ -1558,7 +1558,7 @@ volume_of :: fn(
     ) {
         case Ok(launched) => keep(&launched_volume, launched)
         case Error(error) => {
-            runtime.log_info("no volume server for the % volume: %", string_of(&name[0], name.count), error)
+            runtime.log_info("no volume server for the % volume: %", string_of_bytes(name), error)
             _ = slop_os.port_unbind(state.port, LINKS_KEY + cast[u64](slot))
             _ = slop_os.handle_close(cast[slop_os.Handle](pair.b))
             _ = slop_os.handle_close(cast[slop_os.Handle](control.b))
@@ -1591,7 +1591,7 @@ volume_of :: fn(
     }
     runtime.log_info(
         "started a volume server for the % volume%",
-        string_of(&name[0], name.count),
+        string_of_bytes(name),
         if encrypted { ", encrypted" } else { "" }
     )
     if encrypted {
@@ -1635,7 +1635,7 @@ create_volume :: fn(
     request :: os.begin[container.Request](&out)
     request^ = .CreateVolume(container.VolumeCreation.{name = os.append(&out, name), cipher = cipher, now = now})
     match ask_container(service.end, service.port, &out) {
-        case Created(_) => runtime.log_info("made the % volume", string_of(&name[0], name.count))
+        case Created(_) => runtime.log_info("made the % volume", string_of_bytes(name))
         case AlreadyExists => return .AlreadyExists
         case _ => return .Failed
     }
@@ -2025,7 +2025,7 @@ delete_old_snapshots :: fn(state : ptr[mut Manager], index : usize, volume : u8[
         if info.created + state.snapshots_kept < now
             && (has_prefix(name, AUTOMATIC_PREFIX) || has_prefix(name, ASKED_PREFIX))
             && name.count > 0 {
-            copy :: strings.clone(string_of(&name[0], name.count)) or_continue
+            copy :: strings.clone(string_of_bytes(name)) or_continue
             runtime.array_add(&old, copy)
         }
     }

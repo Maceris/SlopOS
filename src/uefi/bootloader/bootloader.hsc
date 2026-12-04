@@ -404,7 +404,7 @@ edit_command_line :: fn(generation : ptr[mut generations.Generation]) {
     append(&line, generations.line_of(&generation.command_line))
     show("bootloader: > ")
     if line.count > 0 {
-        show(string_of(&line[0], line.count))
+        show(string_of_bytes(line))
     }
     loop {
         key :: uefi.key_waiting() or_else uefi.InputKey.{}
@@ -414,7 +414,7 @@ edit_command_line :: fn(generation : ptr[mut generations.Generation]) {
         }
         if key.unicode == 0x0d {
             show("\n")
-            text :: if line.count > 0 { string_of(&line[0], line.count) } else { "" }
+            text :: string_of_bytes(line)
             if !generations.set_line(&generation.command_line, text) {
                 runtime.log_info("bootloader: the command line is too long, so it's kept as it was")
                 return void

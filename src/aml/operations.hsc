@@ -374,7 +374,7 @@ dereference :: fn(
  */
 find_from :: fn(interpreter : ptr[mut Interpreter], scope : ptr[mut Node], text : u8[]) -> ptr[mut Node]? {
     if text.count > 0 && text[0] == cast[u8]('\\') {
-        return find(interpreter, text_of(text))
+        return find(interpreter, string_of_bytes(text))
     }
     if text.count <= 4 {
         segment : u32 = 0

@@ -832,7 +832,7 @@ say_local :: fn(session : ptr[mut Debugging], name : string) {
         return void
     }
     show_value(&showing, 0, held[0..<held.count], SHOW_DEPTH)
-    shown :: if value.count > 0 { string_of(&value[0], value.count) } else { "" }
+    shown :: string_of_bytes(value)
     say(shell, message("% = %", name, shown))
 }
 

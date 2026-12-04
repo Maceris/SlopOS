@@ -730,7 +730,7 @@ register_volume :: fn(
     if name.count == 0 || name.count > VOLUME_NAME_BYTES {
         return .Error(.InvalidName)
     }
-    found :: find_volume(container, string_of(&name[0], name.count))?
+    found :: find_volume(container, string_of_bytes(name))?
     if found is_some {
         return .Error(.AlreadyExists)
     }

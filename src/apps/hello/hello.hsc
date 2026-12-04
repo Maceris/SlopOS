@@ -178,7 +178,7 @@ check_settings :: fn(settings : config.Config[HelloSettings]) {
     defer runtime.array_free(&author_storage)
     author :: match config.history(settings, port, 0, &author_storage) {
         case Some(kept) => if author_storage.count > 0 {
-            string_of(&author_storage[0], author_storage.count)
+            string_of_bytes(author_storage)
         }
         else {
             "nobody"

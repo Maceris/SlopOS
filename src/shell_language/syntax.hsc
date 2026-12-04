@@ -253,16 +253,6 @@ is_letter :: fn(byte : u8) -> bool {
 }
 
 /**
- * Tell whether a byte is an ASCII digit.
- *
- * @param byte Any byte, 0 included, as char_at gives past the line's end.
- * @return True for 0 to 9.
- */
-is_digit :: fn(byte : u8) -> bool {
-    return byte >= cast[u8]('0') && byte <= cast[u8]('9')
-}
-
-/**
  * Parse a name: a letter or _, then letters, digits, _ and -, as manifests' names are.
  *
  * @param parser The parser, moved past the name.
@@ -1052,7 +1042,7 @@ parse_quoted :: fn(parser : ptr[mut Parser]) -> ptr[mut Node] {
             byte^ = cast[u8]('$')
         }
     }
-    made.text = if text.count > 0 { string_of(&text[0], text.count) } else { "" }
+    made.text = string_of_bytes(text)
     made.value = .Text(made.text)
     return made
 }

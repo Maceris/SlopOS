@@ -253,7 +253,7 @@ search_file :: fn(search : ptr[mut Search], directory : os.Directory, path : str
         if shown > start && held[shown - 1] == cast[u8]('\r') {
             shown -= 1
         }
-        line :: file_tools.string_of_view(string_of(&held[0], held.count), start, shown)
+        line :: file_tools.string_of_view(string_of_bytes(held), start, shown)
         if regex.is_match(&search.pattern, line) && !found(search, path, number, cut(line)) {
             return false
         }

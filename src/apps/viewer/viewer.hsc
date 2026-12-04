@@ -242,7 +242,7 @@ frame :: fn(viewer : ptr[mut Viewer]) {
     }
     // Enter in the path field shows what it names
     if submitted && !viewer.viewing && viewer.typed.count > 0 {
-        path :: strings.clone(text_of(ui.contents(&viewer.typed))) or_else ""
+        path :: strings.clone(string_of_bytes(ui.contents(&viewer.typed))) or_else ""
         runtime.array_reset(&viewer.typed)
         show_file(viewer, path)
         return void
@@ -262,7 +262,7 @@ frame :: fn(viewer : ptr[mut Viewer]) {
 
 /** The folder: its path, Up when it isn't home, and a button for each folder and file in it. */
 folder_frame :: fn(viewer : ptr[mut Viewer], u : ptr[mut ui.Ui]) {
-    folder :: text_of(ui.contents(&viewer.folder))
+    folder :: string_of_bytes(ui.contents(&viewer.folder))
     _ = gui_kit.label_of(u, string.["Home", if folder.count == 0 { "" } else { "/" }, folder], ui.TextStyle.{size = 18})
     if !viewer.has_home {
         _ = ui.label(u, "There's no home to show.")
@@ -310,9 +310,9 @@ folder_frame :: fn(viewer : ptr[mut Viewer], u : ptr[mut ui.Ui]) {
 
 /** The file shown: its path and what's said of it, Back, and its lines, only those on screen made. */
 file_frame :: fn(viewer : ptr[mut Viewer], u : ptr[mut ui.Ui]) {
-    _ = ui.label(u, text_of(ui.contents(&viewer.shown_path)), ui.TextStyle.{size = 18})
+    _ = ui.label(u, string_of_bytes(ui.contents(&viewer.shown_path)), ui.TextStyle.{size = 18})
     if viewer.note.count > 0 {
-        _ = ui.label(u, text_of(ui.contents(&viewer.note)), ui.TextStyle.{size = 13})
+        _ = ui.label(u, string_of_bytes(ui.contents(&viewer.note)), ui.TextStyle.{size = 13})
     }
     // A sound's Play first, so Tab reaches it first
     played := false
@@ -328,7 +328,7 @@ file_frame :: fn(viewer : ptr[mut Viewer], u : ptr[mut ui.Ui]) {
             ui.contents(&viewer.shown_data),
             ui.contents(&viewer.text)
         )
-        gui_kit.log_to(viewer.log, "viewer: copied %", text_of(ui.contents(&viewer.note)))
+        gui_kit.log_to(viewer.log, "viewer: copied %", string_of_bytes(ui.contents(&viewer.note)))
     }
     count :: viewer.lines.count
     range :: ui.list(u, "lines", count, LINE_HEIGHT, ui.Box.{width = ui.grow(), height = ui.grow()})
@@ -369,7 +369,7 @@ start_playing :: fn(viewer : ptr[mut Viewer]) {
     playing :: &viewer.playing
     playing^ = Playing.{end = made.end, port = port}
     if cast[slop_os.Handle](port) == slop_os.NO_HANDLE || !open_stream(viewer) {
-        gui_kit.log_to(viewer.log, "viewer: couldn't play %", text_of(ui.contents(&viewer.shown_path)))
+        gui_kit.log_to(viewer.log, "viewer: couldn't play %", string_of_bytes(ui.contents(&viewer.shown_path)))
         stop_playing(viewer)
         return void
     }
@@ -385,7 +385,7 @@ start_playing :: fn(viewer : ptr[mut Viewer]) {
             return void
         }
     }
-    gui_kit.log_to(viewer.log, "viewer: playing %", text_of(ui.contents(&viewer.shown_path)))
+    gui_kit.log_to(viewer.log, "viewer: playing %", string_of_bytes(ui.contents(&viewer.shown_path)))
 }
 
 /**
@@ -498,7 +498,7 @@ keep_playing :: fn(viewer : ptr[mut Viewer]) {
                 viewer.log,
                 "viewer: played % ms of %, % underruns",
                 viewer.sound_ms,
-                text_of(ui.contents(&viewer.shown_path)),
+                string_of_bytes(ui.contents(&viewer.shown_path)),
                 playing.underruns
             )
             stop_playing(viewer)
@@ -540,12 +540,12 @@ line_of :: fn(viewer : ptr[Viewer], index : usize) -> string {
     if start > end || end > text.count {
         return ""
     }
-    return text_of(text[start..<end])
+    return string_of_bytes(text[start..<end])
 }
 
 /** A name in the folder listed, as its path beneath home, on the heap, never freed. */
 path_beneath :: fn(viewer : ptr[Viewer], name : string) -> string {
-    folder :: text_of(ui.contents(&viewer.folder))
+    folder :: string_of_bytes(ui.contents(&viewer.folder))
     return if folder.count == 0 { name } else { language.joined(language.joined(folder, "/"), name) }
 }
 
@@ -559,7 +559,7 @@ list_folder :: fn(viewer : ptr[mut Viewer]) {
     if !viewer.has_home {
         return void
     }
-    match os.list_directory_in(viewer.home, text_of(ui.contents(&viewer.folder))) {
+    match os.list_directory_in(viewer.home, string_of_bytes(ui.contents(&viewer.folder))) {
         case Ok(listing) => viewer.entries = listing
         case Error(error) => {
             gui_kit.log_to(viewer.log, "viewer: the folder couldn't be listed: %", error)
@@ -612,7 +612,7 @@ show_file :: fn(viewer : ptr[mut Viewer], path : string) {
     shown :: written(viewer, path)
     set_text(viewer, shown)
     if viewer.note.count > 0 {
-        gui_kit.log_to(viewer.log, "viewer: showing %, %", path, text_of(ui.contents(&viewer.note)))
+        gui_kit.log_to(viewer.log, "viewer: showing %, %", path, string_of_bytes(ui.contents(&viewer.note)))
     }
     else {
         gui_kit.log_to(viewer.log, "viewer: showing %", path)
@@ -637,7 +637,7 @@ show_pasted :: fn(viewer : ptr[mut Viewer], pasted : gui_kit.TypedPaste) {
     viewer.shown_hash = pasted.schema
     add_bytes(&viewer.shown_data, pasted.bytes[0..<pasted.bytes.count])
     set_text(viewer, typed_text(viewer, pasted.schema, pasted.bytes[0..<pasted.bytes.count]))
-    gui_kit.log_to(viewer.log, "viewer: showing what was pasted, %", text_of(ui.contents(&viewer.note)))
+    gui_kit.log_to(viewer.log, "viewer: showing what was pasted, %", string_of_bytes(ui.contents(&viewer.note)))
 }
 
 /**
@@ -702,7 +702,7 @@ written :: fn(viewer : ptr[mut Viewer], path : string) -> string {
     unread :: size - cast[u64](filled)
     tail :: if unread > 0 { language.message("\n(% more bytes not read)", unread) } else { "" }
     if is_text(held) {
-        return language.joined(text_of(held), tail)
+        return language.joined(string_of_bytes(held), tail)
     }
     add_bytes(&viewer.note, string_bytes(language.message("% bytes, not text, in hexadecimal", size)))
     return hex_of(held)
@@ -787,7 +787,7 @@ program_name :: fn(viewer : ptr[mut Viewer], index : u32) -> string? {
     answer :: ask(viewer, &out, &into) or_return null
     match answer {
         case Named(given) => {
-            copied :: strings.clone(text_of(os.items(&into, given))) or_return null
+            copied :: strings.clone(string_of_bytes(os.items(&into, given))) or_return null
             return copied
         }
         case _ => return null
@@ -917,7 +917,7 @@ hex_of :: fn(bytes : u8[]) -> string {
     if bytes.count > shown.count {
         add_bytes(&out, string_bytes(language.message("(% more bytes not shown)\n", bytes.count - shown.count)))
     }
-    return if out.count > 0 { string_of(&out[0], out.count) } else { "" }
+    return string_of_bytes(out)
 }
 
 /** Add bytes to the end of an array. */
@@ -941,9 +941,4 @@ truncate :: fn(bytes : ptr[mut u8[..]], count : usize) {
         }
         runtime.array_remove(bytes, bytes.count - 1)
     }
-}
-
-/** Bytes as text, a view of them. */
-text_of :: fn(bytes : u8[]) -> string {
-    return if bytes.count > 0 { string_of(&bytes[0], bytes.count) } else { "" }
 }

@@ -107,8 +107,8 @@ main :: fn(
             at = i
         }
     }
-    user :: as_text(ssh.range(bytes, 0, at))
-    host :: as_text(ssh.range(bytes, at + 1, bytes.count))
+    user :: string_of_bytes(ssh.range(bytes, 0, at))
+    host :: string_of_bytes(ssh.range(bytes, at + 1, bytes.count))
     if user.count == 0 || host.count == 0 || host.count > 255 {
         return .Error(.BadDestination(where))
     }
@@ -290,7 +290,7 @@ events :: fn(client : ptr[mut Client]) {
                     &client.conn,
                     number,
                     .Exec,
-                    as_text(ssh.range(client.command_bytes[0..<4096], 0, client.command_count))
+                    string_of_bytes(ssh.range(client.command_bytes[0..<4096], 0, client.command_count))
                 )
                 ssh.channel_eof(&client.conn, number)
             }
@@ -360,7 +360,7 @@ check_host_key :: fn(client : ptr[mut Client]) -> bool {
     printed :: ssh.fingerprint(offered)
     _ = terminal.write_line(
         &client.console,
-        strings.format("%'s host key is %.", as_text(host), string_of(&printed[0], 50)) or_else ""
+        strings.format("%'s host key is %.", string_of_bytes(host), string_of(&printed[0], 50)) or_else ""
     )
     // Asked again for an empty answer
     trusted := false
@@ -405,7 +405,7 @@ check_host_key :: fn(client : ptr[mut Client]) -> bool {
             for i in cast[usize](0)..<count {
                 ssh.set_byte(kept, old.count + i, ssh.byte_at(line[0..<line.count], i))
             }
-            _ = os.write_entire_file_in(client.directory, ".ssh/known_hosts", string_of(&kept[0], kept.count))
+            _ = os.write_entire_file_in(client.directory, ".ssh/known_hosts", string_of_bytes(kept))
         }
     }
     return true
@@ -458,9 +458,4 @@ ask_password :: fn(client : ptr[mut Client]) {
 /** Give the password typed. */
 give_password #constant_time :: fn(client : ptr[mut Client], typed : u8[]) {
     ssh.give_password(&client.conn, crypto.as_secret(typed))
-}
-
-/** Bytes as text. */
-as_text :: fn(bytes : u8[]) -> string {
-    return if bytes.count > 0 { string_of(&bytes[0], bytes.count) } else { "" }
 }

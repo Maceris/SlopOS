@@ -209,14 +209,14 @@ password_problem :: fn(name : u8[], password : u8[]) -> PasswordProblem? {
     defer zero_bytes(lower)
     for byte, i in password {
         if i < lower.count {
-            lower[i] = ascii_lower(byte)
+            lower[i] = to_lower(byte)
         }
     }
     lowered :: lower[0..<password.count]
     if lowered.count == name.count {
         same := true
         for byte, i in lowered {
-            if i < name.count && byte != ascii_lower(name[i]) {
+            if i < name.count && byte != to_lower(name[i]) {
                 same = false
             }
         }
@@ -228,16 +228,6 @@ password_problem :: fn(name : u8[], password : u8[]) -> PasswordProblem? {
         return .Common
     }
     return null
-}
-
-/**
- * Lowercase an ASCII letter.
- *
- * @param byte Any byte; only ASCII's A to Z are changed, so UTF-8's multibyte sequences pass through whole.
- * @return The byte, A to Z made a to z; any other byte as it was.
- */
-ascii_lower :: fn(byte : u8) -> u8 {
-    return if byte >= cast[u8]('A') && byte <= cast[u8]('Z') { byte + 32 } else { byte }
 }
 
 /**

@@ -180,7 +180,7 @@ take_prompts :: fn(service : ptr[mut Service], into : ptr[mut os.Incoming]) {
                 each.asking = true
                 runtime.log_info(
                     "% asks for a %",
-                    bytes_text(first_of(kept.requester[0..<kept.requester.count], kept.requester_count)),
+                    string_of_bytes(first_of(kept.requester[0..<kept.requester.count], kept.requester_count)),
                     if kept.kind == .Directory {
                         "directory"
                     }
@@ -227,7 +227,7 @@ take_prompts :: fn(service : ptr[mut Service], into : ptr[mut os.Incoming]) {
  */
 append_asking :: fn(status : ptr[mut text_buffer.TextBuffer], asked : ptr[Asked]) {
     text_buffer.append(status, " │ ")
-    text_buffer.append(status, bytes_text(first_of(asked.requester[0..<asked.requester.count], asked.requester_count)))
+    text_buffer.append(status, string_of_bytes(first_of(asked.requester[0..<asked.requester.count], asked.requester_count)))
     text_buffer.append(
         status,
         if asked.kind == .Directory {
@@ -283,7 +283,7 @@ enter_chooser :: fn(service : ptr[mut Service]) {
     )
     runtime.log_info(
         "choosing for %",
-        bytes_text(first_of(asked.requester[0..<asked.requester.count], asked.requester_count))
+        string_of_bytes(first_of(asked.requester[0..<asked.requester.count], asked.requester_count))
     )
     list_chooser(service)
     select_best(service)
@@ -457,15 +457,15 @@ answer_ask :: fn(service : ptr[mut Service], path : u8[]?, new : bool) {
             )
             runtime.log_info(
                 "chose % for %",
-                if chosen.count > 0 { bytes_text(chosen) } else { "the home" },
-                bytes_text(first_of(shown.ask.requester[0..<shown.ask.requester.count], shown.ask.requester_count))
+                if chosen.count > 0 { string_of_bytes(chosen) } else { "the home" },
+                string_of_bytes(first_of(shown.ask.requester[0..<shown.ask.requester.count], shown.ask.requester_count))
             )
         }
         case None => {
             response^ = .Refused
             runtime.log_info(
                 "refused %",
-                bytes_text(first_of(shown.ask.requester[0..<shown.ask.requester.count], shown.ask.requester_count))
+                string_of_bytes(first_of(shown.ask.requester[0..<shown.ask.requester.count], shown.ask.requester_count))
             )
         }
     }
@@ -698,19 +698,19 @@ draw_chooser :: fn(service : ptr[mut Service]) {
     screen.write_at(panel, 1, 2, if asked.kind == .Directory { "Choose a directory" } else { "Choose a file" }, bold)
     storage : u8[256]
     line := text_buffer.make(storage)
-    text_buffer.append(&line, bytes_text(first_of(asked.requester[0..<asked.requester.count], asked.requester_count)))
+    text_buffer.append(&line, string_of_bytes(first_of(asked.requester[0..<asked.requester.count], asked.requester_count)))
     text_buffer.append(&line, if asked.kind == .Directory { " asks for a directory" } else { " asks for a file" })
     text_buffer.append(&line, if asked.write { " it may write, " } else { " it may read, " })
-    text_buffer.append(&line, bytes_text(first_of(asked.purpose[0..<asked.purpose.count], asked.purpose_count)))
+    text_buffer.append(&line, string_of_bytes(first_of(asked.purpose[0..<asked.purpose.count], asked.purpose_count)))
     text_buffer.append(&line, ".")
     screen.write_at(panel, 3, 2, text_buffer.as_string(&line), plain)
     line = text_buffer.make(storage)
     text_buffer.append(&line, "In: home/")
-    text_buffer.append(&line, bytes_text(first_of(chooser.path[0..<chooser.path.count], chooser.path_count)))
+    text_buffer.append(&line, string_of_bytes(first_of(chooser.path[0..<chooser.path.count], chooser.path_count)))
     screen.write_at(panel, 4, 2, text_buffer.as_string(&line), plain)
     line = text_buffer.make(storage)
     text_buffer.append(&line, "Name: ")
-    text_buffer.append(&line, bytes_text(first_of(chooser.filter[0..<chooser.filter.count], chooser.filter_count)))
+    text_buffer.append(&line, string_of_bytes(first_of(chooser.filter[0..<chooser.filter.count], chooser.filter_count)))
     screen.write_at(panel, 5, 2, text_buffer.as_string(&line), plain)
     if asked.keep {
         screen.write_at(
@@ -742,7 +742,7 @@ draw_chooser :: fn(service : ptr[mut Service]) {
             case .Entry => {
                 if item.entry < chooser.entries.count {
                     entry :: &chooser.entries[item.entry]
-                    text_buffer.append(&line, bytes_text(first_of(entry.name[0..<entry.name.count], entry.count)))
+                    text_buffer.append(&line, string_of_bytes(first_of(entry.name[0..<entry.name.count], entry.count)))
                     if entry.directory {
                         text_buffer.append(&line, "/")
                     }
@@ -752,7 +752,7 @@ draw_chooser :: fn(service : ptr[mut Service]) {
                 text_buffer.append(&line, "new file: ")
                 text_buffer.append(
                     &line,
-                    bytes_text(first_of(chooser.filter[0..<chooser.filter.count], chooser.filter_count))
+                    string_of_bytes(first_of(chooser.filter[0..<chooser.filter.count], chooser.filter_count))
                 )
             }
         }
@@ -874,14 +874,4 @@ contains :: fn(name : u8[], part : u8[]) -> bool {
  */
 first_of :: fn(bytes : u8[], count : usize) -> u8[] {
     return if count <= bytes.count { bytes[0..<count] } else { bytes }
-}
-
-/**
- * View bytes as a string, for showing or logging; they aren't checked to be UTF-8.
- *
- * @param bytes The bytes viewed, any of them, not copied.
- * @return A string over the same bytes, good while they are; "" for none.
- */
-bytes_text :: fn(bytes : u8[]) -> string {
-    return if bytes.count > 0 { string_of(&bytes[0], bytes.count) } else { "" }
 }

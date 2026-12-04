@@ -524,7 +524,7 @@ text_from :: fn(bytes : u8[]) -> string {
     if bytes.count == 0 {
         return ""
     }
-    return string_of(&bytes[0], bytes.count)
+    return string_of_bytes(bytes)
 }
 
 // ---- Finding connections (programs.Request.Connect)

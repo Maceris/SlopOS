@@ -82,7 +82,7 @@ attach_debugged :: fn(shell : ptr[mut Shell], tree #escaping : ptr[Node]) -> Res
     }
     program_bytes :: os.items(&into, attached.program)
     program :: if program_bytes.count > 0 {
-        message("%", string_of(&program_bytes[0], program_bytes.count))
+        message("%", string_of_bytes(program_bytes))
     }
     else {
         name

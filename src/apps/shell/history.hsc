@@ -72,6 +72,6 @@ save_history :: fn(shell : ptr[mut Shell], editor : ptr[terminal.LineEditor]) {
     _ = os.write_entire_file_in(
         directory,
         HISTORY_FILE,
-        if contents.count > 0 { string_of(&contents[0], contents.count) } else { "" }
+        string_of_bytes(contents)
     )
 }

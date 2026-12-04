@@ -621,5 +621,5 @@ copy_of :: fn(bytes : u8[]) -> string? {
     if bytes.count == 0 {
         return ""
     }
-    return strings.clone(string_of(&bytes[0], bytes.count)) or_return null
+    return strings.clone(string_of_bytes(bytes)) or_return null
 }

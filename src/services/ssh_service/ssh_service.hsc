@@ -580,15 +580,15 @@ opened_home :: fn(
             }
             remote.home = root.end
             remote.authenticated = true
-            log_line.write(service.log, "ssh_service: % logged in with %", text_of(name), how)
+            log_line.write(service.log, "ssh_service: % logged in with %", string_of_bytes(name), how)
             return true
         }
         case HomeLocked => log_line.write(
             service.log,
             "ssh_service: %'s home is locked until a password login",
-            text_of(name)
+            string_of_bytes(name)
         )
-        case RateLimited(wait) => log_line.write(service.log, "ssh_service: too many tries for %", text_of(name))
+        case RateLimited(wait) => log_line.write(service.log, "ssh_service: too many tries for %", string_of_bytes(name))
         case _ => log_line.write(service.log, "ssh_service: % refused", how)
     }
     return false
@@ -628,9 +628,4 @@ wipe_remote :: fn(remote : ptr[mut Remote]) {
     for &byte in bytes {
         byte^ = 0
     }
-}
-
-/** Bytes as text, for the log. */
-text_of :: fn(bytes : u8[]) -> string {
-    return if bytes.count > 0 { string_of(&bytes[0], bytes.count) } else { "" }
 }

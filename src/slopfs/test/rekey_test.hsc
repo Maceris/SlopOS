@@ -23,7 +23,7 @@ STEP_BLOCKS : u64 : 3
  * @return NEW_PASSPHRASE's bytes.
  */
 new_passphrase :: fn() -> u8[] {
-    return text_of(NEW_PASSPHRASE)
+    return string_bytes(NEW_PASSPHRASE)
 }
 
 /**
@@ -241,7 +241,7 @@ a_snapshot_from_before_keeps_the_old_generations_until_it_goes #test :: fn(t : p
     )?
     testing.require_ok(
         t,
-        slopfs.take_snapshot(container, 2, text_of("before"), 5),
+        slopfs.take_snapshot(container, 2, string_bytes("before"), 5),
         "a snapshot is taken before the new key"
     )?
     floor :: testing.require_ok(
@@ -257,7 +257,7 @@ a_snapshot_from_before_keeps_the_old_generations_until_it_goes #test :: fn(t : p
     testing.expect_none(t, kept, "a snapshot from before the volume was sealed again keeps the old generations")
     testing.require_ok(
         t,
-        slopfs.delete_snapshot(container, 2, text_of("before"), null),
+        slopfs.delete_snapshot(container, 2, string_bytes("before"), null),
         "the snapshot from before is deleted"
     )?
     dropped :: testing.require_ok(

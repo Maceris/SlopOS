@@ -1218,7 +1218,7 @@ sentence :: fn(format : string, values : any...) -> string {
             copy[i] = byte
         }
     }
-    return string_of(&copy[0], copy.count)
+    return string_of_bytes(copy)
 }
 
 /**

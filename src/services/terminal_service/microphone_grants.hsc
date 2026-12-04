@@ -151,7 +151,7 @@ grant_microphone :: fn(service : ptr[mut Service], requester : u8[]) -> os.Chann
     watching := os.Outgoing.{}
     os.begin[microphone.Request](&watching)^ = .WaitReleased(granted.id)
     _ = microphone.send_request(end, port, &watching)
-    runtime.log_info("microphone: % holds it", bytes_text(requester))
+    runtime.log_info("microphone: % holds it", string_of_bytes(requester))
     update_status(service)
     return granted.end
 }
@@ -222,7 +222,7 @@ released :: fn(service : ptr[mut Service], id : u32) {
             }
         }
         state.count -= 1
-        runtime.log_info("microphone: % no longer holds it", bytes_text(first_of(gone.name[0..<gone.name.count], gone.count)))
+        runtime.log_info("microphone: % no longer holds it", string_of_bytes(first_of(gone.name[0..<gone.name.count], gone.count)))
         microphone_changed(service)
         return void
     }
@@ -247,7 +247,7 @@ take_back_microphone :: fn(service : ptr[mut Service]) {
         }
         runtime.log_info(
             "microphone: the user took it back from %",
-            bytes_text(first_of(holder.name[0..<holder.name.count], holder.count))
+            string_of_bytes(first_of(holder.name[0..<holder.name.count], holder.count))
         )
         out := os.Outgoing.{}
         os.begin[microphone.Request](&out)^ = .Revoke(holder.id)
@@ -286,7 +286,7 @@ append_microphone :: fn(service : ptr[mut Service], status : ptr[mut text_buffer
         if i > 0 {
             text_buffer.append(status, ", ")
         }
-        text_buffer.append(status, bytes_text(first_of(holder.name[0..<holder.name.count], holder.count)))
+        text_buffer.append(status, string_of_bytes(first_of(holder.name[0..<holder.name.count], holder.count)))
     }
 }
 
@@ -311,7 +311,7 @@ draw_microphone :: fn(service : ptr[mut Service], row : u16) {
         if i > 0 {
             text_buffer.append(&line, ", ")
         }
-        text_buffer.append(&line, bytes_text(first_of(holder.name[0..<holder.name.count], holder.count)))
+        text_buffer.append(&line, string_of_bytes(first_of(holder.name[0..<holder.name.count], holder.count)))
     }
     text_buffer.append(&line, ".")
     screen.write_at(&view(service).screen.panel, row, 2, text_buffer.as_string(&line), terminal.Style.{})

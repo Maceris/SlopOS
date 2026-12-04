@@ -872,7 +872,7 @@ long_text :: fn(count : usize, tail : string) -> string {
             made[at] = byte
         }
     }
-    return string_of(&made[0], made.count)
+    return string_of_bytes(made)
 }
 
 /**

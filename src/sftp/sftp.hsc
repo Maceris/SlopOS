@@ -219,7 +219,7 @@ request :: fn(sftp : ptr[mut Sftp], packet : u8[]) {
             if handle.directory || !handle.writing || offset != handle.position {
                 status(sftp, id, SSH_FX_FAILURE)
             }
-            else if data.count == 0 || os.write(handle.file, string_of(&data[0], data.count)) == null {
+            else if data.count == 0 || os.write(handle.file, string_of_bytes(data)) == null {
                 handle.position += cast[u64](data.count)
                 status(sftp, id, SSH_FX_OK)
             }
@@ -293,7 +293,7 @@ open :: fn(sftp : ptr[mut Sftp], id : u32, path : u8[], directory : bool, flags 
         return void
     }
     handle :: &sftp.handles[free]
-    text :: if path.count > 0 { string_of(&path[0], path.count) } else { "" }
+    text :: string_of_bytes(path)
     if directory {
         listing :: os.list_directory_in(sftp.home, text) or_return status(sftp, id, SSH_FX_NO_SUCH_FILE)
         handle^ = SftpHandle.{used = true, directory = true, listing = listing, listed = true}
@@ -460,7 +460,7 @@ attrs_answer :: fn(sftp : ptr[mut Sftp], id : u32, path : u8[]) {
     directory := path.count == 0
     size := cast[u64](0)
     if path.count > 0 {
-        text :: string_of(&path[0], path.count)
+        text :: string_of_bytes(path)
         match os.path_kind_in(sftp.home, text) {
             case .NOTHING => {
                 status(sftp, id, SSH_FX_NO_SUCH_FILE)

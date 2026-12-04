@@ -443,7 +443,7 @@ answer :: fn(greeter : ptr[mut Greeter], path : u8[]?, new : bool) {
             )
             runtime.log_info(
                 "chose % for %",
-                if chosen.count > 0 { string_of(&chosen[0], chosen.count) } else { "the home" },
+                if chosen.count > 0 { string_of_bytes(chosen) } else { "the home" },
                 text(&asking.requester)
             )
         }

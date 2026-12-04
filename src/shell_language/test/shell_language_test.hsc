@@ -108,7 +108,7 @@ draw_line :: fn(source : ptr[mut testing.Source], most : usize) -> string {
             runtime.array_add(&made, byte)
         }
     }
-    line :: if made.count > 0 { string_of(&made[0], made.count) } else { "" }
+    line :: string_of_bytes(made)
     testing.show(source, line)
     return line
 }
@@ -131,7 +131,7 @@ draw_text :: fn(source : ptr[mut testing.Source], most : usize) -> string {
             runtime.array_add(&made, byte)
         }
     }
-    return if made.count > 0 { string_of(&made[0], made.count) } else { "" }
+    return string_of_bytes(made)
 }
 
 /**

@@ -1086,7 +1086,7 @@ path_of :: fn(into : ptr[os.Incoming], path : slop_os.Relative[u8]) -> string? {
     if bytes.count == 0 || bytes.count > files.PATH_BYTES {
         return null
     }
-    return string_of(&bytes[0], bytes.count)
+    return string_of_bytes(bytes)
 }
 
 /**
@@ -2587,7 +2587,7 @@ serve_control :: fn(server : ptr[mut Server], index : usize, into : ptr[mut os.I
                     response = open_issued(
                         server,
                         asked,
-                        if bytes.count == 0 { "" } else { string_of(&bytes[0], bytes.count) }
+                        string_of_bytes(bytes)
                     )
                 }
             }

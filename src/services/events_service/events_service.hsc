@@ -895,7 +895,7 @@ show :: fn(service : ptr[mut Service], source : ptr[Source], entries #escaping :
         else if kind == slop_os_abi.EVENTS_RECORD {
             runtime.array_reset(&text)
             level :: render(service, entries, at, &source.formats, source.texts, instance, &text)
-            shown :: text_of(text)
+            shown :: string_of_bytes(text)
             if level == cast[u8](runtime.LogLevel.INFO) {
                 log_line.write(service.log, "%: %", name_of(source), shown)
             }
@@ -1159,7 +1159,7 @@ write_file :: fn(service : ptr[mut Service], source : ptr[mut Source], bytes : u
         case Ok(opened) => opened
         case Error(error) => return false
     }
-    written :: os.write(file, text_of(bytes))
+    written :: os.write(file, string_of_bytes(bytes))
     os.close(file)
     if written != null {
         return false
@@ -1191,7 +1191,7 @@ path_of :: fn(source : ptr[Source], extension : string, storage : ptr[mut u8[64]
             count += 1
         }
     }
-    return text_of(part(storage^, 0, count))
+    return string_of_bytes(part(storage^, 0, count))
 }
 
 /**
@@ -1218,16 +1218,6 @@ part :: fn(bytes : u8[], at : usize, count : usize) -> u8[] {
 none_bytes :: fn() -> u8[] {
     none : u8[]
     return none
-}
-
-/**
- * View bytes as a string, without copying or checking them.
- *
- * @param bytes The bytes viewed, taken as text whatever they hold; not copied.
- * @return A string of them, good while they are; "" for none.
- */
-text_of :: fn(bytes : u8[]) -> string {
-    return if bytes.count > 0 { string_of(&bytes[0], bytes.count) } else { "" }
 }
 
 /**
@@ -1393,7 +1383,7 @@ render :: fn(
                 && format.offset == record.format
                 && format.at + format.count <= texts.count
                 && format.count > 0 {
-                format_string = text_of(part(texts, format.at, format.count))
+                format_string = string_of_bytes(part(texts, format.at, format.count))
                 break
             }
         }
@@ -1403,7 +1393,7 @@ render :: fn(
         value :: if arguments.count > 0 { arguments[0].value } else { none_bytes() }
         text_count :: cast[usize](word_of(value, 0))
         distance :: cast[usize](word_of(value, 8))
-        format_string = text_of(part(value, distance, text_count))
+        format_string = string_of_bytes(part(value, distance, text_count))
         start = 1
     }
     if start <= arguments.count {

@@ -990,7 +990,7 @@ write_line :: fn(state : ptr[mut State], which : usize) {
     bytes :: line^
     text := ""
     if bytes.count > 0 {
-        text = string_of(&bytes[0], bytes.count)
+        text = string_of_bytes(bytes)
     }
     if state.output == .Log {
         log_line.write(state.log, "%: %", state.name, text)

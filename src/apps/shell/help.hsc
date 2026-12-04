@@ -147,7 +147,7 @@ program_names :: fn(shell : ptr[mut Shell]) -> string[] {
             case Named(name) => {
                 bytes :: os.items(&into, name)
                 if bytes.count > 0 {
-                    runtime.array_add(&shell.names, strings.clone(string_of(&bytes[0], bytes.count)) or_else "")
+                    runtime.array_add(&shell.names, strings.clone(string_of_bytes(bytes)) or_else "")
                 }
             }
             case _ => break

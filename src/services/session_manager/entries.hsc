@@ -230,7 +230,7 @@ copied_name :: fn(name : string) -> string {
     if kept.count == 0 {
         return ""
     }
-    return string_of(&kept[0], kept.count)
+    return string_of_bytes(kept)
 }
 
 /**

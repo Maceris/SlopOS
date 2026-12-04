@@ -377,7 +377,7 @@ take_typed :: fn(client : ptr[mut Client]) {
             if given.bytes > 0 && given.bytes <= cast[u64](storage.count) && given.schema[0] == 0x5a {
                 kept :: storage[0..<cast[usize](given.bytes)]
                 if slop_os.memory_read(given.data, 0, kept) is_ok {
-                    runtime.log_info("% took typed data: %", client.name, string_of(&kept[0], kept.count))
+                    runtime.log_info("% took typed data: %", client.name, string_of_bytes(kept))
                 }
             }
         }

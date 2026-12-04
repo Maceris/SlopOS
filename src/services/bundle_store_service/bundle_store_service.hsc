@@ -322,7 +322,7 @@ serve :: fn(service : ptr[mut Store], index : usize, into : ptr[mut os.Incoming]
             }
             case Put(put) => response^ = if store_object(service, put) { .Done } else { .Refused }
             case Pin(pin) => {
-                name :: as_text(os.items(into, pin.name))
+                name :: string_of_bytes(os.items(into, pin.name))
                 response^ = if valid_name(name) && write_hash(service, "pins", name, pin.hash) {
                     .Done
                 }
@@ -331,7 +331,7 @@ serve :: fn(service : ptr[mut Store], index : usize, into : ptr[mut os.Incoming]
                 }
             }
             case Unpin(name_bytes) => {
-                name :: as_text(os.items(into, name_bytes))
+                name :: string_of_bytes(os.items(into, name_bytes))
                 path_storage : u8[80]
                 path :: path_in("pins/", name, &path_storage)
                 response^ = if valid_name(name) && os.delete_file_in(service.directory, path) == null {
@@ -1068,7 +1068,7 @@ store_object :: fn(service : ptr[mut Store], put : bundle_store.PutOf) -> bool {
             break
         }
         piece :: chunk[0..<length]
-        if (slop_os.memory_read(put.data, done, piece) is_error) || os.write(file, as_text(piece)) != null {
+        if (slop_os.memory_read(put.data, done, piece) is_error) || os.write(file, string_of_bytes(piece)) != null {
             whole = false
             break
         }
@@ -1477,14 +1477,4 @@ ends_with :: fn(text : string, end : string) -> bool {
         }
     }
     return true
-}
-
-/**
- * Give bytes as text, without checking they're UTF-8.
- *
- * @param bytes The bytes, kept by the caller; the view points into them, so they must outlive it.
- * @return A view of them, good while they are; "" for none.
- */
-as_text :: fn(bytes : u8[]) -> string {
-    return if bytes.count > 0 { string_of(&bytes[0], bytes.count) } else { "" }
 }

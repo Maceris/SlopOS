@@ -150,9 +150,9 @@ shared :: fn(service : ptr[mut Service], given : os.Channel[grant.Grant]) {
     runtime.log_info(
         "% %, % shared/% in the owner's home",
         if service.unsharing { "took a member out of" } else { "shared" },
-        bytes_text(name),
+        string_of_bytes(name),
         if linked { "linked" } else { "couldn't link" },
-        bytes_text(name)
+        string_of_bytes(name)
     )
     end_share_form(service)
 }
@@ -216,9 +216,9 @@ draw_share_form :: fn(service : ptr[mut Service], whole : bool) {
     screen.write_at(panel, top + 1, 2, "Member:", plain)
     typed :: field_bytes(service)
     name :: first_of(service.share_name[0..<service.share_name.count], service.share_name_count)
-    screen.write_at(panel, top, column, bytes_text(if service.setup == .ShareName { typed } else { name }), plain)
+    screen.write_at(panel, top, column, string_of_bytes(if service.setup == .ShareName { typed } else { name }), plain)
     if service.setup == .ShareMember {
-        screen.write_at(panel, top + 1, column, bytes_text(typed), plain)
+        screen.write_at(panel, top + 1, column, string_of_bytes(typed), plain)
     }
     if service.message_count > 0 {
         screen.write_at(panel, top + 3, 2, string_of(&service.message[0], service.message_count), plain)

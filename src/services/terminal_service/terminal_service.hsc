@@ -1154,7 +1154,7 @@ show_input :: fn(service : ptr[mut Service]) {
             vt.append_line_break(&out)
         }
         if cluster.count > 0 {
-            text_buffer.append(&out, string_of(&cluster[0], cluster.count))
+            text_buffer.append(&out, string_of_bytes(cluster))
         }
         emit_program(service, &out)
         at = end
@@ -1277,7 +1277,7 @@ write :: fn(service : ptr[mut Service], into : ptr[os.Incoming], text : terminal
             cluster :: shown.bytes[0..<shown.count]
             screen.put(&view(service).screen, cluster, shown.columns, style)
             if cluster.count > 0 {
-                text_buffer.append(&out, string_of(&cluster[0], cluster.count))
+                text_buffer.append(&out, string_of_bytes(cluster))
             }
         }
         emit_program(service, &out)
@@ -1480,7 +1480,7 @@ draw_status :: fn(service : ptr[mut Service]) {
     vt.append_style(&out, terminal.Style.{attributes = terminal.INVERSE})
     status :: screen.status_text(&view(service).screen)
     if status.count > 0 {
-        text_buffer.append(&out, string_of(&status[0], status.count))
+        text_buffer.append(&out, string_of_bytes(status))
     }
     vt.append_clear_to_end(&out)
     vt.append_style(&out, terminal.Style.{})
@@ -3488,7 +3488,7 @@ draw_setup :: fn(service : ptr[mut Service], whole : bool) {
     screen.write_at(panel, 1, 2, "First-boot setup", bold)
     if service.setup == .Code {
         screen.write_at(panel, 3, 2, "The administrator's account is made. Its recovery code, shown this once:", plain)
-        screen.write_at(panel, 5, 6, string_of(&service.code[0], service.code.count), bold)
+        screen.write_at(panel, 5, 6, string_of_bytes(service.code), bold)
         screen.write_at(
             panel,
             7,
@@ -3585,13 +3585,13 @@ draw_login :: fn(service : ptr[mut Service], whole : bool) {
     typed :: field_bytes(service)
     if service.setup == .LoginName {
         if typed.count > 0 {
-            screen.write_at(panel, name_row, field_column, string_of(&typed[0], typed.count), plain)
+            screen.write_at(panel, name_row, field_column, string_of_bytes(typed), plain)
         }
     }
     else {
         name :: name_bytes(service)
         if name.count > 0 {
-            screen.write_at(panel, name_row, field_column, string_of(&name[0], name.count), plain)
+            screen.write_at(panel, name_row, field_column, string_of_bytes(name), plain)
         }
         dots(panel, name_row + 1, field_column, if service.setup == .LoggingIn { 8 } else { clusters(typed) })
     }

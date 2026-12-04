@@ -1596,7 +1596,7 @@ show :: fn(interpreter : ptr[mut Interpreter], value : Value) {
             text_buffer.append(&out, "0x")
             text_buffer.append_unsigned(&out, number, 16)
         }
-        case String(text) => text_buffer.append(&out, text_of(text.data))
+        case String(text) => text_buffer.append(&out, string_of_bytes(text.data))
         case Buffer(bytes) => {
             text_buffer.append(&out, "buffer:")
             for byte in bytes.data {
@@ -1691,7 +1691,7 @@ osi :: fn(interpreter : ptr[mut Interpreter], arguments : Value[]) -> Result[Val
     }
     match arguments[0] {
         case String(text) => {
-            asked :: text_of(text.data)
+            asked :: string_of_bytes(text.data)
             for known in WINDOWS_INTERFACES {
                 if known == asked {
                     return .Ok(.Integer(ones(interpreter)))

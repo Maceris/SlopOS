@@ -151,7 +151,7 @@ revoke :: fn(service : ptr[mut Service], kept : Kept) {
     match ask_home(home, port, &out, &into) {
         case Done => runtime.log_info(
             "revoked a kept grant of %",
-            bytes_text(first_of(kept.path[0..<kept.path.count], kept.count))
+            string_of_bytes(first_of(kept.path[0..<kept.path.count], kept.count))
         )
         case _ => runtime.log_info("couldn't revoke a kept grant")
     }
@@ -179,7 +179,7 @@ draw_grants :: fn(service : ptr[mut Service]) {
         }
         storage : u8[PATH_BYTES + 32]
         line := text_buffer.make(storage)
-        text_buffer.append(&line, bytes_text(first_of(kept.path[0..<kept.path.count], kept.count)))
+        text_buffer.append(&line, string_of_bytes(first_of(kept.path[0..<kept.path.count], kept.count)))
         text_buffer.append(&line, if kept.write { "   may write" } else { "   may read" })
         screen.write_at(
             panel,

@@ -1469,11 +1469,6 @@ take_event :: fn(compositor : ptr[mut Compositor], event : seat.Event, text : u8
     }
 }
 
-/** Bytes as text, for an event's. */
-string_of_bytes :: fn(bytes : u8[]) -> string {
-    return if bytes.count > 0 { string_of(&bytes[0], bytes.count) } else { "" }
-}
-
 /** A seat position, 0 to seat.POSITION_MAX, as a pixel on a screen of a size. */
 scaled :: fn(value : i32, size : u32) -> i32 {
     return cast[i32](cast[i64](value) * cast[i64](size) / (cast[i64](seat.POSITION_MAX) + 1))

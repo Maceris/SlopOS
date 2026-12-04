@@ -19,9 +19,9 @@ a_volume_made_at_run_time_is_registered_once_by_its_name #test :: fn(t : ptr[mut
     mounting :: slopfs.mount(device)
     container :: testing.require_ok(t, mounting, "a formatted disk mounts")?
     defer slopfs.unmount(container)
-    registering :: slopfs.register_volume(container, text_of("plain"), key_of_volume(), 5, .None)
+    registering :: slopfs.register_volume(container, string_bytes("plain"), key_of_volume(), 5, .None)
     require_done(t, registering, "a new container registers a volume")?
-    again :: slopfs.register_volume(container, text_of("plain"), key_of_volume(), 5, .None)
+    again :: slopfs.register_volume(container, string_bytes("plain"), key_of_volume(), 5, .None)
     testing.expect_error(t, again, .AlreadyExists, "a volume's name is its own: the same name isn't registered twice")
     return .Ok
 }
@@ -31,9 +31,9 @@ volumes_made_at_run_time_are_filled_and_read_back_after_a_mount #test :: fn(t : 
     defer free_device(device)
     mounting :: slopfs.mount(device)
     container := testing.require_ok(t, mounting, "a formatted disk mounts")?
-    registering :: slopfs.register_volume(container, text_of("plain"), key_of_volume(), 5, .None)
+    registering :: slopfs.register_volume(container, string_bytes("plain"), key_of_volume(), 5, .None)
     plain :: testing.require_ok(t, registering, "a new container registers a volume")?
-    registering_sealed :: slopfs.register_volume(container, text_of("sealed"), key_of_volume(), 5, .Aes256Gcm)
+    registering_sealed :: slopfs.register_volume(container, string_bytes("sealed"), key_of_volume(), 5, .Aes256Gcm)
     sealed :: testing.require_ok(t, registering_sealed, "a new container registers an encrypted volume")?
     reading :: slopfs.volume_record(container, sealed)
     record := testing.require_ok(t, reading, "a registered volume's record reads")?
@@ -70,7 +70,7 @@ volumes_made_at_run_time_are_filled_and_read_back_after_a_mount #test :: fn(t : 
         require_done(t, filling, "a registered volume is filled with its root directory")?
         creating :: slopfs.create(volume, slopfs.ROOT_OBJECT, "made.txt", .File)
         file :: testing.require_ok(t, creating, "a filled volume makes a file in its root")?
-        writing :: slopfs.write(volume, file, 0, text_of(MADE_TEXT))
+        writing :: slopfs.write(volume, file, 0, string_bytes(MADE_TEXT))
         require_done(t, writing, "a filled volume writes a file")?
     }
     require_commit(t, container, "the filled volumes commit")?
@@ -108,7 +108,7 @@ volumes_made_at_run_time_are_filled_and_read_back_after_a_mount #test :: fn(t : 
             testing.fail(t, "a read gives at most the buffer's bytes")
             return .Error(.Failed)
         }
-        testing.expect_none(t, difference(back[0..<got], text_of(MADE_TEXT)), "the file reads as written")
+        testing.expect_none(t, difference(back[0..<got], string_bytes(MADE_TEXT)), "the file reads as written")
     }
     return .Ok
 }

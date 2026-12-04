@@ -182,7 +182,7 @@ frame :: fn(greeter : ptr[mut Greeter]) {
     kept :: greeter.message[0..<MESSAGE_BYTES]
     message :: if greeter.message_count <= kept.count { kept[0..<greeter.message_count] } else { kept }
     if message.count > 0 {
-        _ = ui.label(u, string_of(&message[0], message.count))
+        _ = ui.label(u, string_of_bytes(message))
     }
     ui.close(u)
     events :: gui_kit.finish(greeter.window)
@@ -289,11 +289,6 @@ start_session :: fn(greeter : ptr[mut Greeter], home : os.Channel[dir.Dir]) {
             say(greeter, "The session couldn't be started.")
         }
     }
-}
-
-/** Bytes as text. */
-string_of_bytes :: fn(bytes : u8[]) -> string {
-    return if bytes.count > 0 { string_of(&bytes[0], bytes.count) } else { "" }
 }
 
 /**

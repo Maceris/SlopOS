@@ -227,7 +227,7 @@ save :: fn(editor : ptr[mut Editor]) {
     os.file_seek(editor.file, 0)
     written := true
     if editor.text.count > 0 {
-        written = os.write(editor.file, string_of(&editor.text[0], editor.text.count)) is_none
+        written = os.write(editor.file, string_of_bytes(editor.text)) is_none
     }
     if written && (os.file_set_size(editor.file, cast[u64](editor.text.count)) is_none) {
         editor.modified = false
@@ -389,7 +389,7 @@ find :: fn(editor : ptr[mut Editor]) {
             return void
         }
     }
-    editor.note = (strings.format("\"%\" isn't there", string_of(&wanted[0], wanted.count)) or_else "")
+    editor.note = (strings.format("\"%\" isn't there", string_of_bytes(wanted)) or_else "")
 }
 
 /**
@@ -813,7 +813,7 @@ draw :: fn(editor : ptr[mut Editor]) {
         if shown < editor.starts.count {
             part :: visible(line_bytes(editor, shown), editor.left, editor.columns)
             if part.count > 0 {
-                _ = terminal.write(&editor.console, string_of(&part[0], part.count))
+                _ = terminal.write(&editor.console, string_of_bytes(part))
             }
         }
     }
@@ -827,7 +827,7 @@ draw :: fn(editor : ptr[mut Editor]) {
     if cut.count > 0 {
         _ = terminal.write(
             &editor.console,
-            string_of(&cut[0], cut.count),
+            string_of_bytes(cut),
             protocol.Style.{attributes = protocol.INVERSE}
         )
     }
@@ -858,7 +858,7 @@ draw :: fn(editor : ptr[mut Editor]) {
  */
 status_text :: fn(editor : ptr[Editor]) -> string {
     if editor.finding {
-        query :: if editor.query.count > 0 { string_of(&editor.query[0], editor.query.count) } else { "" }
+        query :: string_of_bytes(editor.query)
         return (strings.format("find: %", query) or_else "")
     }
     if editor.note.count > 0 {

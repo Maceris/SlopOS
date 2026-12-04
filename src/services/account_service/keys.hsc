@@ -60,7 +60,7 @@ add_key :: fn(service : ptr[mut Service], name : u8[], line : u8[]) -> accounts.
             if length > into.count || !write_keys(service, name, into[0..<length]) {
                 return .Failed
             }
-            log_line.write(service.log, "account_service: added a key to %", name_text(name))
+            log_line.write(service.log, "account_service: added a key to %", string_of_bytes(name))
             return .Done
         }
         case NotAKey => return .KeyRefused
@@ -92,7 +92,7 @@ remove_key :: fn(service : ptr[mut Service], name : u8[], fingerprint : u8[]) ->
     if length > into.count || !write_keys(service, name, into[0..<length]) {
         return .Failed
     }
-    log_line.write(service.log, "account_service: removed a key from %", name_text(name))
+    log_line.write(service.log, "account_service: removed a key from %", string_of_bytes(name))
     return .Done
 }
 
@@ -129,7 +129,7 @@ write_keys :: fn(service : ptr[mut Service], name : u8[], keys : u8[]) -> bool {
     kept : u8[PATH_BYTES]
     fresh_path :: path_of(name, KEYS_NEW_SUFFIX, &fresh)
     kept_path :: path_of(name, KEYS_SUFFIX, &kept)
-    contents :: if keys.count > 0 { string_of(&keys[0], keys.count) } else { "" }
+    contents :: string_of_bytes(keys)
     if os.write_entire_file_in(service.store, fresh_path, contents) is_some {
         return false
     }
@@ -137,11 +137,6 @@ write_keys :: fn(service : ptr[mut Service], name : u8[], keys : u8[]) -> bool {
         return false
     }
     return sync_store(service)
-}
-
-/** A name's bytes as text, for the log. */
-name_text :: fn(name : u8[]) -> string {
-    return if name.count > 0 { string_of(&name[0], name.count) } else { "" }
 }
 
 /** The most homes whose secrets are kept for key logins, each unlocked since the service started. */
@@ -218,7 +213,7 @@ open_home_by_key :: fn(service : ptr[mut Service], name : u8[], blob : u8[]) -> 
             return match open_volume_with(service, name, &kept.secret) {
                 case OpenedFiles(root) => {
                     join_shares(service, &record, &kept.secret, root.end)
-                    log_line.write(service.log, "account_service: opened %'s home for a key", name_text(name))
+                    log_line.write(service.log, "account_service: opened %'s home for a key", string_of_bytes(name))
                     accounts.Response.OpenedHome(root)
                 }
                 case _ => .Failed

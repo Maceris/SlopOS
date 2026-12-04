@@ -195,7 +195,7 @@ serve :: fn(
         match os.message_of[protocol.Request](into)^ {
             case BudgetFor(named) => {
                 bytes :: os.items(into, named)
-                name :: if bytes.count == 0 { "" } else { string_of(&bytes[0], bytes.count) }
+                name :: string_of_bytes(bytes)
                 out := os.Outgoing.{}
                 response :: os.begin[protocol.Response](&out)
                 response^ = .NoBudget
@@ -207,7 +207,7 @@ serve :: fn(
             }
             case SplittableBudgetFor(named) => {
                 bytes :: os.items(into, named)
-                name :: if bytes.count == 0 { "" } else { string_of(&bytes[0], bytes.count) }
+                name :: string_of_bytes(bytes)
                 out := os.Outgoing.{}
                 response :: os.begin[protocol.Response](&out)
                 response^ = .NoBudget

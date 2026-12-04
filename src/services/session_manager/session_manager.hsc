@@ -1273,7 +1273,7 @@ launch_gui :: fn(
     grants.programs = if first { programs_connection(sessions, number) } else { finding_connection(sessions, number) }
     if open.count > 0 {
         // A view of the caller's bytes: the launch copies values to the program's arguments
-        grants.open = string_of(&open[0], open.count)
+        grants.open = string_of_bytes(open)
     }
     // The fonts, shared with every GUI program's rather than built into each (decisions/0193, 16f)
     fonts : os.NamedGrant[gui_programs.FONT_COUNT]
@@ -1412,7 +1412,7 @@ start_program :: fn(
     return launch_gui(
         sessions,
         number,
-        if name.count > 0 { string_of(&name[0], name.count) } else { "" },
+        string_of_bytes(name),
         starting.home,
         open,
         null,
@@ -1579,7 +1579,7 @@ open_session :: fn(
     else {
         runtime.log_info(
             "a session for %, in %",
-            string_of(&user[0], user.count),
+            string_of_bytes(user),
             locale_of(&sessions.sessions[number])
         )
     }
@@ -1656,7 +1656,7 @@ start_sftp :: fn(
         }
     }
     sessions.sessions[number] = made
-    runtime.log_info("an SFTP session for %", string_of(&user[0], user.count))
+    runtime.log_info("an SFTP session for %", string_of_bytes(user))
     maybe :: prepare(sessions, cast[u32](number), "sftp_server")
     if maybe is_none {
         close_session(sessions, cast[u32](number))
@@ -1934,7 +1934,7 @@ launch_shell :: fn(
     grants := ShellGrants.{log = duplicate_log(sessions.log), session_terminal = given_terminal, home = home}
     if command.count > 0 {
         // A view of the caller's bytes: the launch copies values to the shell's arguments
-        grants.command = string_of(&command[0], command.count)
+        grants.command = string_of_bytes(command)
     }
     if cast[usize](number) < sessions.sessions.count {
         grants.cpu_budget = budget_copy(sessions.sessions[cast[usize](number)].cpu_budget, true)
@@ -2153,7 +2153,7 @@ find_program :: fn(sessions : ptr[mut Manager], name : u8[]) -> programs.Respons
     if name.count == 0 || name.count > programs.MAX_NAME {
         return .Missing
     }
-    found :: bundle_named(sessions, string_of(&name[0], name.count)) or_return .Missing
+    found :: bundle_named(sessions, string_of_bytes(name)) or_return .Missing
     referred : bundle.Hash[..]
     defer runtime.array_free(&referred)
     read :: refers_of(sessions, found, &referred)
@@ -2213,7 +2213,7 @@ entry_of :: fn(sessions : ptr[mut Manager], name : u8[]) -> programs.Response {
     if name.count == 0 || name.count > programs.MAX_NAME {
         return .Missing
     }
-    found :: bundle_named(sessions, string_of(&name[0], name.count)) or_return .Missing
+    found :: bundle_named(sessions, string_of_bytes(name)) or_return .Missing
     referred : bundle.Hash[..]
     defer runtime.array_free(&referred)
     read :: refers_of(sessions, found, &referred)
@@ -2235,7 +2235,7 @@ manifest_of :: fn(sessions : ptr[mut Manager], name : u8[]) -> programs.Response
     if name.count == 0 || name.count > programs.MAX_NAME {
         return .Missing
     }
-    found :: bundle_named(sessions, string_of(&name[0], name.count)) or_return .Missing
+    found :: bundle_named(sessions, string_of_bytes(name)) or_return .Missing
     referred : bundle.Hash[..]
     defer runtime.array_free(&referred)
     read :: refers_of(sessions, found, &referred)
@@ -2281,7 +2281,7 @@ program_documentation :: fn(sessions : ptr[mut Manager], name : u8[]) -> program
     if name.count == 0 || name.count > programs.MAX_NAME {
         return .Missing
     }
-    found :: bundle_named(sessions, string_of(&name[0], name.count)) or_return .Missing
+    found :: bundle_named(sessions, string_of_bytes(name)) or_return .Missing
     referred : bundle.Hash[..]
     defer runtime.array_free(&referred)
     read :: refers_of(sessions, found, &referred)
@@ -2312,7 +2312,7 @@ program_debug_file :: fn(sessions : ptr[mut Manager], name : u8[]) -> programs.R
     if name.count == 0 || name.count > programs.MAX_NAME {
         return .Missing
     }
-    found :: bundle_named(sessions, string_of(&name[0], name.count)) or_return .Missing
+    found :: bundle_named(sessions, string_of_bytes(name)) or_return .Missing
     referred : bundle.Hash[..]
     defer runtime.array_free(&referred)
     read :: refers_of(sessions, found, &referred)
@@ -2756,7 +2756,7 @@ serve_pending :: fn(sessions : ptr[mut Manager], at : usize, name : u8[]) {
     if powerbox.send_request(made.powerbox_end, made.powerbox_port, &out) != null {
         return void
     }
-    named :: if name.count > 0 { string_of(&name[0], name.count) } else { "" }
+    named :: string_of_bytes(name)
     runtime.log_info("named a powerbox connection by its program's launch: %", named)
 }
 
@@ -3231,7 +3231,7 @@ locale_named :: fn(bytes : u8[]) -> string? {
         return null
     }
     for name in string.["en-US", "en-GB"] {
-        if string_of(&bytes[0], bytes.count) == name {
+        if string_of_bytes(bytes) == name {
             return name
         }
     }

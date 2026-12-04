@@ -73,7 +73,7 @@ describe :: fn(location := #caller_location) -> string {
     if text.count == 0 {
         return ""
     }
-    return string_of(&text[0], text.count)
+    return string_of_bytes(text)
 }
 
 /**

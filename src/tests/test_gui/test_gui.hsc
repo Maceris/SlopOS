@@ -82,7 +82,7 @@ main :: fn(log : slop_os.DebugLog?, compositor : os.Channel[connector.Connector]
                 held :: name[0..<name.count]
                 runtime.log_info(
                     "submitted %, % bytes of password",
-                    if held.count > 0 { string_of(&held[0], held.count) } else { "" },
+                    string_of_bytes(held),
                     password.count
                 )
                 runtime.array_reset(&name)

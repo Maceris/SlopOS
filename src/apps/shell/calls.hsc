@@ -1027,7 +1027,7 @@ option_name :: fn(name : string) -> string {
     if changed.count == 0 {
         return name
     }
-    return string_of(&changed[0], changed.count)
+    return string_of_bytes(changed)
 }
 
 /**

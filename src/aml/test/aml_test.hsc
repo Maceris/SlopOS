@@ -284,7 +284,7 @@ name_integer :: fn(a : ptr[mut Assembler], n : string, value : u64) {
 text_from :: fn(result : Result[aml.Value, aml.Error]) -> string {
     match result {
         case Ok(value) => match value {
-            case String(text) => return aml.text_of(text.data)
+            case String(text) => return string_of_bytes(text.data)
             case _ => return ""
         }
         case Error(_) => return ""
@@ -755,7 +755,7 @@ notify_debug_and_interfaces #test :: fn(t : ptr[mut testing.T]) -> testing.Outco
     testing.expect_eq(t, host.notified, 0x80, "the host is notified with 0x80")
     testing.expect_eq(
         t,
-        aml.text_of(host.debug[0..<host.debug.count]),
+        string_of_bytes(host.debug[0..<host.debug.count]),
         "hello",
         "the debug object shows the host hello"
     )

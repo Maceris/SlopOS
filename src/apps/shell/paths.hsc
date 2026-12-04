@@ -63,7 +63,7 @@ meant_path :: fn(shell : ptr[mut Shell], given : string) -> string? {
         match os.message_of[dir.Response](&listed)^ {
             case Listed(entry) => {
                 bytes :: os.items(&listed, entry.name)
-                name :: if bytes.count > 0 { string_of(&bytes[0], bytes.count) } else { "" }
+                name :: string_of_bytes(bytes)
                 if name != typed && folded_same(name, typed) {
                     if found is_some {
                         return null

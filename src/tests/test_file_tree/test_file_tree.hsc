@@ -164,7 +164,7 @@ make_reading :: fn(directory : os.Directory) -> bool {
         }
     }
     if long.count == 0
-        || (os.write_entire_file_in(directory, "reading/long.txt", string_of(&long[0], long.count)) is_some) {
+        || (os.write_entire_file_in(directory, "reading/long.txt", string_of_bytes(long)) is_some) {
         return false
     }
     if os.write_entire_file_in(directory, "reading/todo.txt", "first\nTODO: water the plants\nlast\n") is_some {
@@ -174,7 +174,7 @@ make_reading :: fn(directory : os.Directory) -> bool {
     for i in 0..<32 {
         bytes[i] = cast[u8](i)
     }
-    if os.write_entire_file_in(directory, "reading/bytes.bin", string_of(&bytes[0], bytes.count)) is_some {
+    if os.write_entire_file_in(directory, "reading/bytes.bin", string_of_bytes(bytes)) is_some {
         return false
     }
     if !make_tone(directory) {
@@ -194,5 +194,5 @@ make_reading :: fn(directory : os.Directory) -> bool {
     if written.count == 0 {
         return false
     }
-    return os.write(file, string_of(&written[0], written.count)) is_none
+    return os.write(file, string_of_bytes(written)) is_none
 }

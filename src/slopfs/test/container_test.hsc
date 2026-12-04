@@ -818,5 +818,5 @@ create_named :: fn(volume : ptr[mut slopfs.Volume], directory : u64, bytes : u8[
     if bytes.count == 0 {
         return slopfs.create(volume, directory, "", .File)
     }
-    return slopfs.create(volume, directory, string_of(&bytes[0], bytes.count), .File)
+    return slopfs.create(volume, directory, string_of_bytes(bytes), .File)
 }

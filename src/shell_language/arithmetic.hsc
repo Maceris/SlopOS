@@ -168,7 +168,7 @@ joined :: fn(a : string, b : string) -> string {
     for byte in string_bytes(b) {
         runtime.array_add(&made, byte)
     }
-    return if made.count > 0 { string_of(&made[0], made.count) } else { "" }
+    return string_of_bytes(made)
 }
 
 /**

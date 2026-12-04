@@ -437,7 +437,7 @@ complete_paths :: fn(shell : ptr[mut Shell], prefix : string, into : ptr[mut ter
         match os.message_of[dir.Response](&listed)^ {
             case Listed(entry) => {
                 bytes :: os.items(&listed, entry.name)
-                name :: if bytes.count > 0 { string_of(&bytes[0], bytes.count) } else { "" }
+                name :: string_of_bytes(bytes)
                 if name.count > 0 && starts_with(name, typed) && (typed.count > 0 || slice_of(name, 0, 1) != ".") {
                     folder :: entry.kind == .Directory
                     offer(

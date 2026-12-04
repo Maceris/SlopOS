@@ -112,5 +112,5 @@ interpolate :: fn(scope : ptr[Scope], text : string) -> string {
         runtime.array_add(&made, byte)
         at += 1
     }
-    return if made.count > 0 { string_of(&made[0], made.count) } else { "" }
+    return string_of_bytes(made)
 }

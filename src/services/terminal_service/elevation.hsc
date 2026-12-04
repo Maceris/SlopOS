@@ -43,7 +43,7 @@ enter_elevation :: fn(service : ptr[mut Service]) {
     kind :: view(service).ask.kind
     runtime.log_info(
         "elevation: % asks %",
-        bytes_text(
+        string_of_bytes(
             first_of(
                 view(service).ask.requester[0..<view(service).ask.requester.count],
                 view(service).ask.requester_count
@@ -301,7 +301,7 @@ end_elevation :: fn(service : ptr[mut Service], made : bool) {
     else if made {
         name :: name_bytes(service)
         response^ = .AccountMade(os.append(&out, name))
-        runtime.log_info("elevation: made the account %", bytes_text(name))
+        runtime.log_info("elevation: made the account %", string_of_bytes(name))
     }
     else {
         response^ = .Refused
@@ -432,13 +432,13 @@ draw_power_elevation :: fn(service : ptr[mut Service], whole : bool, restart : b
     )
     storage : u8[200]
     line := text_buffer.make(storage)
-    text_buffer.append(&line, bytes_text(first_of(asked.requester[0..<asked.requester.count], asked.requester_count)))
+    text_buffer.append(&line, string_of_bytes(first_of(asked.requester[0..<asked.requester.count], asked.requester_count)))
     if debugging {
         // The program to debug, which it can then read and change
         text_buffer.append(&line, " asks to debug ")
         text_buffer.append(
             &line,
-            bytes_text(first_of(asked.suggested[0..<asked.suggested.count], asked.suggested_count))
+            string_of_bytes(first_of(asked.suggested[0..<asked.suggested.count], asked.suggested_count))
         )
         text_buffer.append(&line, if asked.kind == .DebugOther { ", another user's program, " } else { ", " })
     }
@@ -459,7 +459,7 @@ draw_power_elevation :: fn(service : ptr[mut Service], whole : bool, restart : b
         text_buffer.append(&line, " asks to stop ")
         text_buffer.append(
             &line,
-            bytes_text(first_of(asked.suggested[0..<asked.suggested.count], asked.suggested_count))
+            string_of_bytes(first_of(asked.suggested[0..<asked.suggested.count], asked.suggested_count))
         )
         text_buffer.append(&line, " logging in as you, ")
     }
@@ -471,7 +471,7 @@ draw_power_elevation :: fn(service : ptr[mut Service], whole : bool, restart : b
         text_buffer.append(&line, " asks to reach ")
         text_buffer.append(
             &line,
-            bytes_text(first_of(asked.suggested[0..<asked.suggested.count], asked.suggested_count))
+            string_of_bytes(first_of(asked.suggested[0..<asked.suggested.count], asked.suggested_count))
         )
         text_buffer.append(&line, ", ")
     }
@@ -481,7 +481,7 @@ draw_power_elevation :: fn(service : ptr[mut Service], whole : bool, restart : b
             if restart { " asks to restart the system, " } else { " asks to shut the system down, " }
         )
     }
-    text_buffer.append(&line, bytes_text(first_of(asked.purpose[0..<asked.purpose.count], asked.purpose_count)))
+    text_buffer.append(&line, string_of_bytes(first_of(asked.purpose[0..<asked.purpose.count], asked.purpose_count)))
     text_buffer.append(&line, ".")
     screen.write_at(panel, 3, 2, text_buffer.as_string(&line), plain)
     if is_confirmed(asked.kind) {
@@ -522,14 +522,14 @@ draw_power_elevation :: fn(service : ptr[mut Service], whole : bool, restart : b
     step :: service.setup
     typed :: field_bytes(service)
     if step == .AdminName {
-        screen.write_at(panel, top, column, bytes_text(typed), plain)
+        screen.write_at(panel, top, column, string_of_bytes(typed), plain)
     }
     else {
         screen.write_at(
             panel,
             top,
             column,
-            bytes_text(first_of(service.admin[0..<service.admin.count], service.admin_count)),
+            string_of_bytes(first_of(service.admin[0..<service.admin.count], service.admin_count)),
             plain
         )
     }
@@ -595,7 +595,7 @@ draw_elevation :: fn(service : ptr[mut Service], whole : bool) {
     screen.write_at(panel, 1, 2, "Make an account", bold)
     if service.setup == .Code {
         screen.write_at(panel, 3, 2, "The account is made. Its recovery code, shown this once:", plain)
-        screen.write_at(panel, 5, 6, string_of(&service.code[0], service.code.count), bold)
+        screen.write_at(panel, 5, 6, string_of_bytes(service.code), bold)
         screen.write_at(
             panel,
             7,
@@ -612,9 +612,9 @@ draw_elevation :: fn(service : ptr[mut Service], whole : bool) {
     }
     storage : u8[200]
     line := text_buffer.make(storage)
-    text_buffer.append(&line, bytes_text(first_of(asked.requester[0..<asked.requester.count], asked.requester_count)))
+    text_buffer.append(&line, string_of_bytes(first_of(asked.requester[0..<asked.requester.count], asked.requester_count)))
     text_buffer.append(&line, " asks to make another account, ")
-    text_buffer.append(&line, bytes_text(first_of(asked.purpose[0..<asked.purpose.count], asked.purpose_count)))
+    text_buffer.append(&line, string_of_bytes(first_of(asked.purpose[0..<asked.purpose.count], asked.purpose_count)))
     text_buffer.append(&line, ".")
     screen.write_at(panel, 3, 2, text_buffer.as_string(&line), plain)
     screen.write_at(panel, 4, 2, "The administrator's name and password allow it. Esc refuses.", plain)
@@ -629,14 +629,14 @@ draw_elevation :: fn(service : ptr[mut Service], whole : bool) {
     typed :: field_bytes(service)
     // What each row shows: the field being typed, or what was typed for it, a password as dots
     if step == .AdminName {
-        screen.write_at(panel, top, column, bytes_text(typed), plain)
+        screen.write_at(panel, top, column, string_of_bytes(typed), plain)
     }
     else {
         screen.write_at(
             panel,
             top,
             column,
-            bytes_text(first_of(service.admin[0..<service.admin.count], service.admin_count)),
+            string_of_bytes(first_of(service.admin[0..<service.admin.count], service.admin_count)),
             plain
         )
     }
@@ -647,10 +647,10 @@ draw_elevation :: fn(service : ptr[mut Service], whole : bool) {
         dots(panel, top + 1, column, 8)
     }
     if step == .Name {
-        screen.write_at(panel, top + 2, column, bytes_text(typed), plain)
+        screen.write_at(panel, top + 2, column, string_of_bytes(typed), plain)
     }
     else if step == .Password || step == .Again || step == .Making {
-        screen.write_at(panel, top + 2, column, bytes_text(name_bytes(service)), plain)
+        screen.write_at(panel, top + 2, column, string_of_bytes(name_bytes(service)), plain)
     }
     if step == .Password {
         dots(panel, top + 3, column, clusters(typed))

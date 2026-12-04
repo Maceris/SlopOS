@@ -373,7 +373,7 @@ list_chosen :: fn(echo : ptr[mut Echo]) {
                     case Listed(entry) => {
                         name :: os.items(&listed, entry.name)
                         if name.count > 0 {
-                            runtime.array_add(&listed_names, strings.clone(string_of(&name[0], name.count)) or_else "")
+                            runtime.array_add(&listed_names, strings.clone(string_of_bytes(name)) or_else "")
                         }
                         count += 1
                         cursor = entry.next
@@ -467,7 +467,7 @@ add_user :: fn(echo : ptr[mut Echo]) {
             line := text_buffer.make(storage)
             text_buffer.append(&line, "Made the account ")
             if name.count > 0 {
-                text_buffer.append(&line, string_of(&name[0], name.count))
+                text_buffer.append(&line, string_of_bytes(name))
             }
             text_buffer.append(&line, ".")
             say(echo, text_buffer.as_string(&line))
