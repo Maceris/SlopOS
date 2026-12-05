@@ -236,7 +236,7 @@ derive_block_key #constant_time :: fn(
             hasher := started
             crypto.blake3_update_secret(&hasher, crypto.as_secret(string_bytes(BLOCK_KEY_CONTEXT)))
             transaction_bytes : u8[8]
-            _ = binary.write_at(transaction_bytes, 0, cast[u64le](transaction))
+            binary.write_if_fits(transaction_bytes, 0, cast[u64le](transaction))
             crypto.blake3_update_secret(&hasher, crypto.as_secret(transaction_bytes))
             crypto.blake3_update_secret(&hasher, crypto.as_secret(salt))
             output : crypto.SecretByte[32]
@@ -259,9 +259,9 @@ derive_block_key #constant_time :: fn(
  */
 associated_of :: fn(pointer : ptr[BlockPointer], owner : u64) -> u8[24] {
     associated : u8[24]
-    _ = binary.write_at(associated, 0, cast[u64le](cast[u64](pointer.address)))
-    _ = binary.write_at(associated, 8, cast[u64le](cast[u64](pointer.birth)))
-    _ = binary.write_at(associated, 16, cast[u64le](owner))
+    binary.write_if_fits(associated, 0, cast[u64le](cast[u64](pointer.address)))
+    binary.write_if_fits(associated, 8, cast[u64le](cast[u64](pointer.birth)))
+    binary.write_if_fits(associated, 16, cast[u64le](owner))
     return associated
 }
 
@@ -379,7 +379,7 @@ seal_block #constant_time :: fn(
     for i in cast[usize](0)..<8 {
         seal[SEAL_SALT + i] = keys.salt[i]
     }
-    _ = binary.write_at(seal, SEAL_COUNT, cast[u32le](count))
+    binary.write_if_fits(seal, SEAL_COUNT, cast[u32le](count))
     pointer.seal = seal
     return true
 }
@@ -407,7 +407,7 @@ open_block #constant_time :: fn(
     seal :: pointer.seal
     key := derive_block_key(generation, cast[u64](pointer.birth), seal[SEAL_SALT..<SEAL_SALT + 8])
     defer zero_key(&key)
-    nonce :: nonce_of((binary.read_at[u32le](seal, SEAL_COUNT) or_else 0))
+    nonce :: nonce_of(binary.read_or_zero[u32le](seal, SEAL_COUNT))
     associated :: associated_of(pointer, owner)
     tag : crypto.Tag128
     for i in cast[usize](0)..<16 {
@@ -437,7 +437,7 @@ wrap_associated :: fn(what : string, container : u8[16], volume : u64) -> u8[48]
     for i in cast[usize](0)..<16 {
         associated[24 + i] = container[i]
     }
-    _ = binary.write_at(associated, 40, cast[u64le](volume))
+    binary.write_if_fits(associated, 40, cast[u64le](volume))
     return associated
 }
 

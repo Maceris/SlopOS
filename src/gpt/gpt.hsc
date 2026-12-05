@@ -457,20 +457,20 @@ write_table :: fn(image : mut u8[], block_count : u64, disk_guid : Guid, partiti
     entries_crc :: crc32(entries)
     // The protective MBR: one partition of type 0xee over the whole disk, from block 1, and the boot signature
     mbr :: cast[usize](446)
-    _ = binary.write_at(image, mbr + 2, cast[u8](2))
-    _ = binary.write_at(image, mbr + 4, cast[u8](0xee))
-    _ = binary.write_at(image, mbr + 5, cast[u8](0xff))
-    _ = binary.write_at(image, mbr + 6, cast[u8](0xff))
-    _ = binary.write_at(image, mbr + 7, cast[u8](0xff))
-    _ = binary.write_at(image, mbr + 8, cast[u32le](1))
-    _ = binary.write_at(image, mbr + 12, cast[u32le](if block_count - 1 > 0xffffffff { 0xffffffff } else { cast[u32](block_count - 1) }))
-    _ = binary.write_at(image, 510, cast[u8](0x55))
-    _ = binary.write_at(image, 511, cast[u8](0xaa))
+    binary.write_if_fits(image, mbr + 2, cast[u8](2))
+    binary.write_if_fits(image, mbr + 4, cast[u8](0xee))
+    binary.write_if_fits(image, mbr + 5, cast[u8](0xff))
+    binary.write_if_fits(image, mbr + 6, cast[u8](0xff))
+    binary.write_if_fits(image, mbr + 7, cast[u8](0xff))
+    binary.write_if_fits(image, mbr + 8, cast[u32le](1))
+    binary.write_if_fits(image, mbr + 12, cast[u32le](if block_count - 1 > 0xffffffff { 0xffffffff } else { cast[u32](block_count - 1) }))
+    binary.write_if_fits(image, 510, cast[u8](0x55))
+    binary.write_if_fits(image, 511, cast[u8](0xaa))
     primary :: cast[usize](2 * BLOCK_BYTES)
     backup :: cast[usize]((block_count - ENTRY_BLOCKS - 1) * BLOCK_BYTES)
     for byte, i in entries {
-        _ = binary.write_at(image, primary + i, cast[u8](byte))
-        _ = binary.write_at(image, backup + i, cast[u8](byte))
+        binary.write_if_fits(image, primary + i, cast[u8](byte))
+        binary.write_if_fits(image, backup + i, cast[u8](byte))
     }
     put_header(image, 1, block_count - 1, 2, first_usable, last_usable, disk_guid, entries_crc)
     put_header(
@@ -532,6 +532,6 @@ put_header :: fn(
     header.header_crc = cast[u32le](crc32(view_of(cast[ptr[u8]](&header), cast[usize](HEADER_BYTES))))
     start :: cast[usize](at * BLOCK_BYTES)
     for byte, i in view_of(cast[ptr[u8]](&header), cast[usize](HEADER_BYTES)) {
-        _ = binary.write_at(image, start + i, cast[u8](byte))
+        binary.write_if_fits(image, start + i, cast[u8](byte))
     }
 }
