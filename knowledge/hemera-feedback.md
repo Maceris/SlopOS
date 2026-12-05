@@ -34,20 +34,6 @@ Known limits, each an error rather than wrong code. Severity: nice.
   thresholds). `docs/types.md` says one "kept below a count keeps that". Found in Before M19's N2, where the powerbox
   needed an `if` it can't reach. Severity: friction (2026-11-23).
 
-- `std:memory/mmio` takes `uintptr` bases and offsets; SlopOS's register addresses are `u64` throughout, and `u64`
-  doesn't cast implicitly to `uintptr`, so each call would need two casts: SlopOS keeps its own volatile helpers,
-  each package's now one generic `read[T]` and `write[T]` over `intrinsics.volatile_load` and `volatile_store`.
-  The `u64`s come from ABI v1, frozen with `u64` addresses (`memory_map`, `channel_map` and the rest), and the
-  kernel's direct-map arithmetic over physical addresses: switching SlopOS to `uintptr` would mean a cast at each of
-  those edges and in about 120 `base`, `registers` and `config` fields and parameters over 44 files (245 volatile
-  accesses). Better in Hemera: mmio taking `u64` on 64-bit targets, or generic over an 8-byte unsigned address
-  (Hemera's 7.1). Severity: friction (2026-12-04; 2026-12-05).
-- W4000 fires where the only other binding is an untyped literal: `write[u8](driver.config, LOCK, 0)` in i6300esb and
-  `write[u64](iommu, QUEUE_TAIL, 0)` and `write[u32](iommu, FAULT_CONTROL, 0)` in vtd, for
-  `write :: fn[T : intrinsics.Volatile](base, offset, value : T)`, warn "T is given twice". If the `[T]` went, would
-  the literal make T `int` and the store 8 bytes wide? The warning shouldn't count a literal as binding T, or should
-  say what it bound T to. The four calls keep their `[T]` meanwhile. Severity: friction (2026-12-05).
-
 - An identifier can't start with `_`, so an `#export` can't be named `_Exit` or `__libc_open`, and `#link_name` is only
   for `#foreign`: 20l's libc (`decisions/0201`) names its Hemera primitives `slopos_libc_*` and writes `_Exit` and
   `_exit` in C. An `#export`'s own `#link_name` would let a C library's reserved names be Hemera's. Severity: nice
@@ -366,6 +352,24 @@ W4000 on `testing.fixture[X](source, make, release)`, "Redundant generic argumen
 and slopfs's fuzz tests, there since 2026-11-09) dropped the `[X]` (2026-12-05). A nicety for Hemera: the message
 could name the argument that bound F the second time. The same warning came from the generic register helpers
 5.6 brought in: 20 `read[u16]`/`write[u32]` calls in i6300esb and vtd whose value is typed dropped their `[T]`.
+W4000 counting an untyped literal as binding T (`write[u8](driver.config, LOCK, 0)` in i6300esb, and
+`write[u64](iommu, QUEUE_TAIL, 0)` and `write[u32](iommu, FAULT_CONTROL, 0)` in vtd, warned "T is given twice") was
+fixed in Hemera add9db04: an untyped literal binds only its default type (0 alone would make T `int`, an 8-byte store),
+so the `[T]` stays, and W4000 no longer counts such a binding. Those calls have since moved to `std:memory/mmio`'s
+`write_u8`, `write_u32` and `write_u64`, whose value is typed by the function (2026-12-05).
+`std:memory/mmio` taking `uintptr` bases and offsets while SlopOS's register addresses were `u64` (each call would
+have needed two casts, so every package kept its own volatile `read`/`write` pair) was resolved in SlopOS, not Hemera,
+by the owner's principle that SlopOS adapts to Hemera (`decisions/0030`, amendment of 2026-12-05). Register bases,
+offsets and mapped device addresses are `uintptr` now, kernel and user space, and the per-package pairs went to mmio,
+`_le` forms for PCI configuration space, virtio and AML's system memory. `uintptr` is made where a mapping is: the
+kernel's `cast[uintptr](direct_map_offset + physical)`, and driver_kit's `map_device`/`map_bar`/`map_bars` (and the
+platform, clock and power-button services' own `memory_map`s) casting the `u64` address ABI v1 maps at. Physical
+addresses, the direct-map offset, DMA and queue memory, page tables and firmware tables stay `u64`; the ABI is
+unchanged, since its bindings are Hemera's `std/os/slop_os` and the edges are few. Left as they are: virtio's
+`write_u64`, two little-endian 32-bit halves (mmio's `write_u64_halves` writes in the CPU's order), pci's `table_u8`
+to `table_u64`, unaligned reads of firmware tables in RAM, the RISC-V 16550's register access, whose width and shift
+the console word encodes, and the AHCI and xHCI `wait_for`s, which poll against a clock deadline rather than mmio's
+`wait_u32` count (2026-12-05).
 
 ## 4. Features That Look Like a Strong Fit
 

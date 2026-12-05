@@ -27,6 +27,10 @@ uses Hemera's `std` directly and changes `base/`, `std/`, `examples/` and `docs/
 this project, and `apps/` (the compiler) as SlopOS needs it (`knowledge/decisions/0030`, `0047`). Ask for the path to the Hemera repository folder
 when relevant.
 
+Hemera stays faithful to its own design and is never shaped around SlopOS: on a mismatch between
+them, SlopOS adapts, even its ABI. Hemera concedes only to hardware and host OSes
+(`knowledge/decisions/0030`, amendment of 2026-12-05).
+
 ## Hard Rules
 
 1. **Build the compiler out as SlopOS needs it** (`knowledge/decisions/0047`). When SlopOS code

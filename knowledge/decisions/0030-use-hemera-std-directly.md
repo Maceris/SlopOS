@@ -65,3 +65,13 @@ had silently stopped checking most of its smoke test, and fixing it surfaced syn
   `hemera-feedback.md` and, when it needs a design, `hemera-proposals/`.
 - Compiler changes come with tests in `apps/compiler/test`, and are logged in
   `hemera-feedback.md` like any other change to Hemera.
+
+## Amendment (2026-12-05): SlopOS Adapts to Hemera
+The owner's principle: Hemera stays faithful to its own design and is never shaped around SlopOS.
+Where the two don't fit, SlopOS adapts, even when that breaks its frozen ABI (`0203`); Hemera
+concedes only to hardware and to the host OSes it runs on (Windows, Linux, macOS).
+- A mismatch found in SlopOS is fixed in SlopOS. `hemera-feedback.md` still records it, as evidence
+  of what Hemera made hard, but a proposal to bend Hemera to SlopOS's existing choices isn't made.
+- First case: `std:memory/mmio` takes `uintptr` bases and offsets, and SlopOS's register addresses
+  were `u64`. Rather than mmio taking `u64`, SlopOS's register bases and mapped device addresses
+  became `uintptr` and its own volatile helpers went to mmio.
