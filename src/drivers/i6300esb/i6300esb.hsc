@@ -97,12 +97,12 @@ main :: fn(
         return 2
     }
     // Disabled, no interrupt, the slow clock; and whether it reset the machine the boot before
-    write_config_u16(driver.config, CONFIG, CONFIG_NO_INTERRUPT)
-    write_config_u8(driver.config, LOCK, 0)
+    write[u16](driver.config, CONFIG, CONFIG_NO_INTERRUPT)
+    write[u8](driver.config, LOCK, 0)
     unlock(driver.registers)
-    fired :: read_u16(driver.registers, RELOAD) & TIMED_OUT != 0
+    fired :: read[u16](driver.registers, RELOAD) & TIMED_OUT != 0
     unlock(driver.registers)
-    write_u16(driver.registers, RELOAD, TIMED_OUT | RELOAD_NOW)
+    write[u16](driver.registers, RELOAD, TIMED_OUT | RELOAD_NOW)
     if fired {
         runtime.log_info("the watchdog reset the machine the boot before")
     }
@@ -167,7 +167,7 @@ serve :: fn(driver : ptr[mut Driver], index : usize, into : ptr[mut os.Incoming]
             case Pet => {
                 if driver.armed {
                     unlock(driver.registers)
-                    write_u16(driver.registers, RELOAD, RELOAD_NOW)
+                    write[u16](driver.registers, RELOAD, RELOAD_NOW)
                     response^ = .Done
                 }
                 else {
@@ -201,12 +201,12 @@ arm :: fn(driver : ptr[mut Driver], seconds : u32) -> u32 {
     // Each stage counts seconds << 9 ticks at about 1 kHz, half the timeout, as Linux's i6300esb.c sets them
     preload :: taken << 9
     unlock(driver.registers)
-    write_u32(driver.registers, TIMER1, preload)
+    write[u32](driver.registers, TIMER1, preload)
     unlock(driver.registers)
-    write_u32(driver.registers, TIMER2, preload)
+    write[u32](driver.registers, TIMER2, preload)
     unlock(driver.registers)
-    write_u16(driver.registers, RELOAD, RELOAD_NOW)
-    write_config_u8(driver.config, LOCK, ENABLE)
+    write[u16](driver.registers, RELOAD, RELOAD_NOW)
+    write[u8](driver.config, LOCK, ENABLE)
     driver.armed = true
     runtime.log_info("armed, % seconds", taken)
     return taken
@@ -218,7 +218,7 @@ arm :: fn(driver : ptr[mut Driver], seconds : u32) -> u32 {
  * @param driver The driver.
  */
 disarm :: fn(driver : ptr[mut Driver]) {
-    write_config_u8(driver.config, LOCK, 0)
+    write[u8](driver.config, LOCK, 0)
     if driver.armed {
         runtime.log_info("disarmed")
     }
@@ -231,31 +231,31 @@ disarm :: fn(driver : ptr[mut Driver]) {
  * @param registers Where the memory BAR is mapped.
  */
 unlock :: fn(registers : u64) {
-    write_u16(registers, RELOAD, UNLOCK1)
-    write_u16(registers, RELOAD, UNLOCK2)
+    write[u16](registers, RELOAD, UNLOCK1)
+    write[u16](registers, RELOAD, UNLOCK2)
 }
 
-/** Read a 16-bit register of the memory BAR. */
-read_u16 :: fn(registers : u64, offset : u64) -> u16 {
-    return intrinsics.volatile_load_u16(cast[ptr[u16]](registers + offset))
+/**
+ * Read a device register with one volatile access.
+ *
+ * @tparam T The register's width and byte order: u8, u16, u32 or u64 for the CPU's order.
+ * @param base The register block's virtual address.
+ * @param offset The register's offset in bytes from base, aligned to T's size.
+ * @return What the register reads as now; each call loads afresh, never merged or skipped, so a polling loop sees
+ *     changes.
+ */
+read :: fn[T : intrinsics.Volatile](base : u64, offset : u64) -> T {
+    return intrinsics.volatile_load(cast[ptr[T]](base + offset))
 }
 
-/** Write a 16-bit register of the memory BAR. */
-write_u16 :: fn(registers : u64, offset : u64, value : u16) {
-    intrinsics.volatile_store_u16(cast[ptr[mut u16]](registers + offset), value)
-}
-
-/** Write a 32-bit register of the memory BAR. */
-write_u32 :: fn(registers : u64, offset : u64, value : u32) {
-    intrinsics.volatile_store_u32(cast[ptr[mut u32]](registers + offset), value)
-}
-
-/** Write a 16-bit register of the configuration space. */
-write_config_u16 :: fn(config : u64, offset : u64, value : u16) {
-    intrinsics.volatile_store_u16(cast[ptr[mut u16]](config + offset), value)
-}
-
-/** Write an 8-bit register of the configuration space. */
-write_config_u8 :: fn(config : u64, offset : u64, value : u8) {
-    intrinsics.volatile_store_u8(cast[ptr[mut u8]](config + offset), value)
+/**
+ * Write a device register with one volatile access.
+ *
+ * @tparam T The register's width and byte order: u8, u16, u32 or u64 for the CPU's order.
+ * @param base The register block's virtual address.
+ * @param offset The register's offset in bytes from base, aligned to T's size.
+ * @param value What to write, whole, in one store.
+ */
+write :: fn[T : intrinsics.Volatile](base : u64, offset : u64, value : T) {
+    intrinsics.volatile_store(cast[ptr[mut T]](base + offset), value)
 }

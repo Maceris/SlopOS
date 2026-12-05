@@ -202,10 +202,10 @@ map_its :: fn(system : ptr[mut ArchSystem], physical : u64) {
 device_table_size :: fn(system : ptr[ArchSystem]) -> u64 {
     base :: system.its.registers
     for n in 0..<8 {
-        baser :: read_u64(base, GITS_BASER + cast[u64](n) * 8)
+        baser :: read[u64](base, GITS_BASER + cast[u64](n) * 8)
         if (baser >> 56) & 7 == BASER_TYPE_DEVICES {
             entry_size :: ((baser >> 48) & 0x1f) + 1
-            return align_up(entry_size << device_bits_of(read_u64(base, GITS_TYPER)), 0x10000)
+            return align_up(entry_size << device_bits_of(read[u64](base, GITS_TYPER)), 0x10000)
         }
     }
     return 0
@@ -234,7 +234,7 @@ redistributor_count :: fn(system : ptr[ArchSystem]) -> u64 {
         frame := system.redistributors
     }
     loop {
-        typer :: read_u64(frame, GICR_TYPER)
+        typer :: read[u64](frame, GICR_TYPER)
         count += 1
         if typer & TYPER_LAST != 0 {
             break
@@ -287,12 +287,12 @@ init_msi :: fn(memory : arch_interface.PhysicalAddress) {
     if base == 0 {
         return void
     }
-    write_u32(base, GITS_CTLR, 0)
+    write[u32](base, GITS_CTLR, 0)
     loop {
         intrinsics.spin_hint()
     }
-    while read_u32(base, GITS_CTLR) & CTLR_QUIESCENT == 0
-    typer :: read_u64(base, GITS_TYPER)
+    while read[u32](base, GITS_CTLR) & CTLR_QUIESCENT == 0
+    typer :: read[u64](base, GITS_TYPER)
     its.itt_entry_size = ((typer >> 4) & 0xf) + 1
     its.device_bits = device_bits_of(typer)
     its.targets_by_address = typer & (1 << 19) != 0
@@ -310,7 +310,7 @@ init_msi :: fn(memory : arch_interface.PhysicalAddress) {
     // The device and collection tables, flat, in 4 KiB pages
     for n in 0..<8 {
         offset :: GITS_BASER + cast[u64](n) * 8
-        baser :: read_u64(base, offset)
+        baser :: read[u64](base, offset)
         kind :: (baser >> 56) & 7
         entry_size :: ((baser >> 48) & 0x1f) + 1
         table := cast[u64](0)
@@ -325,7 +325,7 @@ init_msi :: fn(memory : arch_interface.PhysicalAddress) {
         }
         if table != 0 {
             pages :: size / 4096
-            write_u64(
+            write[u64](
                 base,
                 offset,
                 BASER_VALID
@@ -338,13 +338,13 @@ init_msi :: fn(memory : arch_interface.PhysicalAddress) {
             )
         }
     }
-    write_u64(
+    write[u64](
         base,
         GITS_CBASER,
         BASER_VALID | TABLE_INNER_CACHE << 59 | commands | TABLE_SHAREABLE << 10 | (COMMAND_QUEUE_SIZE / 4096 - 1)
     )
-    write_u64(base, GITS_CWRITER, 0)
-    write_u32(base, GITS_CTLR, CTLR_ENABLED)
+    write[u64](base, GITS_CWRITER, 0)
+    write[u32](base, GITS_CTLR, CTLR_ENABLED)
 
     // Every redistributor's LPIs, through the one property table and its own pending table; then its collection
     count := cast[u32](0)
@@ -352,14 +352,14 @@ init_msi :: fn(memory : arch_interface.PhysicalAddress) {
         frame := system.redistributors
     }
     loop {
-        typer :: read_u64(frame, GICR_TYPER)
+        typer :: read[u64](frame, GICR_TYPER)
         if typer & TYPER_PHYSICAL_LPIS != 0 && cast[usize](count) < MAX_COLLECTIONS {
-            write_u64(
+            write[u64](
                 frame,
                 GICR_PROPBASER,
                 properties | TABLE_SHAREABLE << 10 | TABLE_INNER_CACHE << 7 | (LPI_ID_BITS - 1)
             )
-            write_u64(
+            write[u64](
                 frame,
                 GICR_PENDBASER,
                 PENDING_ZEROED
@@ -367,7 +367,7 @@ init_msi :: fn(memory : arch_interface.PhysicalAddress) {
                     | TABLE_SHAREABLE << 10
                     | TABLE_INNER_CACHE << 7
             )
-            write_u32(frame, GICR_CTLR, read_u32(frame, GICR_CTLR) | GICR_CTLR_ENABLE_LPIS)
+            write[u32](frame, GICR_CTLR, read[u32](frame, GICR_CTLR) | GICR_CTLR_ENABLE_LPIS)
             target :: if its.targets_by_address {
                 frame - system.direct_map_offset
             }
@@ -716,13 +716,13 @@ run_command :: fn(its : ptr[mut ItsState], first : u64, second : u64, third : u6
     its.command_offset = (its.command_offset + COMMAND_SIZE) % COMMAND_QUEUE_SIZE
     // The command in memory before the ITS is told to read it
     aarch64.dsb(.ISH)
-    write_u64(its.registers, GITS_CWRITER, its.command_offset)
+    write[u64](its.registers, GITS_CWRITER, its.command_offset)
     polls := cast[u64](0)
     loop {
         intrinsics.spin_hint()
         polls += 1
     }
-    while read_u64(its.registers, GITS_CREADR) & 0xfffe0 != its.command_offset && polls < COMMAND_POLLS
+    while read[u64](its.registers, GITS_CREADR) & 0xfffe0 != its.command_offset && polls < COMMAND_POLLS
     if polls >= COMMAND_POLLS {
         runtime.log_error("GIC ITS: a command (%) wasn't taken", first & 0xff)
     }

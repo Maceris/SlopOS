@@ -308,17 +308,17 @@ enable :: fn(
     if !set_enables(iommu, 0) {
         return .Error(.Timeout)
     }
-    write_u32(iommu, CR1, CR1_ATTRIBUTES)
-    write_u32(iommu, CR2, 0)
-    write_u64(iommu, STREAM_TABLE_BASE, iommu.streams | ALLOCATE)
-    write_u32(iommu, STREAM_TABLE_CONFIG, cast[u32](STREAM_TABLE_TWO_LEVEL | SPLIT << 6 | iommu.stream_bits))
-    write_u64(iommu, COMMAND_QUEUE_BASE, iommu.commands | ALLOCATE | QUEUE_LOG)
-    write_u32(iommu, COMMAND_PRODUCER, 0)
-    write_u32(iommu, COMMAND_CONSUMER, 0)
+    write[u32](iommu, CR1, CR1_ATTRIBUTES)
+    write[u32](iommu, CR2, 0)
+    write[u64](iommu, STREAM_TABLE_BASE, iommu.streams | ALLOCATE)
+    write[u32](iommu, STREAM_TABLE_CONFIG, cast[u32](STREAM_TABLE_TWO_LEVEL | SPLIT << 6 | iommu.stream_bits))
+    write[u64](iommu, COMMAND_QUEUE_BASE, iommu.commands | ALLOCATE | QUEUE_LOG)
+    write[u32](iommu, COMMAND_PRODUCER, 0)
+    write[u32](iommu, COMMAND_CONSUMER, 0)
     iommu.command_producer = 0
-    write_u64(iommu, EVENT_QUEUE_BASE, iommu.events | ALLOCATE | QUEUE_LOG)
-    write_u32(iommu, EVENT_PRODUCER, 0)
-    write_u32(iommu, EVENT_CONSUMER, 0)
+    write[u64](iommu, EVENT_QUEUE_BASE, iommu.events | ALLOCATE | QUEUE_LOG)
+    write[u32](iommu, EVENT_PRODUCER, 0)
+    write[u32](iommu, EVENT_CONSUMER, 0)
     iommu.event_consumer = 0
     aarch64.dsb(.SY)
     if !set_enables(iommu, CR0_COMMAND_QUEUE) {
@@ -638,7 +638,7 @@ free_one :: fn(iommu : ptr[Iommu], table : u64, level : u32, freed : ptr[mut iom
  */
 next_fault :: fn(iommu : ptr[mut Iommu]) -> iommu_interface.DmaFault? {
     mask :: (cast[u32](1) << cast[u32](QUEUE_LOG + 1)) - 1
-    producer :: read_u32(iommu, EVENT_PRODUCER)
+    producer :: read[u32](iommu, EVENT_PRODUCER)
     if producer & mask == iommu.event_consumer & mask {
         return null
     }
@@ -648,7 +648,7 @@ next_fault :: fn(iommu : ptr[mut Iommu]) -> iommu_interface.DmaFault? {
     second :: load(iommu, record + 8)
     third :: load(iommu, record + 16)
     iommu.event_consumer = (iommu.event_consumer + 1) & mask
-    write_u32(iommu, EVENT_CONSUMER, iommu.event_consumer)
+    write[u32](iommu, EVENT_CONSUMER, iommu.event_consumer)
     reason :: cast[u32](first & 0xff)
     // F_TRANSLATION to F_PERMISSION, whose third word is the input address, and whose RnW bit is set for a read
     translation :: reason >= 0x10 && reason <= 0x13
@@ -748,7 +748,7 @@ submit :: fn(iommu : ptr[mut Iommu], first : u64, second : u64) {
     size :: cast[u32](1) << cast[u32](QUEUE_LOG)
     spins := cast[u64](0)
     loop {
-        consumer :: read_u32(iommu, COMMAND_CONSUMER)
+        consumer :: read[u32](iommu, COMMAND_CONSUMER)
         // Full: the same index, the other wrap
         if (iommu.command_producer ~ consumer) & ((size << 1) - 1) != size {
             break
@@ -764,7 +764,7 @@ submit :: fn(iommu : ptr[mut Iommu], first : u64, second : u64) {
     store(iommu, at + 8, second)
     aarch64.dsb(.SY)
     iommu.command_producer = (iommu.command_producer + 1) & ((size << 1) - 1)
-    write_u32(iommu, COMMAND_PRODUCER, iommu.command_producer)
+    write[u32](iommu, COMMAND_PRODUCER, iommu.command_producer)
 }
 
 /**
@@ -777,7 +777,7 @@ sync :: fn(iommu : ptr[mut Iommu]) -> bool {
     submit(iommu, SYNC, 0)
     mask :: (cast[u32](1) << cast[u32](QUEUE_LOG + 1)) - 1
     for spin in 0..<SPINS {
-        consumer :: read_u32(iommu, COMMAND_CONSUMER)
+        consumer :: read[u32](iommu, COMMAND_CONSUMER)
         if consumer & CONSUMER_ERROR != 0 {
             return false
         }
@@ -797,9 +797,9 @@ sync :: fn(iommu : ptr[mut Iommu]) -> bool {
  * @return True once CR0ACK equals enables; false if SPINS spins passed first.
  */
 set_enables :: fn(iommu : ptr[mut Iommu], enables : u32) -> bool {
-    write_u32(iommu, CR0, enables)
+    write[u32](iommu, CR0, enables)
     for spin in 0..<SPINS {
-        if read_u32(iommu, CR0_ACK) == enables {
+        if read[u32](iommu, CR0_ACK) == enables {
             return true
         }
         intrinsics.spin_hint()
@@ -830,34 +830,25 @@ store :: fn(iommu : ptr[Iommu], at : u64, value : u64) {
 }
 
 /**
- * Read a 32-bit register.
+ * Read a register with one volatile access.
  *
- * @param iommu The SMMU, whose registers are mapped, as identify records them.
- * @param offset The register's byte offset from the register base, 4-byte aligned and below REGISTER_BYTES.
- * @return The register's 32 bits, read with a volatile load; all ones if nothing answers there.
+ * @tparam T The register's width: u32 or u64.
+ * @param iommu The IOMMU, whose registers are mapped, as identify records them.
+ * @param offset The register's byte offset from the register base, aligned to T's size and below REGISTER_BYTES.
+ * @return The register's bits, read with one volatile load; all ones if nothing answers there.
  */
-read_u32 :: fn(iommu : ptr[Iommu], offset : u64) -> u32 {
-    return intrinsics.volatile_load_u32(cast[ptr[u32]](iommu.registers + offset))
+read :: fn[T : intrinsics.Volatile](iommu : ptr[Iommu], offset : u64) -> T {
+    return intrinsics.volatile_load(cast[ptr[T]](iommu.registers + offset))
 }
 
 /**
- * Write a 32-bit register.
+ * Write a register with one volatile access.
  *
- * @param iommu The SMMU, whose registers are mapped, as identify records them.
- * @param offset The register's byte offset from the register base, 4-byte aligned and below REGISTER_BYTES.
- * @param value The register's new 32 bits, written whole with a volatile store.
+ * @tparam T The register's width: u32 or u64.
+ * @param iommu The IOMMU, whose registers are mapped, as identify records them.
+ * @param offset The register's byte offset from the register base, aligned to T's size and below REGISTER_BYTES.
+ * @param value The register's new bits, written whole with one volatile store.
  */
-write_u32 :: fn(iommu : ptr[Iommu], offset : u64, value : u32) {
-    intrinsics.volatile_store_u32(cast[ptr[mut u32]](iommu.registers + offset), value)
-}
-
-/**
- * Write a 64-bit register.
- *
- * @param iommu The SMMU, whose registers are mapped, as identify records them.
- * @param offset The register's byte offset from the register base, 8-byte aligned.
- * @param value The register's new 64 bits, written whole with one volatile store.
- */
-write_u64 :: fn(iommu : ptr[Iommu], offset : u64, value : u64) {
-    intrinsics.volatile_store_u64(cast[ptr[mut u64]](iommu.registers + offset), value)
+write :: fn[T : intrinsics.Volatile](iommu : ptr[Iommu], offset : u64, value : T) {
+    intrinsics.volatile_store(cast[ptr[mut T]](iommu.registers + offset), value)
 }

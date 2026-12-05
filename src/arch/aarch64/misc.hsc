@@ -71,12 +71,12 @@ early_console_init :: fn(direct_map_offset : u64, firmware : ptr[boot_info.Firmw
     }
     base :: direct_map_offset + registers
     aarch64.write_system_register(.TPIDR_EL1, base | 1)
-    write_register(base, UART_CONTROL, 0)
-    write_register(base, UART_INTERRUPT_MASK, 0)
-    write_register(base, UART_INTEGER_BAUD, BAUD_INTEGER)
-    write_register(base, UART_FRACTIONAL_BAUD, BAUD_FRACTION)
-    write_register(base, UART_LINE_CONTROL, LINE_CONTROL_8N1_FIFO)
-    write_register(base, UART_CONTROL, CONTROL_ENABLE_TRANSMIT)
+    write[u32](base, UART_CONTROL, 0)
+    write[u32](base, UART_INTERRUPT_MASK, 0)
+    write[u32](base, UART_INTEGER_BAUD, BAUD_INTEGER)
+    write[u32](base, UART_FRACTIONAL_BAUD, BAUD_FRACTION)
+    write[u32](base, UART_LINE_CONTROL, LINE_CONTROL_8N1_FIFO)
+    write[u32](base, UART_CONTROL, CONTROL_ENABLE_TRANSMIT)
 }
 
 /**
@@ -127,31 +127,8 @@ write_byte :: fn(base : u64, byte : u8) {
     loop {
         aarch64.dmb(.SY)
     }
-    while read_register(base, UART_FLAGS) & FLAGS_TRANSMIT_FULL != 0
-    write_register(base, UART_DATA, cast[u32](byte))
-}
-
-/**
- * Read a 32-bit UART register, volatile.
- *
- * @param base The UART's registers' virtual address.
- * @param offset The register's offset in bytes.
- * @return The 32 bits the register reads as now (such as UART_FLAGS' busy and full bits); each call loads afresh, so a
- *     polling loop sees changes.
- */
-read_register :: fn(base : u64, offset : u64) -> u32 {
-    return intrinsics.volatile_load_u32(cast[ptr[u32]](base + offset))
-}
-
-/**
- * Write a 32-bit UART register, volatile.
- *
- * @param base The UART's registers' virtual address.
- * @param offset The register's offset in bytes.
- * @param value What to write.
- */
-write_register :: fn(base : u64, offset : u64, value : u32) {
-    intrinsics.volatile_store_u32(cast[ptr[mut u32]](base + offset), value)
+    while read[u32](base, UART_FLAGS) & FLAGS_TRANSMIT_FULL != 0
+    write[u32](base, UART_DATA, cast[u32](byte))
 }
 
 /**
