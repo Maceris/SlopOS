@@ -55,7 +55,7 @@ an_image_damaged_as_drawn_is_used_as_far_as_it_goes_without_crashing #test :: fn
     t : ptr[mut testing.T],
     source : ptr[mut testing.Source]
 ) -> testing.Outcome {
-    kept :: testing.fixture[FuzzImage](source, make_plain_image, free_fuzz_image)
+    kept :: testing.fixture(source, make_plain_image, free_fuzz_image)
     return check_drawn(t, source, testing.require_some(t, kept, "the image to damage is set up")?)
 }
 
@@ -63,7 +63,7 @@ an_encrypted_image_damaged_as_drawn_is_used_as_far_as_it_goes_without_crashing #
     t : ptr[mut testing.T],
     source : ptr[mut testing.Source]
 ) -> testing.Outcome {
-    kept :: testing.fixture[FuzzImage](source, make_sealed_image, free_fuzz_image)
+    kept :: testing.fixture(source, make_sealed_image, free_fuzz_image)
     return check_drawn(t, source, testing.require_some(t, kept, "the image to damage is set up")?)
 }
 

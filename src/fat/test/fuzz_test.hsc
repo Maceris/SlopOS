@@ -44,7 +44,7 @@ a_volume_damaged_as_drawn_is_used_as_far_as_it_goes_without_crashing #test :: fn
     t : ptr[mut testing.T],
     source : ptr[mut testing.Source]
 ) -> testing.Outcome {
-    kept :: testing.fixture[FuzzVolume](source, make_fuzz_volume, free_fuzz_volume)
+    kept :: testing.fixture(source, make_fuzz_volume, free_fuzz_volume)
     volume :: testing.require_some(t, kept, "the volume to damage is set up")?
     image :: volume.image
     regions :: volume.regions

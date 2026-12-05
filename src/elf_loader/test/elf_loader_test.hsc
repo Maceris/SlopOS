@@ -138,7 +138,7 @@ a_changed_file_is_loaded_or_refused_without_crashing #test :: fn(
     t : ptr[mut testing.T],
     source : ptr[mut testing.Source]
 ) -> testing.Outcome {
-    kept :: testing.fixture[FuzzFile](source, make_fuzz_file, free_fuzz_file)
+    kept :: testing.fixture(source, make_fuzz_file, free_fuzz_file)
     file :: testing.require_some(t, kept, "hello.elf is read from SLOPOS_PROGRAMS or the first argument")?
     bytes :: file.bytes
     changes :: testing.draw_between(source, 1, MOST_CHANGES)

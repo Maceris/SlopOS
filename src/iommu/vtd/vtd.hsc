@@ -331,11 +331,11 @@ enable :: fn(
     flush_range(iommu, iommu.root, 4 * PAGE)
     write[u64](iommu, QUEUE_TAIL, 0)
     iommu.tail = 0
-    write[u64](iommu, QUEUE_ADDRESS, iommu.queue)
+    write(iommu, QUEUE_ADDRESS, iommu.queue)
     if !command(iommu, COMMAND_QUEUED_INVALIDATION, true) {
         return .Error(.Timeout)
     }
-    write[u64](iommu, ROOT_TABLE, iommu.root)
+    write(iommu, ROOT_TABLE, iommu.root)
     if !one_shot(iommu, COMMAND_ROOT_TABLE) {
         return .Error(.Timeout)
     }
@@ -344,14 +344,14 @@ enable :: fn(
     if !wait(iommu) {
         return .Error(.Timeout)
     }
-    write[u32](iommu, FAULT_CONTROL, FAULT_CONTROL_MASKED)
+    write(iommu, FAULT_CONTROL, FAULT_CONTROL_MASKED)
     if !command(iommu, COMMAND_TRANSLATION, true) {
         return .Error(.Timeout)
     }
     if !iommu.remaps {
         return .Ok
     }
-    write[u64](
+    write(
         iommu,
         REMAPPING_TABLE,
         iommu.remapping | TABLE_SIZE_FIELD | (if iommu.extended_mode { TABLE_EXTENDED_MODE } else { cast[u64](0) })
@@ -448,9 +448,9 @@ invalidate_interrupt :: fn(iommu : ptr[mut Iommu], index : u32) {
  * @param message What the unit writes, and where, to raise the fault interrupt.
  */
 route_faults :: fn(iommu : ptr[mut Iommu], message : iommu_interface.MsiMessage) {
-    write[u32](iommu, FAULT_DATA, message.data)
-    write[u32](iommu, FAULT_ADDRESS, cast[u32](message.address))
-    write[u32](iommu, FAULT_UPPER_ADDRESS, cast[u32](message.address >> 32))
+    write(iommu, FAULT_DATA, message.data)
+    write(iommu, FAULT_ADDRESS, cast[u32](message.address))
+    write(iommu, FAULT_UPPER_ADDRESS, cast[u32](message.address >> 32))
     write[u32](iommu, FAULT_CONTROL, 0)
 }
 
@@ -731,7 +731,7 @@ next_fault :: fn(iommu : ptr[mut Iommu]) -> iommu_interface.DmaFault? {
             reason = reason,
         }
     }
-    write[u32](iommu, FAULT_STATUS, FAULT_STATUS_OVERFLOW)
+    write(iommu, FAULT_STATUS, FAULT_STATUS_OVERFLOW)
     return null
 }
 
@@ -833,7 +833,7 @@ submit :: fn(iommu : ptr[mut Iommu], lower : u64, upper : u64) {
     intrinsics.volatile_store_u64(cast[ptr[mut u64]](at + 8 + iommu.direct_map_offset), upper)
     flush_range(iommu, at, 16)
     iommu.tail = (iommu.tail + 1) % QUEUE_ENTRIES
-    write[u64](iommu, QUEUE_TAIL, cast[u64](iommu.tail) << 4)
+    write(iommu, QUEUE_TAIL, cast[u64](iommu.tail) << 4)
 }
 
 /**
@@ -871,7 +871,7 @@ wait :: fn(iommu : ptr[mut Iommu]) -> bool {
  */
 command :: fn(iommu : ptr[mut Iommu], bit : u32, on : bool) -> bool {
     status :: read[u32](iommu, GLOBAL_STATUS) & STATUS_PERSISTENT
-    write[u32](iommu, GLOBAL_COMMAND, if on { status | bit } else { status & ~bit })
+    write(iommu, GLOBAL_COMMAND, if on { status | bit } else { status & ~bit })
     for spin in 0..<SPINS {
         if (read[u32](iommu, GLOBAL_STATUS) & bit != 0) == on {
             return true
@@ -891,7 +891,7 @@ command :: fn(iommu : ptr[mut Iommu], bit : u32, on : bool) -> bool {
  */
 one_shot :: fn(iommu : ptr[mut Iommu], bit : u32) -> bool {
     status :: read[u32](iommu, GLOBAL_STATUS) & STATUS_PERSISTENT
-    write[u32](iommu, GLOBAL_COMMAND, status | bit)
+    write(iommu, GLOBAL_COMMAND, status | bit)
     done_when_set :: bit != COMMAND_WRITE_BUFFER_FLUSH
     for spin in 0..<SPINS {
         if (read[u32](iommu, GLOBAL_STATUS) & bit != 0) == done_when_set {

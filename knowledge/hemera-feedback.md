@@ -42,9 +42,11 @@ Known limits, each an error rather than wrong code. Severity: nice.
   those edges and in about 120 `base`, `registers` and `config` fields and parameters over 44 files (245 volatile
   accesses). Better in Hemera: mmio taking `u64` on 64-bit targets, or generic over an 8-byte unsigned address
   (Hemera's 7.1). Severity: friction (2026-12-04; 2026-12-05).
-- `testing.fixture[X](source, make, release)` warns W4000, "Redundant generic argument. F is given twice", where F is
-  given once and bound by the arguments too (Hemera 13e952f2; it wasn't there at 3d44c8d5): elf_loader's test, fat's
-  and slopfs's fuzz tests. A warning, so the build passes. Severity: nice (2026-12-05).
+- W4000 fires where the only other binding is an untyped literal: `write[u8](driver.config, LOCK, 0)` in i6300esb and
+  `write[u64](iommu, QUEUE_TAIL, 0)` and `write[u32](iommu, FAULT_CONTROL, 0)` in vtd, for
+  `write :: fn[T : intrinsics.Volatile](base, offset, value : T)`, warn "T is given twice". If the `[T]` went, would
+  the literal make T `int` and the store 8 bytes wide? The warning shouldn't count a literal as binding T, or should
+  say what it bound T to. The four calls keep their `[T]` meanwhile. Severity: friction (2026-12-05).
 
 - An identifier can't start with `_`, so an `#export` can't be named `_Exit` or `__libc_open`, and `#link_name` is only
   for `#foreign`: 20l's libc (`decisions/0201`) names its Hemera primitives `slopos_libc_*` and writes `_Exit` and
@@ -359,6 +361,11 @@ byte (26 calls; every one of their texts is an ASCII path, so no caller depended
 `join_into`, which cut at a character already (label_of and button_of). Other `joined`s stay as they do more than
 join: file_tools' leaves out a "." folder, the terminal's chooser's joins a name to its folder, and image_builder's
 writes into a text buffer.
+W4000 on `testing.fixture[X](source, make, release)`, "Redundant generic argument. F is given twice", is as designed:
+`make`'s type (`fn() -> X?`) already binds F, so `[X]` gives it a second time. The four calls (elf_loader's test, fat's
+and slopfs's fuzz tests, there since 2026-11-09) dropped the `[X]` (2026-12-05). A nicety for Hemera: the message
+could name the argument that bound F the second time. The same warning came from the generic register helpers
+5.6 brought in: 20 `read[u16]`/`write[u32]` calls in i6300esb and vtd whose value is typed dropped their `[T]`.
 
 ## 4. Features That Look Like a Strong Fit
 

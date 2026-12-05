@@ -97,12 +97,12 @@ main :: fn(
         return 2
     }
     // Disabled, no interrupt, the slow clock; and whether it reset the machine the boot before
-    write[u16](driver.config, CONFIG, CONFIG_NO_INTERRUPT)
+    write(driver.config, CONFIG, CONFIG_NO_INTERRUPT)
     write[u8](driver.config, LOCK, 0)
     unlock(driver.registers)
     fired :: read[u16](driver.registers, RELOAD) & TIMED_OUT != 0
     unlock(driver.registers)
-    write[u16](driver.registers, RELOAD, TIMED_OUT | RELOAD_NOW)
+    write(driver.registers, RELOAD, TIMED_OUT | RELOAD_NOW)
     if fired {
         runtime.log_info("the watchdog reset the machine the boot before")
     }
@@ -167,7 +167,7 @@ serve :: fn(driver : ptr[mut Driver], index : usize, into : ptr[mut os.Incoming]
             case Pet => {
                 if driver.armed {
                     unlock(driver.registers)
-                    write[u16](driver.registers, RELOAD, RELOAD_NOW)
+                    write(driver.registers, RELOAD, RELOAD_NOW)
                     response^ = .Done
                 }
                 else {
@@ -201,12 +201,12 @@ arm :: fn(driver : ptr[mut Driver], seconds : u32) -> u32 {
     // Each stage counts seconds << 9 ticks at about 1 kHz, half the timeout, as Linux's i6300esb.c sets them
     preload :: taken << 9
     unlock(driver.registers)
-    write[u32](driver.registers, TIMER1, preload)
+    write(driver.registers, TIMER1, preload)
     unlock(driver.registers)
-    write[u32](driver.registers, TIMER2, preload)
+    write(driver.registers, TIMER2, preload)
     unlock(driver.registers)
-    write[u16](driver.registers, RELOAD, RELOAD_NOW)
-    write[u8](driver.config, LOCK, ENABLE)
+    write(driver.registers, RELOAD, RELOAD_NOW)
+    write(driver.config, LOCK, ENABLE)
     driver.armed = true
     runtime.log_info("armed, % seconds", taken)
     return taken
@@ -231,8 +231,8 @@ disarm :: fn(driver : ptr[mut Driver]) {
  * @param registers Where the memory BAR is mapped.
  */
 unlock :: fn(registers : u64) {
-    write[u16](registers, RELOAD, UNLOCK1)
-    write[u16](registers, RELOAD, UNLOCK2)
+    write(registers, RELOAD, UNLOCK1)
+    write(registers, RELOAD, UNLOCK2)
 }
 
 /**
