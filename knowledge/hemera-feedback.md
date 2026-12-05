@@ -27,7 +27,6 @@ Severity: **blocker** / **friction** / **nice**.
 
 Known limits, each an error rather than wrong code. Severity: nice.
 
-- A generic function declared inside a function (E4024); a generic type declared there works.
 - The bounds proof loses a counter kept at most a constant count through a loop: `if n < buffer.count { buffer[n] =
   byte; n += 1 }` over elements, then `buffer[0..<n]`, is E4031 when `buffer` is a fixed array, as its count is the
   constant, and the bound against it loosens by one each time around until it's dropped (widening without
@@ -43,6 +42,13 @@ From the survey of Hemera's docs against its compiler (2026-10-24):
   libSystem, and `base/runtime/mac.hsc` gives memory, output, the command line, exit, clocks and random numbers.
   Threads, runtime faults, `std/os`'s files and processes, and typed libraries aren't there yet (2026-12-05). Its
   inline-assembly symbols now go through `assembly_name`, a rename only on Mach-O, so SlopOS's ELF output is unchanged.
+  2c303653 added threads, callbacks from foreign code and fault reports through signals; abc10e90 put `std/os` over
+  libSystem, with what Linux and macOS share moved to `std/os/unix.hsc` (SlopOS's branches untouched; unit tests 26/26
+  and the libc and file boot tests 33/33 passed on it, 2026-12-05).
+- **Variadic foreign functions**: Hemera has none, so `std/os/mac.hsc` declares `openat` and `fcntl` with padding
+  parameters, since Apple's AArch64 ABI passes variadic arguments on the stack. A possible language proposal: a
+  `#foreign` function declared variadic. SlopOS doesn't need it, as its libc's C calls Hemera, not the other way
+  (2026-12-05).
 - **Signals**: `multitasking.md` describes per-carrier alternate signal stacks, but the runtime installs no signal
   handlers on Linux. This doesn't affect SlopOS (section 2, *Fibers*).
 
@@ -372,6 +378,8 @@ Left as they are: pci's `table_u8`
 to `table_u64`, unaligned reads of firmware tables in RAM, the RISC-V 16550's register access, whose width and shift
 the console word encodes, and the AHCI and xHCI `wait_for`s, which poll against a clock deadline rather than mmio's
 `wait_u32` count (2026-12-05).
+A generic function declared inside a function, once E4024 (a generic type there worked), is allowed since Hemera
+a8612465 (2026-12-05).
 
 ## 4. Features That Look Like a Strong Fit
 
