@@ -365,8 +365,9 @@ offsets and mapped device addresses are `uintptr` now, kernel and user space, an
 kernel's `cast[uintptr](direct_map_offset + physical)`, and driver_kit's `map_device`/`map_bar`/`map_bars` (and the
 platform, clock and power-button services' own `memory_map`s) casting the `u64` address ABI v1 maps at. Physical
 addresses, the direct-map offset, DMA and queue memory, page tables and firmware tables stay `u64`; the ABI is
-unchanged, since its bindings are Hemera's `std/os/slop_os` and the edges are few. Left as they are: virtio's
-`write_u64`, two little-endian 32-bit halves (mmio's `write_u64_halves` writes in the CPU's order), pci's `table_u8`
+unchanged, since its bindings are Hemera's `std/os/slop_os` and the edges are few. Virtio's `write_u64`, two
+little-endian 32-bit halves, went too once Hemera a8612465 added `mmio.write_u64_halves_le` and `read_u64_halves_le`
+(2026-12-05). Left as they are: pci's `table_u8`
 to `table_u64`, unaligned reads of firmware tables in RAM, the RISC-V 16550's register access, whose width and shift
 the console word encodes, and the AHCI and xHCI `wait_for`s, which poll against a clock deadline rather than mmio's
 `wait_u32` count (2026-12-05).

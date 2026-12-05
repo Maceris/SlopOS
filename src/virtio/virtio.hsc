@@ -419,9 +419,9 @@ setup_queue :: fn(
     }
     device_ring :: device_ring_at(size)
     mmio.write_u16_le(common, QUEUE_SIZE, cast[u16](size))
-    write_u64(common, QUEUE_DESC, device_page)
-    write_u64(common, QUEUE_DRIVER, device_page + 16 * size)
-    write_u64(common, QUEUE_DEVICE, device_page + device_ring)
+    mmio.write_u64_halves_le(common, QUEUE_DESC, device_page)
+    mmio.write_u64_halves_le(common, QUEUE_DRIVER, device_page + 16 * size)
+    mmio.write_u64_halves_le(common, QUEUE_DEVICE, device_page + device_ring)
     mmio.write_u16_le(common, QUEUE_MSIX_VECTOR, vector)
     if mmio.read_u16_le(common, QUEUE_MSIX_VECTOR) != vector {
         return null
@@ -700,17 +700,4 @@ take_used :: fn(queue : ptr[mut Queue]) -> Used? {
  */
 interrupt_status :: fn(transport : ptr[Transport]) -> u8 {
     return if transport.isr == 0 { cast[u8](0) } else { mmio.read_u8(transport.isr, 0) }
-}
-
-/**
- * Write a device's 64-bit register as two little-endian 32-bit halves, low first, as the transport allows (virtio 1.2
- * §4.1.3.1); mmio.write_u64_halves writes its halves in the CPU's byte order instead.
- *
- * @param base Where the register block is mapped.
- * @param offset The register's offset in bytes, 8-byte aligned.
- * @param value What's written.
- */
-write_u64 :: fn(base : uintptr, offset : uintptr, value : u64) {
-    mmio.write_u32_le(base, offset, cast[u32](value))
-    mmio.write_u32_le(base, offset + 4, cast[u32](value >> 32))
 }
