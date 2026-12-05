@@ -26,6 +26,7 @@ package ahci
 
 import intrinsics from "base:intrinsics"
 import runtime from "base:runtime"
+import mmio from "std:memory/mmio"
 import os from "std:os"
 import slop_os from "std:os/slop_os"
 import driver_kit from "../../driver_kit"
@@ -65,39 +66,39 @@ COMRESET_HOLD : u64 : 2_000_000
 
 // The controller's registers, from BAR 5 (ABAR) (§3.1)
 /** CAP: S64A (bit 31), 64-bit addresses; SNCQ (30), NCQ; SSS (27), staggered spin-up; NCS (12:8), slots less one. */
-CAP : u64 : 0x00
+CAP : uintptr : 0x00
 CAP_64_BIT : u32 : 1 << 31
 CAP_NCQ : u32 : 1 << 30
 CAP_STAGGERED : u32 : 1 << 27
 /** GHC: AE (bit 31), AHCI mode; IE (1), interrupts; HR (0), reset. */
-GHC : u64 : 0x04
+GHC : uintptr : 0x04
 GHC_AHCI : u32 : 1 << 31
 GHC_INTERRUPTS : u32 : 1 << 1
 GHC_RESET : u32 : 1
 /** IS: which ports are interrupting, a bit each, cleared by writing it. */
-IS : u64 : 0x08
+IS : uintptr : 0x08
 /** PI: which ports are implemented, a bit each. */
-PI : u64 : 0x0c
+PI : uintptr : 0x0c
 /** CAP2: BOH (bit 0), BIOS handoff. */
-CAP2 : u64 : 0x24
+CAP2 : uintptr : 0x24
 /** BOHC: OOS (bit 1), the driver asking for the controller; BOS (bit 0), the firmware still owning it. */
-BOHC : u64 : 0x28
+BOHC : uintptr : 0x28
 BOHC_OS_OWNS : u32 : 1 << 1
 BOHC_BIOS_OWNS : u32 : 1
 
 // A port's registers, 0x80 bytes each from 0x100 (§3.3)
-PORTS : u64 : 0x100
-PORT_BYTES : u64 : 0x80
+PORTS : uintptr : 0x100
+PORT_BYTES : uintptr : 0x80
 /** PxCLB and PxCLBU: the command list's address; PxFB and PxFBU, the received FISes'. */
-PORT_CLB : u64 : 0x00
-PORT_CLBU : u64 : 0x04
-PORT_FB : u64 : 0x08
-PORT_FBU : u64 : 0x0c
+PORT_CLB : uintptr : 0x00
+PORT_CLBU : uintptr : 0x04
+PORT_FB : uintptr : 0x08
+PORT_FBU : uintptr : 0x0c
 /** PxIS: what the port's interrupting for, cleared by writing it; PxIE, which of those interrupt. */
-PORT_IS : u64 : 0x10
-PORT_IE : u64 : 0x14
+PORT_IS : uintptr : 0x10
+PORT_IE : uintptr : 0x14
 /** PxCMD: ST (bit 0), SUD (1), POD (2), FRE (4), FR (14), CR (15). */
-PORT_CMD : u64 : 0x18
+PORT_CMD : uintptr : 0x18
 CMD_START : u32 : 1
 CMD_SPIN_UP : u32 : 1 << 1
 CMD_POWER_ON : u32 : 1 << 2
@@ -105,22 +106,22 @@ CMD_FIS_RECEIVE : u32 : 1 << 4
 CMD_FIS_RUNNING : u32 : 1 << 14
 CMD_RUNNING : u32 : 1 << 15
 /** PxTFD: the device's status, BSY (bit 7), DRQ (3) and ERR (0). */
-PORT_TFD : u64 : 0x20
+PORT_TFD : uintptr : 0x20
 TFD_BUSY : u32 : 1 << 7
 TFD_REQUEST : u32 : 1 << 3
 TFD_ERROR : u32 : 1
 /** PxSIG: what the device said it is, ATA for a disk. */
-PORT_SIG : u64 : 0x24
+PORT_SIG : uintptr : 0x24
 SIGNATURE_ATA : u32 : 0x00000101
 /** PxSSTS: the link, DET (bits 3:0) 3 for a device there and talking; PxSCTL, DET 1 to send COMRESET. */
-PORT_SSTS : u64 : 0x28
-PORT_SCTL : u64 : 0x2c
+PORT_SSTS : uintptr : 0x28
+PORT_SCTL : uintptr : 0x2c
 DET_PRESENT : u32 : 3
 /** PxSERR: the link's errors, cleared by writing them. */
-PORT_SERR : u64 : 0x30
+PORT_SERR : uintptr : 0x30
 /** PxSACT: the queued commands outstanding, a bit each; PxCI, the commands issued and not yet done. */
-PORT_SACT : u64 : 0x34
-PORT_CI : u64 : 0x38
+PORT_SACT : uintptr : 0x34
+PORT_CI : uintptr : 0x38
 /** PxIS's bits: a D2H register FIS (0), a PIO setup FIS (1), a DMA setup FIS (2), set device bits (3). */
 IS_D2H : u32 : 1
 IS_PIO_SETUP : u32 : 1 << 1
@@ -249,14 +250,14 @@ Driver :: struct {
     /** The DMA domain the controller is attached to, which every buffer is made in. */
     domain : slop_os.DmaDomain,
     /** Where BAR 5, the controller's registers, is mapped. */
-    registers : u64,
+    registers : uintptr,
     /** Whether the controller takes addresses past 4 GiB. */
     wide : bool,
     /** Whether there's a disk; without one, every transfer is OutOfRange. */
     has_disk : bool,
     /** The disk's port, and where its registers are mapped. */
     port_index : u32,
-    port_registers : u64,
+    port_registers : uintptr,
     /** Where the driver's DMA memory is, through its mapping, and to the controller. */
     memory : u64,
     memory_device : u64,
@@ -333,7 +334,7 @@ main :: fn(
     driver.slot_limit = SLOTS
     config_at :: driver_kit.map_device(config) or_return 2
     driver.registers = driver_kit.map_device(bar5 or_return 2) or_return 2
-    pci.write_u16(config_at, pci.COMMAND, pci.read_u16(config_at, pci.COMMAND) | pci.COMMAND_MEMORY | pci.COMMAND_BUS_MASTER)
+    mmio.write_u16_le(config_at, pci.COMMAND, mmio.read_u16_le(config_at, pci.COMMAND) | pci.COMMAND_MEMORY | pci.COMMAND_BUS_MASTER)
 
     // The command list, received FISes, IDENTIFY's page and the command tables
     bytes :: MEMORY_PAGES * PAGE
@@ -344,7 +345,7 @@ main :: fn(
     driver.memory = pages
     driver.memory_device = slop_os.memory_device_address(memory) or_return 3
 
-    capabilities :: read_u32(driver.registers, CAP)
+    capabilities :: mmio.read_u32(driver.registers, CAP)
     driver.wide = capabilities & CAP_64_BIT != 0
     if !driver.wide && (driver.memory_device + bytes - 1) >> 32 != 0 {
         return 3
@@ -370,9 +371,9 @@ main :: fn(
         slop_os.port_bind(driver.port, IRQ_KEY, cast[slop_os.Handle](irq), cast[slop_os.Signals](0), .Persistent)
             or_return 7
         write_port(driver, PORT_IS, ~cast[u32](0))
-        write_u32(driver.registers, IS, ~cast[u32](0))
+        mmio.write_u32(driver.registers, IS, ~cast[u32](0))
         write_port(driver, PORT_IE, PORT_INTERRUPTS)
-        write_u32(driver.registers, GHC, read_u32(driver.registers, GHC) | GHC_INTERRUPTS)
+        mmio.write_u32(driver.registers, GHC, mmio.read_u32(driver.registers, GHC) | GHC_INTERRUPTS)
     }
 
     if !service_kit.add_client(&driver.clients, driver.port, clients.end) {
@@ -420,18 +421,18 @@ main :: fn(
  *     their waits.
  */
 take_controller :: fn(driver : ptr[Driver]) -> bool {
-    if read_u32(driver.registers, CAP2) & 1 != 0 {
-        write_u32(driver.registers, BOHC, read_u32(driver.registers, BOHC) | BOHC_OS_OWNS)
-        if !wait_for(driver.registers + BOHC, BOHC_BIOS_OWNS, 0, HANDOFF_WAIT) {
+    if mmio.read_u32(driver.registers, CAP2) & 1 != 0 {
+        mmio.write_u32(driver.registers, BOHC, mmio.read_u32(driver.registers, BOHC) | BOHC_OS_OWNS)
+        if !wait_for(driver.registers, BOHC, BOHC_BIOS_OWNS, 0, HANDOFF_WAIT) {
             return false
         }
     }
-    write_u32(driver.registers, GHC, read_u32(driver.registers, GHC) | GHC_AHCI)
-    write_u32(driver.registers, GHC, read_u32(driver.registers, GHC) | GHC_RESET)
-    if !wait_for(driver.registers + GHC, GHC_RESET, 0, RESET_WAIT) {
+    mmio.write_u32(driver.registers, GHC, mmio.read_u32(driver.registers, GHC) | GHC_AHCI)
+    mmio.write_u32(driver.registers, GHC, mmio.read_u32(driver.registers, GHC) | GHC_RESET)
+    if !wait_for(driver.registers, GHC, GHC_RESET, 0, RESET_WAIT) {
         return false
     }
-    write_u32(driver.registers, GHC, GHC_AHCI)
+    mmio.write_u32(driver.registers, GHC, GHC_AHCI)
     return true
 }
 
@@ -446,7 +447,7 @@ take_controller :: fn(driver : ptr[Driver]) -> bool {
  * @return How many ports are implemented.
  */
 find_disk :: fn(driver : ptr[mut Driver], capabilities : u32) -> u32 {
-    implemented :: read_u32(driver.registers, PI)
+    implemented :: mmio.read_u32(driver.registers, PI)
     count := cast[u32](0)
     for index in 0..<32 {
         if (implemented >> cast[u32](index)) & 1 == 0 {
@@ -457,7 +458,7 @@ find_disk :: fn(driver : ptr[mut Driver], capabilities : u32) -> u32 {
             continue
         }
         driver.port_index = cast[u32](index)
-        driver.port_registers = driver.registers + PORTS + cast[u64](index) * PORT_BYTES
+        driver.port_registers = driver.registers + PORTS + cast[uintptr](index) * PORT_BYTES
         if !stop_port(driver) {
             continue
         }
@@ -465,9 +466,9 @@ find_disk :: fn(driver : ptr[mut Driver], capabilities : u32) -> u32 {
             write_port(driver, PORT_CMD, read_port(driver, PORT_CMD) | CMD_SPIN_UP | CMD_POWER_ON)
         }
         // A link up at once, or a device seen (DET 1) given longer for its link; nothing there passed over quickly
-        if !wait_for(driver.port_registers + PORT_SSTS, 0xf, DET_PRESENT, LINK_WAIT) {
+        if !wait_for(driver.port_registers, PORT_SSTS, 0xf, DET_PRESENT, LINK_WAIT) {
             if read_port(driver, PORT_SSTS) & 0xf == 0
-                || !wait_for(driver.port_registers + PORT_SSTS, 0xf, DET_PRESENT, LINK_UP_WAIT) {
+                || !wait_for(driver.port_registers, PORT_SSTS, 0xf, DET_PRESENT, LINK_UP_WAIT) {
                 continue
             }
         }
@@ -476,13 +477,13 @@ find_disk :: fn(driver : ptr[mut Driver], capabilities : u32) -> u32 {
         write_port(driver, PORT_FB, cast[u32](driver.memory_device + RECEIVED_FIS))
         write_port(driver, PORT_FBU, cast[u32]((driver.memory_device + RECEIVED_FIS) >> 32))
         write_port(driver, PORT_CMD, read_port(driver, PORT_CMD) | CMD_FIS_RECEIVE)
-        ready :: wait_for(driver.port_registers + PORT_TFD, TFD_BUSY | TFD_REQUEST, 0, READY_WAIT)
+        ready :: wait_for(driver.port_registers, PORT_TFD, TFD_BUSY | TFD_REQUEST, 0, READY_WAIT)
         if ready && read_port(driver, PORT_SIG) == SIGNATURE_ATA {
             driver.has_disk = true
             continue
         }
         write_port(driver, PORT_CMD, read_port(driver, PORT_CMD) & ~CMD_FIS_RECEIVE)
-        _ = wait_for(driver.port_registers + PORT_CMD, CMD_FIS_RUNNING, 0, STOP_WAIT)
+        _ = wait_for(driver.port_registers, PORT_CMD, CMD_FIS_RUNNING, 0, STOP_WAIT)
     }
     return count
 }
@@ -495,11 +496,11 @@ find_disk :: fn(driver : ptr[mut Driver], capabilities : u32) -> u32 {
  */
 stop_port :: fn(driver : ptr[Driver]) -> bool {
     write_port(driver, PORT_CMD, read_port(driver, PORT_CMD) & ~CMD_START)
-    if !wait_for(driver.port_registers + PORT_CMD, CMD_RUNNING, 0, STOP_WAIT) {
+    if !wait_for(driver.port_registers, PORT_CMD, CMD_RUNNING, 0, STOP_WAIT) {
         return false
     }
     write_port(driver, PORT_CMD, read_port(driver, PORT_CMD) & ~CMD_FIS_RECEIVE)
-    return wait_for(driver.port_registers + PORT_CMD, CMD_FIS_RUNNING, 0, STOP_WAIT)
+    return wait_for(driver.port_registers, PORT_CMD, CMD_FIS_RUNNING, 0, STOP_WAIT)
 }
 
 /**
@@ -511,7 +512,7 @@ stop_port :: fn(driver : ptr[Driver]) -> bool {
 start_port :: fn(driver : ptr[Driver]) -> bool {
     write_port(driver, PORT_SERR, ~cast[u32](0))
     write_port(driver, PORT_IS, ~cast[u32](0))
-    if !wait_for(driver.port_registers + PORT_TFD, TFD_BUSY | TFD_REQUEST, 0, READY_WAIT) {
+    if !wait_for(driver.port_registers, PORT_TFD, TFD_BUSY | TFD_REQUEST, 0, READY_WAIT) {
         return false
     }
     write_port(driver, PORT_CMD, read_port(driver, PORT_CMD) | CMD_START)
@@ -531,7 +532,7 @@ identify :: fn(driver : ptr[mut Driver], capabilities : u32) -> bool {
     prepare(driver, 0, &fis, driver.memory_device + IDENTIFY_PAGE * PAGE, 512, false)
     driver_kit.before_device_write()
     write_port(driver, PORT_CI, 1)
-    if !wait_for(driver.port_registers + PORT_CI, 1, 0, IDENTIFY_WAIT)
+    if !wait_for(driver.port_registers, PORT_CI, 1, 0, IDENTIFY_WAIT)
         || read_port(driver, PORT_IS) & IS_ERRORS != 0
         || read_port(driver, PORT_TFD) & TFD_ERROR != 0 {
         return false
@@ -893,7 +894,7 @@ finish :: fn(driver : ptr[mut Driver]) {
     // Cleared before PxCI's read, so a command that ends after it interrupts again
     status :: read_port(driver, PORT_IS)
     write_port(driver, PORT_IS, status)
-    write_u32(driver.registers, IS, cast[u32](1) << driver.port_index)
+    mmio.write_u32(driver.registers, IS, cast[u32](1) << driver.port_index)
     if status & IS_ERRORS != 0 {
         recover(driver)
         return void
@@ -918,7 +919,7 @@ finish :: fn(driver : ptr[mut Driver]) {
 recover :: fn(driver : ptr[mut Driver]) {
     // The engine stopped first, so nothing it was doing still writes a buffer that completing a slot lets go
     write_port(driver, PORT_CMD, read_port(driver, PORT_CMD) & ~CMD_START)
-    _ = wait_for(driver.port_registers + PORT_CMD, CMD_RUNNING, 0, STOP_WAIT)
+    _ = wait_for(driver.port_registers, PORT_CMD, CMD_RUNNING, 0, STOP_WAIT)
     for i in 0..<driver.slots.count {
         if driver.slots[i].used && driver.slots[i].issued {
             complete(driver, i, .DeviceError)
@@ -934,7 +935,7 @@ recover :: fn(driver : ptr[mut Driver]) {
     write_port(driver, PORT_SCTL, control | 1)
     pause(COMRESET_HOLD)
     write_port(driver, PORT_SCTL, control)
-    _ = wait_for(driver.port_registers + PORT_SSTS, 0xf, DET_PRESENT, LINK_UP_WAIT)
+    _ = wait_for(driver.port_registers, PORT_SSTS, 0xf, DET_PRESENT, LINK_UP_WAIT)
     write_port(driver, PORT_SERR, ~cast[u32](0))
     if !start_port(driver) {
         runtime.log_info("port % didn't start again after an error", driver.port_index)
@@ -999,16 +1000,17 @@ buffer_for :: fn(driver : ptr[mut Driver], client : usize) -> block.Response? {
 /**
  * Wait for a register's bits to be what's wanted, polling, until a deadline on the monotonic clock.
  *
- * @param address The register's address, mapped.
+ * @param base Where the register's block is mapped.
+ * @param offset The register's offset in it, 4-byte aligned.
  * @param mask The bits looked at.
  * @param value What they're waited to be.
  * @param nanoseconds How long it waits at most.
  * @return True once they are; false once nanoseconds have passed, or the clock can't be read, without them being.
  */
-wait_for :: fn(address : u64, mask : u32, value : u32, nanoseconds : u64) -> bool {
+wait_for :: fn(base : uintptr, offset : uintptr, mask : u32, value : u32, nanoseconds : u64) -> bool {
     deadline :: (slop_os.clock_monotonic() or_else 0) + nanoseconds
     loop {
-        if intrinsics.volatile_load_u32(cast[ptr[u32]](address)) & mask == value {
+        if mmio.read_u32(base, offset) & mask == value {
             return true
         }
         if (slop_os.clock_monotonic() or_else deadline) >= deadline {
@@ -1034,36 +1036,14 @@ pause :: fn(nanoseconds : u64) {
 }
 
 /**
- * Read a 32-bit register.
- *
- * @param base Where the registers are mapped.
- * @param offset The register's offset.
- * @return Its value.
- */
-read_u32 :: fn(base : u64, offset : u64) -> u32 {
-    return intrinsics.volatile_load_u32(cast[ptr[u32]](base + offset))
-}
-
-/**
- * Write a 32-bit register.
- *
- * @param base Where the registers are mapped.
- * @param offset The register's offset.
- * @param value What's written.
- */
-write_u32 :: fn(base : u64, offset : u64, value : u32) {
-    intrinsics.volatile_store_u32(cast[ptr[mut u32]](base + offset), value)
-}
-
-/**
  * Read one of the disk's port's registers.
  *
  * @param driver The driver, whose port_registers are mapped.
  * @param offset The register's offset in the port's.
  * @return Its value.
  */
-read_port :: fn(driver : ptr[Driver], offset : u64) -> u32 {
-    return read_u32(driver.port_registers, offset)
+read_port :: fn(driver : ptr[Driver], offset : uintptr) -> u32 {
+    return mmio.read_u32(driver.port_registers, offset)
 }
 
 /**
@@ -1073,6 +1053,6 @@ read_port :: fn(driver : ptr[Driver], offset : u64) -> u32 {
  * @param offset The register's offset in the port's.
  * @param value What's written.
  */
-write_port :: fn(driver : ptr[Driver], offset : u64, value : u32) {
-    write_u32(driver.port_registers, offset, value)
+write_port :: fn(driver : ptr[Driver], offset : uintptr, value : u32) {
+    mmio.write_u32(driver.port_registers, offset, value)
 }

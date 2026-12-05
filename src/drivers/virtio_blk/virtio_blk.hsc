@@ -9,6 +9,7 @@ package virtio_blk
 
 import intrinsics from "base:intrinsics"
 import runtime from "base:runtime"
+import mmio from "std:memory/mmio"
 import os from "std:os"
 import slop_os from "std:os/slop_os"
 import driver_kit from "../../driver_kit"
@@ -30,7 +31,7 @@ FEATURE_READ_ONLY : u64 : 1 << 5
 /** The feature bit of a device with a cache to flush, VIRTIO_BLK_F_FLUSH. */
 FEATURE_FLUSH : u64 : 1 << 9
 /** Where the device configuration's capacity is, in bytes: a u64 of 512-byte sectors, read as two u32s. */
-CAPACITY : u64 : 0
+CAPACITY : uintptr : 0
 /** A request header's kind for a read, VIRTIO_BLK_T_IN (virtio 1.2 §5.2.6). */
 REQUEST_IN : u32 : 0
 /** A request header's kind for a write, VIRTIO_BLK_T_OUT. */
@@ -169,8 +170,8 @@ main :: fn(
     if driver.transport.device == 0 {
         return 4
     }
-    driver.block_count = virtio.read_u32(driver.transport.device, CAPACITY)
-        | (cast[u64](virtio.read_u32(driver.transport.device, CAPACITY + 4)) << 32)
+    driver.block_count = mmio.read_u32_le(driver.transport.device, CAPACITY)
+        | (cast[u64](mmio.read_u32_le(driver.transport.device, CAPACITY + 4)) << 32)
 
     driver.port = slop_os.port_create(block_of_startup.budget) or_return 5
     _ = service_kit.watch_stop(driver.port)
@@ -192,7 +193,7 @@ main :: fn(
     driver.requests = pages + PAGE
     driver.requests_device = device_address + PAGE
     virtio.ready(&driver.transport)
-    pci.write_u16(config_at, pci.COMMAND, pci.read_u16(config_at, pci.COMMAND) | pci.COMMAND_BUS_MASTER)
+    mmio.write_u16_le(config_at, pci.COMMAND, mmio.read_u16_le(config_at, pci.COMMAND) | pci.COMMAND_BUS_MASTER)
 
     if !service_kit.add_client(&driver.clients, driver.port, clients.end) {
         return 9

@@ -23,6 +23,7 @@ package xhci
 
 import intrinsics from "base:intrinsics"
 import runtime from "base:runtime"
+import mmio from "std:memory/mmio"
 import os from "std:os"
 import slop_os from "std:os/slop_os"
 import driver_kit from "../../driver_kit"
@@ -68,23 +69,23 @@ LINK_WAIT : u64 : 200_000_000
 HUB_POLL : u64 : 5_000_000
 
 // Capability registers (§5.3)
-CAPLENGTH : u64 : 0x00
-HCSPARAMS1 : u64 : 0x04
-HCSPARAMS2 : u64 : 0x08
-HCCPARAMS1 : u64 : 0x10
-DBOFF : u64 : 0x14
-RTSOFF : u64 : 0x18
+CAPLENGTH : uintptr : 0x00
+HCSPARAMS1 : uintptr : 0x04
+HCSPARAMS2 : uintptr : 0x08
+HCCPARAMS1 : uintptr : 0x10
+DBOFF : uintptr : 0x14
+RTSOFF : uintptr : 0x18
 /** HCCPARAMS1's AC64 (bit 0), 64-bit addresses; PPC (bit 3), port power control; CSZ (bit 2), 64-byte contexts. */
 HCC_64_BIT : u32 : 1
 HCC_CONTEXT_64 : u32 : 1 << 2
 HCC_PORT_POWER : u32 : 1 << 3
 
 // Operational registers, from CAPLENGTH (§5.4)
-USBCMD : u64 : 0x00
-USBSTS : u64 : 0x04
-CRCR : u64 : 0x18
-DCBAAP : u64 : 0x30
-CONFIG : u64 : 0x38
+USBCMD : uintptr : 0x00
+USBSTS : uintptr : 0x04
+CRCR : uintptr : 0x18
+DCBAAP : uintptr : 0x30
+CONFIG : uintptr : 0x38
 /** USBCMD's R/S (bit 0), HCRST (1) and INTE (2). */
 CMD_RUN : u32 : 1
 CMD_RESET : u32 : 1 << 1
@@ -94,7 +95,7 @@ STS_HALTED : u32 : 1
 STS_EVENT : u32 : 1 << 3
 STS_NOT_READY : u32 : 1 << 11
 /** Where the ports' registers are, 16 bytes each from port 1. */
-PORT_REGISTERS : u64 : 0x400
+PORT_REGISTERS : uintptr : 0x400
 /** PORTSC's CCS (0), PED (1), PR (4), PP (9), its speed (13:10), and its change bits (23:17), PRC among them (21). */
 PORT_CONNECTED : u32 : 1
 PORT_ENABLED : u32 : 1 << 1
@@ -108,11 +109,11 @@ PORT_CHANGES : u32 : 0x7f << 17
 PORT_KEEP : u32 : 1 | (1 << 3) | (0xf << 10) | (1 << 30) | (0xf << 5) | (1 << 9) | (3 << 14) | (7 << 25)
 
 // Runtime registers, interrupter 0's (§5.5)
-IMAN : u64 : 0x20
-IMOD : u64 : 0x24
-ERSTSZ : u64 : 0x28
-ERSTBA : u64 : 0x30
-ERDP : u64 : 0x38
+IMAN : uintptr : 0x20
+IMOD : uintptr : 0x24
+ERSTSZ : uintptr : 0x28
+ERSTBA : uintptr : 0x30
+ERDP : uintptr : 0x38
 /** IMAN's IP (bit 0) and IE (1); ERDP's EHB (bit 3). */
 IMAN_PENDING : u32 : 1
 IMAN_ENABLE : u32 : 1 << 1
@@ -347,10 +348,10 @@ CommandResult :: struct {
 Driver :: struct {
     domain : slop_os.DmaDomain,
     /** Where BAR 0 is mapped, and its operational, runtime and doorbell registers. */
-    registers : u64,
-    operational : u64,
-    runtime_registers : u64,
-    doorbells : u64,
+    registers : uintptr,
+    operational : uintptr,
+    runtime_registers : uintptr,
+    doorbells : uintptr,
     /** Whether the controller takes 64-bit addresses, and its contexts' bytes, 32 or 64. */
     wide : bool,
     context_bytes : u64,
@@ -425,13 +426,13 @@ main :: fn(
         return 2
     }
     driver.registers = bars[0]
-    pci.write_u16(config_at, pci.COMMAND, pci.read_u16(config_at, pci.COMMAND) | pci.COMMAND_MEMORY | pci.COMMAND_BUS_MASTER)
+    mmio.write_u16_le(config_at, pci.COMMAND, mmio.read_u16_le(config_at, pci.COMMAND) | pci.COMMAND_MEMORY | pci.COMMAND_BUS_MASTER)
 
-    capabilities :: read_u32(driver.registers, HCCPARAMS1)
-    structure :: read_u32(driver.registers, HCSPARAMS1)
-    driver.operational = driver.registers + cast[u64](read_u32(driver.registers, CAPLENGTH) & 0xff)
-    driver.runtime_registers = driver.registers + cast[u64](read_u32(driver.registers, RTSOFF) & ~cast[u32](0x1f))
-    driver.doorbells = driver.registers + cast[u64](read_u32(driver.registers, DBOFF) & ~cast[u32](3))
+    capabilities :: mmio.read_u32(driver.registers, HCCPARAMS1)
+    structure :: mmio.read_u32(driver.registers, HCSPARAMS1)
+    driver.operational = driver.registers + cast[uintptr](mmio.read_u32(driver.registers, CAPLENGTH) & 0xff)
+    driver.runtime_registers = driver.registers + cast[uintptr](mmio.read_u32(driver.registers, RTSOFF) & ~cast[u32](0x1f))
+    driver.doorbells = driver.registers + cast[uintptr](mmio.read_u32(driver.registers, DBOFF) & ~cast[u32](3))
     driver.wide = capabilities & HCC_64_BIT != 0
     driver.context_bytes = if capabilities & HCC_CONTEXT_64 != 0 { cast[u64](64) } else { cast[u64](32) }
     driver.port_count = (structure >> 24) & 0xff
@@ -504,8 +505,8 @@ main :: fn(
     }
     loop {
         // The interrupt's acknowledged before the events are taken, so one that comes after interrupts again
-        write_u32(driver.runtime_registers, IMAN, IMAN_PENDING | IMAN_ENABLE)
-        write_u32(driver.operational, USBSTS, STS_EVENT)
+        mmio.write_u32(driver.runtime_registers, IMAN, IMAN_PENDING | IMAN_ENABLE)
+        mmio.write_u32(driver.operational, USBSTS, STS_EVENT)
         take_events(driver)
         with {
             i : usize = 0
@@ -536,21 +537,21 @@ main :: fn(
  * @return False if the firmware didn't let the controller go within CONTROLLER_WAIT; true otherwise.
  */
 extended_capabilities :: fn(driver : ptr[mut Driver], capabilities : u32) -> bool {
-    at := cast[u64](capabilities >> 16) * 4
+    at := cast[uintptr](capabilities >> 16) * 4
     for step in 0..<64 {
         if at == 0 || at >= 0x10000 {
             break
         }
-        header :: read_u32(driver.registers, at)
+        header :: mmio.read_u32(driver.registers, at)
         id :: header & 0xff
         if id == EXTENDED_LEGACY && header & LEGACY_BIOS != 0 {
-            write_u32(driver.registers, at, header | LEGACY_OS)
-            if !wait_for(driver.registers + at, LEGACY_BIOS, 0, CONTROLLER_WAIT) {
+            mmio.write_u32(driver.registers, at, header | LEGACY_OS)
+            if !wait_for(driver.registers, at, LEGACY_BIOS, 0, CONTROLLER_WAIT) {
                 return false
             }
         }
         if id == EXTENDED_PROTOCOL && header >> 24 == 3 {
-            ports :: read_u32(driver.registers, at + 8)
+            ports :: mmio.read_u32(driver.registers, at + 8)
             first :: ports & 0xff
             count :: (ports >> 8) & 0xff
             for port in first..<(first + count) {
@@ -559,7 +560,7 @@ extended_capabilities :: fn(driver : ptr[mut Driver], capabilities : u32) -> boo
                 }
             }
         }
-        next :: cast[u64]((header >> 8) & 0xff) * 4
+        next :: cast[uintptr]((header >> 8) & 0xff) * 4
         if next == 0 {
             break
         }
@@ -575,13 +576,13 @@ extended_capabilities :: fn(driver : ptr[mut Driver], capabilities : u32) -> boo
  * @return True once it's reset and ready; false if it didn't halt, reset or become ready within CONTROLLER_WAIT.
  */
 reset_controller :: fn(driver : ptr[Driver]) -> bool {
-    write_u32(driver.operational, USBCMD, read_u32(driver.operational, USBCMD) & ~CMD_RUN)
-    if !wait_for(driver.operational + USBSTS, STS_HALTED, STS_HALTED, CONTROLLER_WAIT) {
+    mmio.write_u32(driver.operational, USBCMD, mmio.read_u32(driver.operational, USBCMD) & ~CMD_RUN)
+    if !wait_for(driver.operational, USBSTS, STS_HALTED, STS_HALTED, CONTROLLER_WAIT) {
         return false
     }
-    write_u32(driver.operational, USBCMD, CMD_RESET)
-    return wait_for(driver.operational + USBCMD, CMD_RESET, 0, CONTROLLER_WAIT)
-        && wait_for(driver.operational + USBSTS, STS_NOT_READY, 0, CONTROLLER_WAIT)
+    mmio.write_u32(driver.operational, USBCMD, CMD_RESET)
+    return wait_for(driver.operational, USBCMD, CMD_RESET, 0, CONTROLLER_WAIT)
+        && wait_for(driver.operational, USBSTS, STS_NOT_READY, 0, CONTROLLER_WAIT)
 }
 
 /**
@@ -591,7 +592,7 @@ reset_controller :: fn(driver : ptr[Driver]) -> bool {
  * @return True once they're given, or none are asked for; false if their memory couldn't be made or reached.
  */
 scratchpads :: fn(driver : ptr[Driver]) -> bool {
-    parameters :: read_u32(driver.registers, HCSPARAMS2)
+    parameters :: mmio.read_u32(driver.registers, HCSPARAMS2)
     count :: cast[u64](((parameters >> 27) & 0x1f) | (((parameters >> 21) & 0x1f) << 5))
     if count == 0 {
         return true
@@ -623,23 +624,23 @@ scratchpads :: fn(driver : ptr[Driver]) -> bool {
  * @return True once it's running; false if it didn't start within CONTROLLER_WAIT.
  */
 start_controller :: fn(driver : ptr[Driver], capabilities : u32) -> bool {
-    slots :: read_u32(driver.registers, HCSPARAMS1) & 0xff
+    slots :: mmio.read_u32(driver.registers, HCSPARAMS1) & 0xff
     enabled :: min(slots, cast[u32](MAX_DEVICES))
-    write_u32(driver.operational, CONFIG, enabled)
-    write_u64(driver.operational, DCBAAP, driver.memory_device + DCBAA_PAGE * PAGE)
-    write_u64(driver.operational, CRCR, driver.commands.device | 1)
+    mmio.write_u32(driver.operational, CONFIG, enabled)
+    mmio.write_u64_halves(driver.operational, DCBAAP, driver.memory_device + DCBAA_PAGE * PAGE)
+    mmio.write_u64_halves(driver.operational, CRCR, driver.commands.device | 1)
     // The event ring: one segment, its table's one entry
     table :: driver.memory_at + ERST_PAGE * PAGE
     intrinsics.volatile_store_u64(cast[ptr[mut u64]](table), driver.events.device)
     intrinsics.volatile_store_u32(cast[ptr[mut u32]](table + 8), RING_TRBS)
-    write_u32(driver.runtime_registers, ERSTSZ, 1)
-    write_u64(driver.runtime_registers, ERDP, driver.events.device)
-    write_u64(driver.runtime_registers, ERSTBA, driver.memory_device + ERST_PAGE * PAGE)
+    mmio.write_u32(driver.runtime_registers, ERSTSZ, 1)
+    mmio.write_u64_halves(driver.runtime_registers, ERDP, driver.events.device)
+    mmio.write_u64_halves(driver.runtime_registers, ERSTBA, driver.memory_device + ERST_PAGE * PAGE)
     // 40 µs between interrupts at least, in 250 ns
-    write_u32(driver.runtime_registers, IMOD, 160)
-    write_u32(driver.runtime_registers, IMAN, IMAN_PENDING | IMAN_ENABLE)
-    write_u32(driver.operational, USBCMD, CMD_RUN | CMD_INTERRUPTS)
-    if !wait_for(driver.operational + USBSTS, STS_HALTED, 0, CONTROLLER_WAIT) {
+    mmio.write_u32(driver.runtime_registers, IMOD, 160)
+    mmio.write_u32(driver.runtime_registers, IMAN, IMAN_PENDING | IMAN_ENABLE)
+    mmio.write_u32(driver.operational, USBCMD, CMD_RUN | CMD_INTERRUPTS)
+    if !wait_for(driver.operational, USBSTS, STS_HALTED, 0, CONTROLLER_WAIT) {
         return false
     }
     if capabilities & HCC_PORT_POWER != 0 {
@@ -718,7 +719,7 @@ dequeue_of :: fn(ring : ptr[Ring]) -> u64 {
  */
 ring_doorbell :: fn(driver : ptr[Driver], slot : u32, target : u32) {
     driver_kit.before_device_write()
-    write_u32(driver.doorbells, cast[u64](slot) * 4, target)
+    mmio.write_u32(driver.doorbells, cast[uintptr](slot) * 4, target)
 }
 
 /**
@@ -757,7 +758,7 @@ take_events :: fn(driver : ptr[mut Driver]) {
         }
     }
     // Always, EHB with it: events a polling loop took left it set, and while it's set the interrupter raises nothing
-    write_u64(
+    mmio.write_u64_halves(
         driver.runtime_registers,
         ERDP,
         (driver.events.device + cast[u64](driver.events.index) * TRB_BYTES) | ERDP_BUSY
@@ -951,12 +952,12 @@ check_port :: fn(driver : ptr[mut Driver], port : u32) {
     }
     usb3 :: port <= MAX_PORTS && (driver.usb3 >> cast[u64](port - 1)) & 1 != 0
     if usb3 {
-        _ = wait_for(driver.operational + PORT_REGISTERS + cast[u64](port - 1) * 16, PORT_ENABLED, PORT_ENABLED, LINK_WAIT)
+        _ = wait_for(driver.operational, PORT_REGISTERS + cast[uintptr](port - 1) * 16, PORT_ENABLED, PORT_ENABLED, LINK_WAIT)
     }
     if read_port(driver, port) & PORT_ENABLED == 0 {
         now :: read_port(driver, port)
         write_port(driver, port, (now & PORT_KEEP) | PORT_RESET)
-        if !wait_for(driver.operational + PORT_REGISTERS + cast[u64](port - 1) * 16, PORT_RESET_CHANGE, PORT_RESET_CHANGE, RESET_WAIT) {
+        if !wait_for(driver.operational, PORT_REGISTERS + cast[uintptr](port - 1) * 16, PORT_RESET_CHANGE, PORT_RESET_CHANGE, RESET_WAIT) {
             return void
         }
         after :: read_port(driver, port)
@@ -1615,8 +1616,8 @@ clear_input :: fn(driver : ptr[Driver], device : ptr[Device]) {
  * @param context Which.
  * @return Its address, through the driver's mapping.
  */
-input_context :: fn(driver : ptr[Driver], device : ptr[Device], context : u32) -> u64 {
-    return device.memory_at + INPUT_PAGE * PAGE + cast[u64](context) * driver.context_bytes
+input_context :: fn(driver : ptr[Driver], device : ptr[Device], context : u32) -> uintptr {
+    return cast[uintptr](device.memory_at + INPUT_PAGE * PAGE + cast[u64](context) * driver.context_bytes)
 }
 
 /**
@@ -1630,8 +1631,8 @@ input_context :: fn(driver : ptr[Driver], device : ptr[Device], context : u32) -
  */
 set_input :: fn(driver : ptr[Driver], device : ptr[Device], unused : u32, drops : u32, adds : u32) {
     at :: input_context(driver, device, 0)
-    write_u32(at, 0, drops)
-    write_u32(at, 4, adds)
+    mmio.write_u32(at, 0, drops)
+    mmio.write_u32(at, 4, adds)
 }
 
 /**
@@ -1645,10 +1646,10 @@ set_input :: fn(driver : ptr[Driver], device : ptr[Device], unused : u32, drops 
 write_slot_context :: fn(driver : ptr[Driver], device : ptr[Device], entries : u32) {
     at :: input_context(driver, device, 1)
     hub :: if device.hub { cast[u32](1) << 26 } else { cast[u32](0) }
-    write_u32(at, 0, (device.route & 0xf_ffff) | (device.speed << 20) | hub | (entries << 27))
+    mmio.write_u32(at, 0, (device.route & 0xf_ffff) | (device.speed << 20) | hub | (entries << 27))
     ports :: if device.hub { device.hub_ports << 24 } else { cast[u32](0) }
-    write_u32(at, 4, (device.root_port << 16) | ports)
-    write_u32(at, 8, (device.tt_slot & 0xff) | ((device.tt_port & 0xff) << 8))
+    mmio.write_u32(at, 4, (device.root_port << 16) | ports)
+    mmio.write_u32(at, 8, (device.tt_slot & 0xff) | ((device.tt_port & 0xff) << 8))
 }
 
 /**
@@ -1661,9 +1662,9 @@ write_slot_context :: fn(driver : ptr[Driver], device : ptr[Device], entries : u
 write_control_context :: fn(driver : ptr[Driver], device : ptr[Device], packet : u32) {
     at :: input_context(driver, device, 2)
     // CErr 3, type 4 (control), its packet size
-    write_u32(at, 4, (3 << 1) | (4 << 3) | (packet << 16))
-    write_u64(at, 8, dequeue_of(&device.control.ring))
-    write_u32(at, 16, 8)
+    mmio.write_u32(at, 4, (3 << 1) | (4 << 3) | (packet << 16))
+    mmio.write_u64_halves(at, 8, dequeue_of(&device.control.ring))
+    mmio.write_u32(at, 16, 8)
 }
 
 /**
@@ -1698,11 +1699,11 @@ write_endpoint_context :: fn(driver : ptr[Driver], device : ptr[Device], endpoin
             interval = min(max(cast[u32](endpoint.interval), 1) - 1, 15)
         }
     }
-    write_u32(at, 0, interval << 16)
-    write_u32(at, 4, (3 << 1) | (kind << 3) | (cast[u32](endpoint.max_packet) << 16))
-    write_u64(at, 8, dequeue_of(&endpoint.ring))
+    mmio.write_u32(at, 0, interval << 16)
+    mmio.write_u32(at, 4, (3 << 1) | (kind << 3) | (cast[u32](endpoint.max_packet) << 16))
+    mmio.write_u64_halves(at, 8, dequeue_of(&endpoint.ring))
     payload :: cast[u32](endpoint.max_packet)
-    write_u32(at, 16, payload | (if endpoint.kind == .Interrupt { payload << 16 } else { cast[u32](0) }))
+    mmio.write_u32(at, 16, payload | (if endpoint.kind == .Interrupt { payload << 16 } else { cast[u32](0) }))
 }
 
 /**
@@ -2498,7 +2499,7 @@ word_at :: fn(base : u64, offset : u64) -> u16 {
  * @return Its value.
  */
 read_port :: fn(driver : ptr[Driver], port : u32) -> u32 {
-    return read_u32(driver.operational, PORT_REGISTERS + cast[u64](port - 1) * 16)
+    return mmio.read_u32(driver.operational, PORT_REGISTERS + cast[uintptr](port - 1) * 16)
 }
 
 /**
@@ -2509,22 +2510,23 @@ read_port :: fn(driver : ptr[Driver], port : u32) -> u32 {
  * @param value What's written: PORT_KEEP's bits as read, with the bits to set or clear.
  */
 write_port :: fn(driver : ptr[Driver], port : u32, value : u32) {
-    write_u32(driver.operational, PORT_REGISTERS + cast[u64](port - 1) * 16, value)
+    mmio.write_u32(driver.operational, PORT_REGISTERS + cast[uintptr](port - 1) * 16, value)
 }
 
 /**
  * Wait for a register's bits to be what's wanted, polling, until a deadline on the monotonic clock.
  *
- * @param address The register's address, mapped.
+ * @param base Where the register's block is mapped.
+ * @param offset The register's offset in it, 4-byte aligned.
  * @param mask The bits looked at.
  * @param value What they're waited to be.
  * @param nanoseconds How long it waits at most.
  * @return True once they are; false once nanoseconds have passed without them being.
  */
-wait_for :: fn(address : u64, mask : u32, value : u32, nanoseconds : u64) -> bool {
+wait_for :: fn(base : uintptr, offset : uintptr, mask : u32, value : u32, nanoseconds : u64) -> bool {
     deadline :: (slop_os.clock_monotonic() or_else 0) + nanoseconds
     loop {
-        if intrinsics.volatile_load_u32(cast[ptr[u32]](address)) & mask == value {
+        if mmio.read_u32(base, offset) & mask == value {
             return true
         }
         if (slop_os.clock_monotonic() or_else deadline) >= deadline {
@@ -2549,36 +2551,3 @@ pause :: fn(nanoseconds : u64) {
     }
 }
 
-/**
- * Read a 32-bit register.
- *
- * @param base Where the registers are mapped.
- * @param offset The register's offset.
- * @return Its value.
- */
-read_u32 :: fn(base : u64, offset : u64) -> u32 {
-    return intrinsics.volatile_load_u32(cast[ptr[u32]](base + offset))
-}
-
-/**
- * Write a 32-bit register.
- *
- * @param base Where the registers are mapped.
- * @param offset The register's offset.
- * @param value What's written.
- */
-write_u32 :: fn(base : u64, offset : u64, value : u32) {
-    intrinsics.volatile_store_u32(cast[ptr[mut u32]](base + offset), value)
-}
-
-/**
- * Write a 64-bit register as two 32-bit writes, low then high, as a controller without 64-bit access takes them.
- *
- * @param base Where the registers are mapped.
- * @param offset The register's offset, 8-byte aligned.
- * @param value What's written.
- */
-write_u64 :: fn(base : u64, offset : u64, value : u64) {
-    write_u32(base, offset, cast[u32](value))
-    write_u32(base, offset + 4, cast[u32](value >> 32))
-}

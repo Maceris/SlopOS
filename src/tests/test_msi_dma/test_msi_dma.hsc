@@ -18,6 +18,7 @@ package test_msi_dma
 import compiler from "base:compiler"
 import intrinsics from "base:intrinsics"
 import runtime from "base:runtime"
+import mmio from "std:memory/mmio"
 import os from "std:os"
 import slop_os from "std:os/slop_os"
 import process_manager from "std:os/slop_os/process_manager"
@@ -37,21 +38,21 @@ EDU_ID : u32 : 0x11e81234
 /** The size of edu's registers, its BAR 0, in bytes: 1 MiB. */
 EDU_REGISTERS : u64 : 1 << 20
 /** The offset of edu's identification register, whose low byte is 0xed. */
-EDU_IDENTIFICATION : u64 : 0x00
+EDU_IDENTIFICATION : uintptr : 0x00
 /** The offset of edu's liveness register, which reads back the inverse of what's written. */
-EDU_LIVENESS : u64 : 0x04
+EDU_LIVENESS : uintptr : 0x04
 /** The offset of the register that raises edu's interrupt, with the status written. */
-EDU_INTERRUPT_RAISE : u64 : 0x60
+EDU_INTERRUPT_RAISE : uintptr : 0x60
 /** The offset of the register that acknowledges edu's interrupt, clearing the status written. */
-EDU_INTERRUPT_ACK : u64 : 0x64
+EDU_INTERRUPT_ACK : uintptr : 0x64
 /** The offset of edu's DMA source address. */
-EDU_DMA_SOURCE : u64 : 0x80
+EDU_DMA_SOURCE : uintptr : 0x80
 /** The offset of edu's DMA destination address. */
-EDU_DMA_DESTINATION : u64 : 0x88
+EDU_DMA_DESTINATION : uintptr : 0x88
 /** The offset of edu's DMA transfer count, in bytes. */
-EDU_DMA_COUNT : u64 : 0x90
+EDU_DMA_COUNT : uintptr : 0x90
 /** The offset of edu's DMA command register, DMA_* bits. */
-EDU_DMA_COMMAND : u64 : 0x98
+EDU_DMA_COMMAND : uintptr : 0x98
 /** edu's own buffer, as its DMA engine addresses it. */
 EDU_BUFFER : u64 : 0x40000
 /** The DMA command's bit that starts a transfer; edu clears it once the transfer's done. */
@@ -63,19 +64,19 @@ DMA_INTERRUPT : u64 : 4
 /** The interrupt status a finished DMA raises. */
 DMA_DONE_STATUS : u32 : 0x100
 /** The offset of the configuration space's command register. */
-CONFIG_COMMAND : u64 : 0x04
+CONFIG_COMMAND : uintptr : 0x04
 /** The command register's memory space bit, which lets the function's BARs answer. */
 COMMAND_MEMORY : u16 : 1 << 1
 /** The command register's bus master bit, which lets the function do DMA and raise MSIs. */
 COMMAND_BUS_MASTER : u16 : 1 << 2
 /** The offset of the configuration space's status register. */
-CONFIG_STATUS : u64 : 0x06
+CONFIG_STATUS : uintptr : 0x06
 /** The status register's bit saying the function has a capability list. */
 STATUS_CAPABILITIES : u16 : 1 << 4
 /** The offset of the configuration space's BAR 0. */
-CONFIG_BAR0 : u64 : 0x10
+CONFIG_BAR0 : uintptr : 0x10
 /** The offset of the configuration space's capabilities pointer. */
-CONFIG_CAPABILITIES : u64 : 0x34
+CONFIG_CAPABILITIES : uintptr : 0x34
 /** The MSI capability's ID. */
 CAPABILITY_MSI : u8 : 0x05
 /** The MSI capability's control bit that enables it. */
@@ -206,19 +207,19 @@ edu_takes_its_msi_and_copies_a_page_through_dma #test :: fn(t : ptr[mut testing.
         slop_os.memory_map(config_memory, space, config_at, 0, BUS_BYTES, read_write),
         "bus 0's configuration space maps"
     )?
+    bus_config :: cast[uintptr](config_at)
     slot := cast[u64](32)
     for device in 0..<32 {
-        if intrinsics.volatile_load_u32(cast[ptr[u32]](config_at + cast[u64](device) << 15)) == EDU_ID {
+        if mmio.read_u32(bus_config, cast[uintptr](device) << 15) == EDU_ID {
             slot = cast[u64](device)
             break
         }
     }
     testing.require(t, slot != 32, "edu, added to QEMU's command line, is on bus 0")?
-    config :: config_at + slot << 15
-    bar :: cast[u64](intrinsics.volatile_load_u32(cast[ptr[u32]](config + CONFIG_BAR0))) & ~cast[u64](0xf)
+    config :: bus_config + cast[uintptr](slot) << 15
+    bar :: cast[u64](mmio.read_u32(config, CONFIG_BAR0)) & ~cast[u64](0xf)
     testing.require(t, bar != 0, "the firmware gave edu's registers an address")?
-    command :: cast[ptr[mut u16]](config + CONFIG_COMMAND)
-    intrinsics.volatile_store_u16(command, intrinsics.volatile_load_u16(command) | COMMAND_MEMORY | COMMAND_BUS_MASTER)
+    mmio.write_u16(config, CONFIG_COMMAND, mmio.read_u16(config, CONFIG_COMMAND) | COMMAND_MEMORY | COMMAND_BUS_MASTER)
     registers_memory :: testing.require_ok(
         t,
         slop_os.memory_create_physical(hardware, budget, bar, EDU_REGISTERS, .Device),
@@ -234,11 +235,12 @@ edu_takes_its_msi_and_copies_a_page_through_dma #test :: fn(t : ptr[mut testing.
         slop_os.memory_map(registers_memory, space, edu, 0, EDU_REGISTERS, read_write),
         "edu's registers map"
     )?
-    testing.expect_eq(t, read_edu(edu, EDU_IDENTIFICATION) & 0xff, 0xed, "edu's identification register says it's edu")
-    write_edu(edu, EDU_LIVENESS, 0x12345678)
+    registers :: cast[uintptr](edu)
+    testing.expect_eq(t, mmio.read_u32(registers, EDU_IDENTIFICATION) & 0xff, 0xed, "edu's identification register says it's edu")
+    mmio.write_u32(registers, EDU_LIVENESS, 0x12345678)
     testing.expect_eq(
         t,
-        read_edu(edu, EDU_LIVENESS),
+        mmio.read_u32(registers, EDU_LIVENESS),
         ~cast[u32](0x12345678),
         "edu's liveness register reads back the inverse of what was written"
     )
@@ -279,21 +281,21 @@ edu_takes_its_msi_and_copies_a_page_through_dma #test :: fn(t : ptr[mut testing.
     port :: testing.require_ok(t, slop_os.port_create(budget), "a port for the MSI's packets")?
     bound :: slop_os.port_bind(port, IRQ_KEY, cast[slop_os.Handle](irq), cast[slop_os.Signals](0), .Persistent)
     testing.expect_ok(t, bound, "the MSI binds to the port")
-    write_edu(edu, EDU_INTERRUPT_RAISE, 1)
+    mmio.write_u32(registers, EDU_INTERRUPT_RAISE, 1)
     testing.expect(t, wait_for_interrupt(port), "edu raising its MSI queues an Irq packet within a second")
-    write_edu(edu, EDU_INTERRUPT_ACK, 1)
+    mmio.write_u32(registers, EDU_INTERRUPT_ACK, 1)
     // Moved to the other CPU, then raised again; and to a CPU that isn't one
     moved_ok :: slop_os.irq_set_cpu(irq, 1)
     testing.expect_ok(t, moved_ok, "an MSI can be moved to another CPU")
     moved :: slop_os.irq_message(irq) or_else slop_os.MsiMessage.{}
     _ = program_msi(config, moved)
-    write_edu(edu, EDU_INTERRUPT_RAISE, 1)
+    mmio.write_u32(registers, EDU_INTERRUPT_RAISE, 1)
     testing.expect(
         t,
         wait_for_interrupt(port),
         "an MSI moved to another CPU, its message programmed again, arrives there"
     )
-    write_edu(edu, EDU_INTERRUPT_ACK, 1)
+    mmio.write_u32(registers, EDU_INTERRUPT_ACK, 1)
     no_cpu :: slop_os.irq_set_cpu(irq, 64)
     testing.expect_error(
         t,
@@ -361,18 +363,18 @@ edu_takes_its_msi_and_copies_a_page_through_dma #test :: fn(t : ptr[mut testing.
         intrinsics.volatile_store_u64(cast[ptr[mut u64]](dma_at + i * 8), 0x0101010101010101 * (i % 251) + i)
     }
     // Into edu's buffer, waited for; then back into the next page, with its MSI when it's done
-    write_edu_u64(edu, EDU_DMA_SOURCE, device_address)
-    write_edu_u64(edu, EDU_DMA_DESTINATION, EDU_BUFFER)
-    write_edu_u64(edu, EDU_DMA_COUNT, PAGE)
-    write_edu_u64(edu, EDU_DMA_COMMAND, DMA_START)
-    testing.expect(t, wait_for_dma(edu), "edu's DMA from the DMA memory into its buffer finishes within a second")
-    write_edu_u64(edu, EDU_DMA_SOURCE, EDU_BUFFER)
-    write_edu_u64(edu, EDU_DMA_DESTINATION, device_address + PAGE)
-    write_edu_u64(edu, EDU_DMA_COUNT, PAGE)
-    write_edu_u64(edu, EDU_DMA_COMMAND, DMA_START | DMA_TO_RAM | DMA_INTERRUPT)
+    mmio.write_u64(registers, EDU_DMA_SOURCE, device_address)
+    mmio.write_u64(registers, EDU_DMA_DESTINATION, EDU_BUFFER)
+    mmio.write_u64(registers, EDU_DMA_COUNT, PAGE)
+    mmio.write_u64(registers, EDU_DMA_COMMAND, DMA_START)
+    testing.expect(t, wait_for_dma(registers), "edu's DMA from the DMA memory into its buffer finishes within a second")
+    mmio.write_u64(registers, EDU_DMA_SOURCE, EDU_BUFFER)
+    mmio.write_u64(registers, EDU_DMA_DESTINATION, device_address + PAGE)
+    mmio.write_u64(registers, EDU_DMA_COUNT, PAGE)
+    mmio.write_u64(registers, EDU_DMA_COMMAND, DMA_START | DMA_TO_RAM | DMA_INTERRUPT)
     testing.expect(t, wait_for_interrupt(port), "edu's DMA back into the next page says it's done with its MSI")
-    testing.expect(t, read_edu(edu, 0x24) & DMA_DONE_STATUS != 0, "edu's interrupt status says it was the DMA")
-    write_edu(edu, EDU_INTERRUPT_ACK, DMA_DONE_STATUS)
+    testing.expect(t, mmio.read_u32(registers, 0x24) & DMA_DONE_STATUS != 0, "edu's interrupt status says it was the DMA")
+    mmio.write_u32(registers, EDU_INTERRUPT_ACK, DMA_DONE_STATUS)
     same := true
     for i in 0..<PAGE / 8 {
         if intrinsics.volatile_load_u64(cast[ptr[u64]](dma_at + PAGE + i * 8))
@@ -391,7 +393,7 @@ edu_takes_its_msi_and_copies_a_page_through_dma #test :: fn(t : ptr[mut testing.
     testing.expect_ok(t, device_closed, "the device closes")
     testing.expect_eq(
         t,
-        intrinsics.volatile_load_u16(command) & COMMAND_BUS_MASTER,
+        mmio.read_u16(config, CONFIG_COMMAND) & COMMAND_BUS_MASTER,
         0,
         "closing a device turns its bus mastering off, so it can't do DMA"
     )
@@ -489,20 +491,20 @@ tables_right :: fn(tables : u64) -> bool {
  * @param message The message, as irq_message gives it; a 32-bit capability takes only its address's low half.
  * @return True if the function has an MSI capability, now programmed; false if it hasn't, and nothing's written.
  */
-program_msi :: fn(config : u64, message : slop_os.MsiMessage) -> bool {
+program_msi :: fn(config : uintptr, message : slop_os.MsiMessage) -> bool {
     capability :: find_msi(config) or_return false
-    control :: cast[ptr[mut u16]](config + capability + 2)
-    wide :: intrinsics.volatile_load_u16(control) & MSI_64_BIT != 0
-    intrinsics.volatile_store_u32(cast[ptr[mut u32]](config + capability + 4), cast[u32](message.address))
+    control :: capability + 2
+    wide :: mmio.read_u16(config, control) & MSI_64_BIT != 0
+    mmio.write_u32(config, capability + 4, cast[u32](message.address))
     if wide {
-        intrinsics.volatile_store_u32(cast[ptr[mut u32]](config + capability + 8), cast[u32](message.address >> 32))
-        intrinsics.volatile_store_u16(cast[ptr[mut u16]](config + capability + 12), cast[u16](message.data))
+        mmio.write_u32(config, capability + 8, cast[u32](message.address >> 32))
+        mmio.write_u16(config, capability + 12, cast[u16](message.data))
     }
     else {
-        intrinsics.volatile_store_u16(cast[ptr[mut u16]](config + capability + 8), cast[u16](message.data))
+        mmio.write_u16(config, capability + 8, cast[u16](message.data))
     }
     // One vector (MME 0), enabled
-    intrinsics.volatile_store_u16(control, (intrinsics.volatile_load_u16(control) & ~cast[u16](0x70)) | MSI_ENABLE)
+    mmio.write_u16(config, control, (mmio.read_u16(config, control) & ~cast[u16](0x70)) | MSI_ENABLE)
     return true
 }
 
@@ -511,10 +513,9 @@ program_msi :: fn(config : u64, message : slop_os.MsiMessage) -> bool {
  *
  * @param config Where the function's configuration space is mapped.
  */
-stop_msi :: fn(config : u64) {
+stop_msi :: fn(config : uintptr) {
     capability :: find_msi(config) or_return void
-    control :: cast[ptr[mut u16]](config + capability + 2)
-    intrinsics.volatile_store_u16(control, intrinsics.volatile_load_u16(control) & ~MSI_ENABLE)
+    mmio.write_u16(config, capability + 2, mmio.read_u16(config, capability + 2) & ~MSI_ENABLE)
 }
 
 /**
@@ -524,19 +525,19 @@ stop_msi :: fn(config : u64) {
  * @return Its offset in the configuration space, or null if the function has no capability list, the list has no
  *     MSI, or it's longer than 48, as a looping one would be.
  */
-find_msi :: fn(config : u64) -> u64? {
-    if intrinsics.volatile_load_u16(cast[ptr[u16]](config + CONFIG_STATUS)) & STATUS_CAPABILITIES == 0 {
+find_msi :: fn(config : uintptr) -> uintptr? {
+    if mmio.read_u16(config, CONFIG_STATUS) & STATUS_CAPABILITIES == 0 {
         return null
     }
-    at := cast[u64](intrinsics.volatile_load_u8(cast[ptr[u8]](config + CONFIG_CAPABILITIES))) & 0xfc
+    at := cast[uintptr](mmio.read_u8(config, CONFIG_CAPABILITIES)) & 0xfc
     for step in 0..<48 {
         if at == 0 {
             return null
         }
-        if intrinsics.volatile_load_u8(cast[ptr[u8]](config + at)) == CAPABILITY_MSI {
+        if mmio.read_u8(config, at) == CAPABILITY_MSI {
             return at
         }
-        at = cast[u64](intrinsics.volatile_load_u8(cast[ptr[u8]](config + at + 1))) & 0xfc
+        at = cast[uintptr](mmio.read_u8(config, at + 1)) & 0xfc
     }
     return null
 }
@@ -560,45 +561,13 @@ wait_for_interrupt :: fn(port : slop_os.Port) -> bool {
  * @param edu Where edu's registers are mapped.
  * @return True if DMA_START is clear, so the transfer's done; false if it's still set after a second.
  */
-wait_for_dma :: fn(edu : u64) -> bool {
+wait_for_dma :: fn(edu : uintptr) -> bool {
     started :: test_kit.clock_now()
     loop {
         intrinsics.spin_hint()
     }
-    while intrinsics.volatile_load_u64(cast[ptr[u64]](edu + EDU_DMA_COMMAND)) & DMA_START != 0
+    while mmio.read_u64(edu, EDU_DMA_COMMAND) & DMA_START != 0
         && test_kit.clock_now() < started + 1_000_000_000
-    return intrinsics.volatile_load_u64(cast[ptr[u64]](edu + EDU_DMA_COMMAND)) & DMA_START == 0
+    return mmio.read_u64(edu, EDU_DMA_COMMAND) & DMA_START == 0
 }
 
-/**
- * Read one of edu's 32-bit registers.
- *
- * @param edu Where edu's registers are mapped.
- * @param offset The register's offset, an EDU_* constant.
- * @return The 32 bits read, by one volatile load at edu plus offset, as edu gives them; nothing is checked.
- */
-read_edu :: fn(edu : u64, offset : u64) -> u32 {
-    return intrinsics.volatile_load_u32(cast[ptr[u32]](edu + offset))
-}
-
-/**
- * Write one of edu's 32-bit registers.
- *
- * @param edu Where edu's registers are mapped.
- * @param offset The register's offset, an EDU_* constant.
- * @param value What's written.
- */
-write_edu :: fn(edu : u64, offset : u64, value : u32) {
-    intrinsics.volatile_store_u32(cast[ptr[mut u32]](edu + offset), value)
-}
-
-/**
- * Write one of edu's 64-bit registers, its DMA engine's.
- *
- * @param edu Where edu's registers are mapped.
- * @param offset The register's offset, an EDU_DMA_* constant.
- * @param value What's written.
- */
-write_edu_u64 :: fn(edu : u64, offset : u64, value : u64) {
-    intrinsics.volatile_store_u64(cast[ptr[mut u64]](edu + offset), value)
-}

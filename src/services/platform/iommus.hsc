@@ -1,5 +1,6 @@
 package platform
 
+import mmio from "std:memory/mmio"
 import slop_os from "std:os/slop_os"
 import devicetree from "../../devicetree"
 import log_line from "../../log_line"
@@ -50,24 +51,24 @@ IOMMU_MAP_CELLS : u64 : 4
  * @param length The DRHD's bytes.
  */
 keep_io_apic_sources :: fn(state : ptr[mut Platform], unit : u64, length : u64) {
-    segment :: pci.read_u16(unit, 6)
+    segment :: pci.table_u16(unit + 6)
     at : u64 = 16
     loop {
         if at + 8 > length {
             break
         }
-        kind :: pci.read_u8(unit, at)
-        size :: cast[u64](pci.read_u8(unit, at + 1))
+        kind :: pci.table_u8(unit + at)
+        size :: cast[u64](pci.table_u8(unit + at + 1))
         if size < 6 || at + size > length {
             break
         }
         at_source :: state.io_apic_source_count
         if kind == SCOPE_IO_APIC && size == 8 && at_source < state.io_apic_sources.count {
-            bus :: pci.read_u8(unit, at + 5)
-            device :: pci.read_u8(unit, at + 6)
-            function :: pci.read_u8(unit, at + 7)
+            bus :: pci.table_u8(unit + at + 5)
+            device :: pci.table_u8(unit + at + 6)
+            function :: pci.table_u8(unit + at + 7)
             state.io_apic_sources[at_source] = IoApicSource.{
-                id = pci.read_u8(unit, at + 4),
+                id = pci.table_u8(unit + at + 4),
                 source = slop_os.device_address(segment, bus, device, function),
             }
             state.io_apic_source_count = at_source + 1
@@ -131,18 +132,18 @@ from_dmar :: fn(
         if at + 4 > dmar.size {
             break
         }
-        kind :: pci.read_u16(dmar.address, at)
-        length :: cast[u64](pci.read_u16(dmar.address, at + 2))
+        kind :: pci.table_u16(dmar.address + at)
+        length :: cast[u64](pci.table_u16(dmar.address + at + 2))
         if length < 4 || at + length > dmar.size {
             break
         }
         if kind == DRHD && length >= 16 {
             unit :: dmar.address + at
             keep_io_apic_sources(state, unit, length)
-            flags :: pci.read_u8(unit, 4)
-            pages :: cast[u64](1) << cast[u64](pci.read_u8(unit, 5) & 0xf)
-            segment :: pci.read_u16(unit, 6)
-            registers :: pci.read_u64(unit + 8)
+            flags :: pci.table_u8(unit + 4)
+            pages :: cast[u64](1) << cast[u64](pci.table_u8(unit + 5) & 0xf)
+            segment :: pci.table_u16(unit + 6)
+            registers :: pci.table_u64(unit + 8)
             if flags & DRHD_INCLUDE_PCI_ALL != 0 {
                 registered += register(
                     to,
@@ -199,8 +200,8 @@ register_scopes :: fn(
         if at + 6 > length {
             break
         }
-        kind :: pci.read_u8(unit, at)
-        scope_length :: cast[u64](pci.read_u8(unit, at + 1))
+        kind :: pci.table_u8(unit + at)
+        scope_length :: cast[u64](pci.table_u8(unit + at + 1))
         if scope_length < 6 || at + scope_length > length {
             break
         }
@@ -208,26 +209,26 @@ register_scopes :: fn(
         if kind == SCOPE_IO_APIC && scope_length == 8 {
             address :: slop_os.device_address(
                 segment,
-                pci.read_u8(unit, at + 5),
-                pci.read_u8(unit, at + 6),
-                pci.read_u8(unit, at + 7)
+                pci.table_u8(unit + at + 5),
+                pci.table_u8(unit + at + 6),
+                pci.table_u8(unit + at + 7)
             )
             registered += register(to, platform, .VtD, registers, size, address, 1, address & 0xffff)
         }
         if (kind == SCOPE_ENDPOINT || kind == SCOPE_BRIDGE) && scope_length >= 8 && segment == host.segment {
-            bus := pci.read_u8(unit, at + 5)
+            bus := pci.table_u8(unit + at + 5)
             steps :: (scope_length - 6) / 2
             found := true
             for step in 0..<steps {
-                device :: pci.read_u8(unit, at + 6 + step * 2)
-                function :: pci.read_u8(unit, at + 7 + step * 2)
+                device :: pci.table_u8(unit + at + 6 + step * 2)
+                function :: pci.table_u8(unit + at + 7 + step * 2)
                 if step + 1 == steps {
                     address :: slop_os.device_address(segment, bus, device, function)
                     registered += register(to, platform, .VtD, registers, size, address, 1, address & 0xffff)
                     if kind == SCOPE_BRIDGE && on_host(host, bus) {
-                        config :: state.ecam + pci.function_offset(host, bus, device, function)
-                        secondary :: pci.read_u8(config, pci.SECONDARY_BUS)
-                        subordinate :: pci.read_u8(config, pci.SUBORDINATE_BUS)
+                        config :: state.ecam + cast[uintptr](pci.function_offset(host, bus, device, function))
+                        secondary :: mmio.read_u8(config, pci.SECONDARY_BUS)
+                        subordinate :: mmio.read_u8(config, pci.SUBORDINATE_BUS)
                         if secondary != 0 && subordinate >= secondary {
                             first :: slop_os.device_address(segment, secondary, 0, 0)
                             count :: (cast[u32](subordinate) - cast[u32](secondary) + 1) * 256
@@ -236,7 +237,7 @@ register_scopes :: fn(
                     }
                 }
                 else if on_host(host, bus) {
-                    bus = pci.read_u8(state.ecam + pci.function_offset(host, bus, device, function), pci.SECONDARY_BUS)
+                    bus = mmio.read_u8(state.ecam + cast[uintptr](pci.function_offset(host, bus, device, function)), pci.SECONDARY_BUS)
                 }
                 else {
                     break
@@ -353,10 +354,10 @@ pci_iommu_registers :: fn(
             return devicetree.Region.{}
         }
         found.claimed = true
-        pci.write_u16(
+        mmio.write_u16_le(
             found.config,
             pci.COMMAND,
-            pci.read_u16(found.config, pci.COMMAND) | pci.COMMAND_MEMORY | pci.COMMAND_BUS_MASTER
+            mmio.read_u16_le(found.config, pci.COMMAND) | pci.COMMAND_MEMORY | pci.COMMAND_BUS_MASTER
         )
         return devicetree.Region.{address = cpu_address(&state.host, bar.pci), size = bar.size}
     }

@@ -37,11 +37,11 @@ give_reset :: fn(to : slop_os.DebugLog, platform : slop_os.Platform, tables : u6
     if fadt.size < FADT_WITH_RESET {
         return void
     }
-    if pci.read_u32(fadt.address, FADT_FLAGS) & FLAGS_RESET_SUPPORTED == 0 {
+    if pci.table_u32(fadt.address + FADT_FLAGS) & FLAGS_RESET_SUPPORTED == 0 {
         return void
     }
     space :: cast[ptr[u8]](fadt.address + FADT_RESET_REGISTER)^
-    port :: pci.read_u64(fadt.address + FADT_RESET_REGISTER + 4)
+    port :: pci.table_u64(fadt.address + FADT_RESET_REGISTER + 4)
     value :: cast[ptr[u8]](fadt.address + FADT_RESET_VALUE)^
     if space != SPACE_SYSTEM_IO || port == 0 || port > 0xffff {
         return void

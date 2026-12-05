@@ -12,6 +12,7 @@
 package virtio_gpu
 
 import runtime from "base:runtime"
+import mmio from "std:memory/mmio"
 import os from "std:os"
 import slop_os from "std:os/slop_os"
 import driver_kit from "../../driver_kit"
@@ -374,7 +375,7 @@ main :: fn(
     driver.commands = pages + 2 * PAGE
     driver.commands_device = device_address + 2 * PAGE
     virtio.ready(&driver.transport)
-    pci.write_u16(config_at, pci.COMMAND, pci.read_u16(config_at, pci.COMMAND) | pci.COMMAND_BUS_MASTER)
+    mmio.write_u16_le(config_at, pci.COMMAND, mmio.read_u16_le(config_at, pci.COMMAND) | pci.COMMAND_BUS_MASTER)
 
     // The screen: the device's preferred size, its buffers made and backed, the first shown black
     width, height :: preferred_size(driver)

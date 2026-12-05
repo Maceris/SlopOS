@@ -19,6 +19,7 @@
 package pci
 
 import intrinsics from "base:intrinsics"
+import mmio from "std:memory/mmio"
 import slop_os from "std:os/slop_os"
 import devicetree from "../devicetree"
 
@@ -36,31 +37,31 @@ X86_WIDE_WINDOW : u64 : 64 << 30
 // ---- Configuration space registers, as byte offsets (a type 0 header, and a type 1's bus numbers and windows)
 
 /** The vendor ID, a u16; NO_VENDOR where there's no function. */
-VENDOR_ID : u64 : 0x00
+VENDOR_ID : uintptr : 0x00
 /** The device ID, a u16. */
-DEVICE_ID : u64 : 0x02
+DEVICE_ID : uintptr : 0x02
 /** The command register, a u16: COMMAND_MEMORY, COMMAND_BUS_MASTER and the rest. */
-COMMAND : u64 : 0x04
+COMMAND : uintptr : 0x04
 /** The status register, a u16: STATUS_CAPABILITIES and the rest. */
-STATUS : u64 : 0x06
+STATUS : uintptr : 0x06
 /** The revision ID in the low byte, then the programming interface, subclass and base class, a u32. */
-CLASS_REVISION : u64 : 0x08
+CLASS_REVISION : uintptr : 0x08
 /** The header type, a u8: 0 for an endpoint, 1 for a bridge, bit 7 set for a multi-function device. */
-HEADER_TYPE : u64 : 0x0e
+HEADER_TYPE : uintptr : 0x0e
 /** The first BAR, a u32; the others follow it, 4 bytes apart, 6 in a type 0 header and 2 in a type 1. */
-BAR0 : u64 : 0x10
+BAR0 : uintptr : 0x10
 /** A bridge's primary bus number, a u8. */
-PRIMARY_BUS : u64 : 0x18
+PRIMARY_BUS : uintptr : 0x18
 /** A bridge's secondary bus number, the bus behind it, a u8. */
-SECONDARY_BUS : u64 : 0x19
+SECONDARY_BUS : uintptr : 0x19
 /** A bridge's subordinate bus number, the highest behind it, a u8. */
-SUBORDINATE_BUS : u64 : 0x1a
+SUBORDINATE_BUS : uintptr : 0x1a
 /** A bridge's memory window's base, a u16: bits 31 to 20 of the address in its top 12 bits. */
-MEMORY_BASE : u64 : 0x20
+MEMORY_BASE : uintptr : 0x20
 /** A bridge's memory window's limit, a u16, as MEMORY_BASE, the window running to the end of that MiB. */
-MEMORY_LIMIT : u64 : 0x22
+MEMORY_LIMIT : uintptr : 0x22
 /** The capabilities pointer, a u8: the first capability's offset, its low 2 bits reserved. */
-CAPABILITIES : u64 : 0x34
+CAPABILITIES : uintptr : 0x34
 /** The command register's memory space enable: the function answers its memory BARs. */
 COMMAND_MEMORY : u16 : 1 << 1
 /** The command register's bus master enable: the function may do DMA, and send MSIs. */
@@ -236,10 +237,10 @@ signature_of :: fn(entry : ptr[slop_os.FirmwareTable]) -> string {
  */
 from_mcfg :: fn(mcfg : u64, ram : slop_os.PhysicalRange[]) -> Host {
     host : Host
-    base :: read_u64(mcfg + 44)
-    host.segment = read_u16(mcfg, 52)
-    host.first_bus = read_u8(mcfg, 54)
-    host.last_bus = read_u8(mcfg, 55)
+    base :: table_u64(mcfg + 44)
+    host.segment = table_u16(mcfg + 52)
+    host.first_bus = table_u8(mcfg + 54)
+    host.last_bus = table_u8(mcfg + 55)
     // The MCFG's base is bus 0's, wherever its buses start
     host.ecam = base + cast[u64](host.first_bus) * BUS_BYTES
     // The gaps: below 4 GiB, above RAM; and above everything
@@ -344,84 +345,55 @@ add_window :: fn(host : ptr[mut Host], window : Window) {
     }
 }
 
-/**
- * Read a byte of a function's configuration space, with one volatile load.
- *
- * @param config Where the function's 4 KiB of configuration space is mapped, or a firmware table, readable.
- * @param offset The byte's offset from config, any alignment; not checked against the 4 KiB, so the caller keeps it
- *     inside.
- * @return The byte as the device or table gives it at the load; never cached, nor merged with other volatile accesses.
+/*
+ * Firmware tables are RAM, read at any alignment, so their fields aren't read through std:memory/mmio, whose
+ * accesses are aligned and volatile, for device registers.
  */
-read_u8 :: fn(config : u64, offset : u64) -> u8 #no_context {
-    return intrinsics.volatile_load_u8(cast[ptr[u8]](config + offset))
+
+/**
+ * Read a byte of a firmware table.
+ *
+ * @param at Where it is, readable.
+ * @return Its value.
+ */
+table_u8 :: fn(at : u64) -> u8 #no_context {
+    return cast[ptr[u8]](at)^
 }
 
 /**
- * Read a 16-bit register of a function's configuration space, with one volatile load, as PCI has it: little-endian.
- *
- * @param config Where the function's 4 KiB of configuration space is mapped, or a firmware table, readable.
- * @param offset The register's offset, 2-byte aligned.
- * @return The register's value as the device or table gives it at the load, in the CPU's byte order; never cached.
- */
-read_u16 :: fn(config : u64, offset : u64) -> u16 #no_context {
-    return bit_cast[u16le](intrinsics.volatile_load_u16(cast[ptr[u16]](config + offset)))
-}
-
-/**
- * Read a 32-bit register of a function's configuration space, with one volatile load, as PCI has it: little-endian.
- *
- * @param config Where the function's 4 KiB of configuration space is mapped, readable.
- * @param offset The register's offset, 4-byte aligned.
- * @return The register's value as the device gives it at the load, in the CPU's byte order; never cached.
- */
-read_u32 :: fn(config : u64, offset : u64) -> u32 #no_context {
-    return bit_cast[u32le](intrinsics.volatile_load_u32(cast[ptr[u32]](config + offset)))
-}
-
-/**
- * Read 8 bytes at any alignment, as a firmware table holds a 64-bit field, little-endian as ACPI's are.
+ * Read 2 bytes of a firmware table at any alignment, little-endian as ACPI's fields are.
  *
  * @param at Where they are, readable.
  * @return Their value, in the CPU's byte order.
  */
-read_u64 :: fn(at : u64) -> u64 #no_context {
-    value : u64le = 0
-    intrinsics.mem_copy_non_overlapping(cast[mut rawptr](&value), cast[rawptr](at), 8)
+table_u16 :: fn(at : u64) -> u16 #no_context {
+    value : u16le = 0
+    intrinsics.mem_copy_non_overlapping(cast[mut rawptr](&value), cast[rawptr](at), 2)
     return value
 }
 
 /**
- * Write a byte of a function's configuration space, with one volatile store.
+ * Read 4 bytes of a firmware table at any alignment, little-endian as ACPI's fields are.
  *
- * @param config Where the function's 4 KiB of configuration space is mapped, writable.
- * @param offset The byte's offset from config, any alignment; not checked against the 4 KiB, so the caller keeps it
- *     inside.
- * @param value What's written.
+ * @param at Where they are, readable.
+ * @return Their value, in the CPU's byte order.
  */
-write_u8 :: fn(config : u64, offset : u64, value : u8) #no_context {
-    intrinsics.volatile_store_u8(cast[ptr[mut u8]](config + offset), value)
+table_u32 :: fn(at : u64) -> u32 #no_context {
+    value : u32le = 0
+    intrinsics.mem_copy_non_overlapping(cast[mut rawptr](&value), cast[rawptr](at), 4)
+    return value
 }
 
 /**
- * Write a 16-bit register of a function's configuration space, with one volatile store, little-endian as PCI has it.
+ * Read 8 bytes of a firmware table at any alignment, little-endian as ACPI's fields are.
  *
- * @param config Where the function's 4 KiB of configuration space is mapped, writable.
- * @param offset The register's offset, 2-byte aligned.
- * @param value What's written.
+ * @param at Where they are, readable.
+ * @return Their value, in the CPU's byte order.
  */
-write_u16 :: fn(config : u64, offset : u64, value : u16) #no_context {
-    intrinsics.volatile_store_u16(cast[ptr[mut u16]](config + offset), bit_cast[u16](cast[u16le](value)))
-}
-
-/**
- * Write a 32-bit register of a function's configuration space, with one volatile store, little-endian as PCI has it.
- *
- * @param config Where the function's 4 KiB of configuration space is mapped, writable.
- * @param offset The register's offset, 4-byte aligned.
- * @param value What's written.
- */
-write_u32 :: fn(config : u64, offset : u64, value : u32) #no_context {
-    intrinsics.volatile_store_u32(cast[ptr[mut u32]](config + offset), bit_cast[u32](cast[u32le](value)))
+table_u64 :: fn(at : u64) -> u64 #no_context {
+    value : u64le = 0
+    intrinsics.mem_copy_non_overlapping(cast[mut rawptr](&value), cast[rawptr](at), 8)
+    return value
 }
 
 /**
@@ -434,24 +406,24 @@ write_u32 :: fn(config : u64, offset : u64, value : u32) #no_context {
  * @param after A capability's offset to look after, for the next with id; 0 to look from the list's start.
  * @return The capability's offset in configuration space; null if the function has no list, or none with id.
  */
-find_capability :: fn(config : u64, id : u8, after : u64 = 0) -> u64? {
-    if read_u16(config, STATUS) & STATUS_CAPABILITIES == 0 {
+find_capability :: fn(config : uintptr, id : u8, after : uintptr = 0) -> uintptr? {
+    if mmio.read_u16_le(config, STATUS) & STATUS_CAPABILITIES == 0 {
         return null
     }
     at := if after == 0 {
-        cast[u64](read_u8(config, CAPABILITIES)) & 0xfc
+        cast[uintptr](mmio.read_u8(config, CAPABILITIES)) & 0xfc
     }
     else {
-        cast[u64](read_u8(config, after + 1)) & 0xfc
+        cast[uintptr](mmio.read_u8(config, after + 1)) & 0xfc
     }
     for step in 0..<48 {
         if at == 0 {
             return null
         }
-        if read_u8(config, at) == id {
+        if mmio.read_u8(config, at) == id {
             return at
         }
-        at = cast[u64](read_u8(config, at + 1)) & 0xfc
+        at = cast[uintptr](mmio.read_u8(config, at + 1)) & 0xfc
     }
     return null
 }
@@ -465,9 +437,9 @@ MSIX_FUNCTION_MASK : u16 : 1 << 14
 /** A function's MSI-X: where its capability is, and its table, mapped. */
 Msix :: struct {
     /** The capability's offset in configuration space. */
-    capability : u64,
+    capability : uintptr,
     /** Where the table is mapped: its BAR's mapping and the table's offset in it. */
-    table : u64,
+    table : uintptr,
     /** How many entries it has, 1 to 2048. */
     entries : u32,
 }
@@ -479,17 +451,17 @@ Msix :: struct {
  * @param bars Where each of its BARs is mapped, 0 for one that isn't (driver_kit.map_bars).
  * @return Its MSI-X; null if it has none, or its table's BAR isn't mapped.
  */
-find_msix :: fn(config : u64, bars : u64[6]) -> Msix? {
+find_msix :: fn(config : uintptr, bars : uintptr[6]) -> Msix? {
     capability :: find_capability(config, CAPABILITY_MSIX) or_return null
-    table :: read_u32(config, capability + 4)
+    table :: mmio.read_u32_le(config, capability + 4)
     bar :: cast[usize](table & 7)
     if bar >= bars.count || bars[bar] == 0 {
         return null
     }
     return Msix.{
         capability = capability,
-        table = bars[bar] + cast[u64](table & ~cast[u32](7)),
-        entries = cast[u32](read_u16(config, capability + 2) & 0x7ff) + 1,
+        table = bars[bar] + cast[uintptr](table & ~cast[u32](7)),
+        entries = cast[u32](mmio.read_u16_le(config, capability + 2) & 0x7ff) + 1,
     }
 }
 
@@ -506,12 +478,12 @@ set_msix_entry :: fn(msix : ptr[Msix], entry : u32, address : u64, data : u32) -
     if entry >= msix.entries {
         return false
     }
-    at :: msix.table + cast[u64](entry) * 16
-    write_u32(at, 0, cast[u32](address))
-    write_u32(at, 4, cast[u32](address >> 32))
-    write_u32(at, 8, data)
+    at :: msix.table + cast[uintptr](entry) * 16
+    mmio.write_u32_le(at, 0, cast[u32](address))
+    mmio.write_u32_le(at, 4, cast[u32](address >> 32))
+    mmio.write_u32_le(at, 8, data)
     // Vector Control: unmasked
-    write_u32(at, 12, 0)
+    mmio.write_u32_le(at, 12, 0)
     return true
 }
 
@@ -521,9 +493,9 @@ set_msix_entry :: fn(msix : ptr[Msix], entry : u32, address : u64, data : u32) -
  * @param config Where the function's configuration space is mapped, writable.
  * @param msix The function's MSI-X, from find_msix.
  */
-enable_msix :: fn(config : u64, msix : ptr[Msix]) {
-    control :: read_u16(config, msix.capability + 2)
-    write_u16(config, msix.capability + 2, (control | MSIX_ENABLE) & ~MSIX_FUNCTION_MASK)
+enable_msix :: fn(config : uintptr, msix : ptr[Msix]) {
+    control :: mmio.read_u16_le(config, msix.capability + 2)
+    mmio.write_u16_le(config, msix.capability + 2, (control | MSIX_ENABLE) & ~MSIX_FUNCTION_MASK)
 }
 
 /** The PCI capability ID of MSI (PCI 3.0 §6.8.1). */
@@ -544,24 +516,24 @@ COMMAND_INTX_DISABLE : u16 : 1 << 10
  * @return False, nothing written, if the function has no MSI, address is past 4 GiB and its MSI takes only 32-bit
  *     addresses, or data is past MSI's 16 bits.
  */
-enable_msi :: fn(config : u64, address : u64, data : u32) -> bool {
+enable_msi :: fn(config : uintptr, address : u64, data : u32) -> bool {
     capability :: find_capability(config, CAPABILITY_MSI) or_return false
-    control :: read_u16(config, capability + 2)
+    control :: mmio.read_u16_le(config, capability + 2)
     wide :: control & MSI_64_BIT != 0
     if (!wide && address >> 32 != 0) || data > 0xffff {
         return false
     }
-    write_u32(config, capability + 4, cast[u32](address))
+    mmio.write_u32_le(config, capability + 4, cast[u32](address))
     data_at :: if wide { capability + 12 } else { capability + 8 }
     if wide {
-        write_u32(config, capability + 8, cast[u32](address >> 32))
+        mmio.write_u32_le(config, capability + 8, cast[u32](address >> 32))
     }
-    write_u16(config, data_at, cast[u16](data))
+    mmio.write_u16_le(config, data_at, cast[u16](data))
     if control & MSI_PER_VECTOR_MASK != 0 {
-        write_u32(config, data_at + 4, 0)
+        mmio.write_u32_le(config, data_at + 4, 0)
     }
-    write_u16(config, COMMAND, read_u16(config, COMMAND) | COMMAND_INTX_DISABLE)
+    mmio.write_u16_le(config, COMMAND, mmio.read_u16_le(config, COMMAND) | COMMAND_INTX_DISABLE)
     // One vector (Multiple Message Enable, bits 6:4, 0), then on
-    write_u16(config, capability + 2, (control & ~cast[u16](0x70)) | MSI_ENABLE)
+    mmio.write_u16_le(config, capability + 2, (control & ~cast[u16](0x70)) | MSI_ENABLE)
     return true
 }

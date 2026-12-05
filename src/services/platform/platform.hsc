@@ -15,8 +15,8 @@
  */
 package platform
 
-import intrinsics from "base:intrinsics"
 import runtime from "base:runtime"
+import mmio from "std:memory/mmio"
 import os from "std:os"
 import slop_os from "std:os/slop_os"
 import service_kit from "../../libraries/service_kit"
@@ -73,7 +73,7 @@ Function :: struct {
     /** The bridge it's behind, by its index in the functions, or NO_PARENT on the host's own bus. */
     parent : u32,
     /** Where its configuration space is mapped, in the platform service's mapping of the host's ECAM. */
-    config : u64,
+    config : uintptr,
     /** Its six BARs, by their number; a 64-bit BAR's upper half is an empty entry. */
     bars : Bar[6],
     /** Whether a client has claimed it, so it isn't given to another. */
@@ -89,7 +89,7 @@ Platform :: struct {
     /** The PCIe host bridge the firmware tables describe; all zeros if there's none. */
     host : pci.Host,
     /** Where the host's ECAM, every bus of it, is mapped, readable and writable. */
-    ecam : u64,
+    ecam : uintptr,
     /** The RAM the kernel owns, a view into the firmware tables' copy, which BARs are never placed over. */
     ram : slop_os.PhysicalRange[],
     /** The functions found, in the order they were, the first count of them used. */
@@ -234,8 +234,9 @@ main :: fn(
     // Its configuration space, every bus of it
     size :: pci.ecam_size(host)
     ecam_memory :: slop_os.memory_create_physical(platform, block.budget, host.ecam, size, .Device) or_return 3
-    state.ecam = runtime.reserve_addresses(cast[usize](size)) or_return 3
-    slop_os.memory_map(ecam_memory, space, state.ecam, 0, size, read_write) or_return 3
+    ecam_at :: runtime.reserve_addresses(cast[usize](size)) or_return 3
+    slop_os.memory_map(ecam_memory, space, ecam_at, 0, size, read_write) or_return 3
+    state.ecam = cast[uintptr](ecam_at)
     state.highest_bus = host.first_bus
     scan_bus(state, host.first_bus, NO_PARENT)
     for i in 0..<state.count {
@@ -450,8 +451,8 @@ scan_bus :: fn(state : ptr[mut Platform], bus : u8, parent : u32) {
     state.highest_bus = max(bus, state.highest_bus)
     for device in 0..<32 {
         for function in 0..<8 {
-            config :: state.ecam + pci.function_offset(&state.host, bus, cast[u8](device), cast[u8](function))
-            vendor :: pci.read_u16(config, pci.VENDOR_ID)
+            config :: state.ecam + cast[uintptr](pci.function_offset(&state.host, bus, cast[u8](device), cast[u8](function)))
+            vendor :: mmio.read_u16_le(config, pci.VENDOR_ID)
             if vendor == pci.NO_VENDOR {
                 // A device without function 0 has none
                 if function == 0 {
@@ -459,7 +460,7 @@ scan_bus :: fn(state : ptr[mut Platform], bus : u8, parent : u32) {
                 }
                 continue
             }
-            header :: pci.read_u8(config, pci.HEADER_TYPE)
+            header :: mmio.read_u8(config, pci.HEADER_TYPE)
             index :: state.count
             if index < state.functions.count {
                 state.functions[index] = Function.{
@@ -467,8 +468,8 @@ scan_bus :: fn(state : ptr[mut Platform], bus : u8, parent : u32) {
                     device = cast[u8](device),
                     function = cast[u8](function),
                     vendor = vendor,
-                    device_id = pci.read_u16(config, pci.DEVICE_ID),
-                    class = pci.read_u32(config, pci.CLASS_REVISION) >> 8,
+                    device_id = mmio.read_u16_le(config, pci.DEVICE_ID),
+                    class = mmio.read_u32_le(config, pci.CLASS_REVISION) >> 8,
                     bridge = header & 0x7f == HEADER_BRIDGE,
                     parent = parent,
                     config = config,
@@ -476,14 +477,14 @@ scan_bus :: fn(state : ptr[mut Platform], bus : u8, parent : u32) {
                 state.count += 1
             }
             if header & 0x7f == HEADER_BRIDGE && index < state.functions.count {
-                secondary := if state.reassign { cast[u8](0) } else { pci.read_u8(config, pci.SECONDARY_BUS) }
+                secondary := if state.reassign { cast[u8](0) } else { mmio.read_u8(config, pci.SECONDARY_BUS) }
                 if secondary == 0 || secondary <= bus {
                     secondary = state.highest_bus + 1
-                    pci.write_u8(config, pci.PRIMARY_BUS, bus)
-                    pci.write_u8(config, pci.SECONDARY_BUS, secondary)
-                    pci.write_u8(config, pci.SUBORDINATE_BUS, state.host.last_bus)
+                    mmio.write_u8(config, pci.PRIMARY_BUS, bus)
+                    mmio.write_u8(config, pci.SECONDARY_BUS, secondary)
+                    mmio.write_u8(config, pci.SUBORDINATE_BUS, state.host.last_bus)
                     scan_bus(state, secondary, cast[u32](index))
-                    pci.write_u8(config, pci.SUBORDINATE_BUS, state.highest_bus)
+                    mmio.write_u8(config, pci.SUBORDINATE_BUS, state.highest_bus)
                 }
                 else {
                     scan_bus(state, secondary, cast[u32](index))
@@ -516,32 +517,32 @@ size_bars :: fn(state : ptr[mut Platform], index : usize) {
         return void
     }
     config :: function.config
-    command :: pci.read_u16(config, pci.COMMAND)
-    pci.write_u16(config, pci.COMMAND, command & ~pci.COMMAND_MEMORY)
+    command :: mmio.read_u16_le(config, pci.COMMAND)
+    mmio.write_u16_le(config, pci.COMMAND, command & ~pci.COMMAND_MEMORY)
     with {
         bar : usize = 0
     }
     loop {
-        offset :: pci.BAR0 + cast[u64](bar) * 4
-        original :: pci.read_u32(config, offset)
+        offset :: pci.BAR0 + cast[uintptr](bar) * 4
+        original :: mmio.read_u32_le(config, offset)
         if original & 1 != 0 {
             // I/O ports, which aren't placed
             bar += 1
             continue
         }
         wide :: (original >> 1) & 3 == 2 && bar + 1 < 6
-        upper :: if wide { pci.read_u32(config, offset + 4) } else { cast[u32](0) }
-        pci.write_u32(config, offset, 0xffffffff)
-        mask := cast[u64](pci.read_u32(config, offset) & 0xfffffff0)
+        upper :: if wide { mmio.read_u32_le(config, offset + 4) } else { cast[u32](0) }
+        mmio.write_u32_le(config, offset, 0xffffffff)
+        mask := cast[u64](mmio.read_u32_le(config, offset) & 0xfffffff0)
         if wide {
-            pci.write_u32(config, offset + 4, 0xffffffff)
-            mask |= cast[u64](pci.read_u32(config, offset + 4)) << 32
-            pci.write_u32(config, offset + 4, upper)
+            mmio.write_u32_le(config, offset + 4, 0xffffffff)
+            mask |= cast[u64](mmio.read_u32_le(config, offset + 4)) << 32
+            mmio.write_u32_le(config, offset + 4, upper)
         }
         else if mask != 0 {
             mask |= 0xffffffff00000000
         }
-        pci.write_u32(config, offset, original)
+        mmio.write_u32_le(config, offset, original)
         size :: if mask == 0 { cast[u64](0) } else { ~mask + 1 }
         address :: (cast[u64](original) & 0xfffffff0) | (cast[u64](upper) << 32)
         if bar < function.bars.count {
@@ -555,7 +556,7 @@ size_bars :: fn(state : ptr[mut Platform], index : usize) {
         bar += if wide { 2 } else { 1 }
     }
     while bar < 6
-    pci.write_u16(config, pci.COMMAND, command)
+    mmio.write_u16_le(config, pci.COMMAND, command)
 }
 
 /**
@@ -593,11 +594,11 @@ place_bars :: fn(to : slop_os.DebugLog, state : ptr[mut Platform], index : usize
             case Some(address) => {
                 function.bars[bar].pci = address
                 function.bars[bar].valid = true
-                offset :: pci.BAR0 + cast[u64](bar) * 4
-                low :: pci.read_u32(function.config, offset) & 0xf
-                pci.write_u32(function.config, offset, cast[u32](address & 0xfffffff0) | low)
+                offset :: pci.BAR0 + cast[uintptr](bar) * 4
+                low :: mmio.read_u32_le(function.config, offset) & 0xf
+                mmio.write_u32_le(function.config, offset, cast[u32](address & 0xfffffff0) | low)
                 if current.wide {
-                    pci.write_u32(function.config, offset + 4, cast[u32](address >> 32))
+                    mmio.write_u32_le(function.config, offset + 4, cast[u32](address >> 32))
                 }
                 state.placed += 1
                 log_line.write(
@@ -627,7 +628,7 @@ place_bars :: fn(to : slop_os.DebugLog, state : ptr[mut Platform], index : usize
         }
     }
     if any && every {
-        pci.write_u16(function.config, pci.COMMAND, pci.read_u16(function.config, pci.COMMAND) | pci.COMMAND_MEMORY)
+        mmio.write_u16_le(function.config, pci.COMMAND, mmio.read_u16_le(function.config, pci.COMMAND) | pci.COMMAND_MEMORY)
     }
 }
 
@@ -692,8 +693,8 @@ bridge_window :: fn(state : ptr[Platform], index : u32) -> (low : u64, high : u6
         return 1, 0
     }
     config :: state.functions[index].config
-    base :: cast[u64](pci.read_u16(config, pci.MEMORY_BASE) & 0xfff0) << 16
-    limit :: (cast[u64](pci.read_u16(config, pci.MEMORY_LIMIT) & 0xfff0) << 16) | 0xfffff
+    base :: cast[u64](mmio.read_u16_le(config, pci.MEMORY_BASE) & 0xfff0) << 16
+    limit :: (cast[u64](mmio.read_u16_le(config, pci.MEMORY_LIMIT) & 0xfff0) << 16) | 0xfffff
     return base, limit
 }
 

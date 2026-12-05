@@ -12,8 +12,8 @@
 
 package power_button
 
-import intrinsics from "base:intrinsics"
 import runtime from "base:runtime"
+import mmio from "std:memory/mmio"
 import os from "std:os"
 import slop_os from "std:os/slop_os"
 import service_kit from "../../libraries/service_kit"
@@ -23,19 +23,19 @@ import power as power_protocol from "../../protocols/power"
 /** The registers' bytes. */
 REGISTERS : u64 : 4096
 /** GPIODIR: a pin's bit set is an output; clear, an input. */
-DIRECTION : u64 : 0x400
+DIRECTION : uintptr : 0x400
 /** GPIOIS: a pin's bit set senses levels; clear, edges. */
-SENSE : u64 : 0x404
+SENSE : uintptr : 0x404
 /** GPIOIBE: a pin's bit set takes both edges; clear, GPIOIEV says which. */
-BOTH_EDGES : u64 : 0x408
+BOTH_EDGES : uintptr : 0x408
 /** GPIOIEV: a pin's bit set takes a rising edge, or a high level. */
-EVENT : u64 : 0x40c
+EVENT : uintptr : 0x40c
 /** GPIOIE: a pin's bit set lets its interrupt through. */
-ENABLE : u64 : 0x410
+ENABLE : uintptr : 0x410
 /** GPIOMIS: the pins whose interrupts are pending and let through. */
-MASKED_STATUS : u64 : 0x418
+MASKED_STATUS : uintptr : 0x418
 /** GPIOIC: writing a pin's bit clears its interrupt. */
-CLEAR : u64 : 0x41c
+CLEAR : uintptr : 0x41c
 /** The port key the PL061's interrupts come under. */
 IRQ_KEY : u64 : 1
 
@@ -72,16 +72,17 @@ main :: fn(platform_service : os.Channel[platform.Platform], power : os.Channel[
         }
     }
     read_write :: cast[slop_os.Protection](cast[u32](slop_os.PROTECTION_READ) | cast[u32](slop_os.PROTECTION_WRITE))
-    registers :: runtime.reserve_addresses(cast[usize](REGISTERS)) or_return 2
-    slop_os.memory_map(button.registers, block.space, registers, 0, REGISTERS, read_write) or_return 2
+    at :: runtime.reserve_addresses(cast[usize](REGISTERS)) or_return 2
+    slop_os.memory_map(button.registers, block.space, at, 0, REGISTERS, read_write) or_return 2
+    registers :: cast[uintptr](at)
     // The pin an input, interrupting on its rising edge, anything pending cleared first
     bit :: cast[u32](1) << (button.pin & 7)
-    write(registers, DIRECTION, read(registers, DIRECTION) & ~bit)
-    write(registers, SENSE, read(registers, SENSE) & ~bit)
-    write(registers, BOTH_EDGES, read(registers, BOTH_EDGES) & ~bit)
-    write(registers, EVENT, read(registers, EVENT) | bit)
-    write(registers, CLEAR, bit)
-    write(registers, ENABLE, read(registers, ENABLE) | bit)
+    mmio.write_u32(registers, DIRECTION, mmio.read_u32(registers, DIRECTION) & ~bit)
+    mmio.write_u32(registers, SENSE, mmio.read_u32(registers, SENSE) & ~bit)
+    mmio.write_u32(registers, BOTH_EDGES, mmio.read_u32(registers, BOTH_EDGES) & ~bit)
+    mmio.write_u32(registers, EVENT, mmio.read_u32(registers, EVENT) | bit)
+    mmio.write_u32(registers, CLEAR, bit)
+    mmio.write_u32(registers, ENABLE, mmio.read_u32(registers, ENABLE) | bit)
     events :: slop_os.port_create(block.budget) or_return 1
     _ = service_kit.watch_stop(events)
     if slop_os.port_bind(
@@ -106,8 +107,8 @@ main :: fn(platform_service : os.Channel[platform.Platform], power : os.Channel[
             if i >= cast[usize](taken) || packet.kind != .Irq {
                 continue
             }
-            if read(registers, MASKED_STATUS) & bit != 0 {
-                write(registers, CLEAR, bit)
+            if mmio.read_u32(registers, MASKED_STATUS) & bit != 0 {
+                mmio.write_u32(registers, CLEAR, bit)
                 runtime.log_info("the power button was pressed")
                 if !told {
                     told = tell(power)
@@ -133,24 +134,3 @@ tell :: fn(power : os.Channel[power_protocol.Power]?) -> bool {
     return power_protocol.send_request(connection.end, port, &out) == null
 }
 
-/**
- * Read a PL061 register.
- *
- * @param registers Where the registers are mapped.
- * @param offset The register's offset.
- * @return Its value; the PL061's are 8 bits, read as 32.
- */
-read :: fn(registers : u64, offset : u64) -> u32 {
-    return intrinsics.volatile_load_u32(cast[ptr[u32]](registers + offset))
-}
-
-/**
- * Write a PL061 register.
- *
- * @param registers Where the registers are mapped.
- * @param offset The register's offset.
- * @param value What's written; its low 8 bits are the PL061's.
- */
-write :: fn(registers : u64, offset : u64, value : u32) {
-    intrinsics.volatile_store_u32(cast[ptr[mut u32]](registers + offset), value)
-}

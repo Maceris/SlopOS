@@ -5,7 +5,7 @@
  * memory, each descriptor reused only once the device has given back the chain it was in.
  *
  * Every field the device shares is little-endian, so the rings are laid out with u16le, u32le and u64le, and the
- * registers are reached with volatile loads and stores, swapped through those types, so it's right on any target.
+ * registers are reached through std:memory/mmio's little-endian forms, so it's right on any target.
  */
 /**
  * The virtio-pci transport, for drivers of modern virtio devices: finding a device's registers, negotiating its
@@ -17,6 +17,7 @@
 package virtio
 
 import intrinsics from "base:intrinsics"
+import mmio from "std:memory/mmio"
 import driver_kit from "../driver_kit"
 import pci from "../pci"
 
@@ -38,40 +39,40 @@ CONFIG_DEVICE : u8 : 4
 // ---- The common configuration's registers, as byte offsets into it (virtio 1.2 §4.1.4.3)
 
 /** Which 32 bits of the device's features DEVICE_FEATURE shows: 0 for bits 0 to 31, 1 for 32 to 63. A u32. */
-DEVICE_FEATURE_SELECT : u64 : 0x00
+DEVICE_FEATURE_SELECT : uintptr : 0x00
 /** The device's features, the 32 bits DEVICE_FEATURE_SELECT chose; read only. A u32. */
-DEVICE_FEATURE : u64 : 0x04
+DEVICE_FEATURE : uintptr : 0x04
 /** Which 32 bits of the driver's features DRIVER_FEATURE takes: 0 for bits 0 to 31, 1 for 32 to 63. A u32. */
-DRIVER_FEATURE_SELECT : u64 : 0x08
+DRIVER_FEATURE_SELECT : uintptr : 0x08
 /** The features the driver accepts, the 32 bits DRIVER_FEATURE_SELECT chose. A u32. */
-DRIVER_FEATURE : u64 : 0x0c
+DRIVER_FEATURE : uintptr : 0x0c
 /** The MSI-X vector configuration changes are reported to, NO_VECTOR for none. A u16. */
-CONFIG_MSIX_VECTOR : u64 : 0x10
+CONFIG_MSIX_VECTOR : uintptr : 0x10
 /** How many queues the device has; read only. A u16. */
-NUM_QUEUES : u64 : 0x12
+NUM_QUEUES : uintptr : 0x12
 /** The device status, the STATUS_ bits; writing 0 resets the device. A u8. */
-DEVICE_STATUS : u64 : 0x14
+DEVICE_STATUS : uintptr : 0x14
 /** Which queue the QUEUE_ registers are of. A u16. */
-QUEUE_SELECT : u64 : 0x16
+QUEUE_SELECT : uintptr : 0x16
 /**
  * The selected queue's size in descriptors: read, its largest, 0 for no queue; written, the size the driver uses. A
  * u16.
  */
-QUEUE_SIZE : u64 : 0x18
+QUEUE_SIZE : uintptr : 0x18
 /** The MSI-X vector the selected queue's interrupts go to, read back as NO_VECTOR if the device refused it. A u16. */
-QUEUE_MSIX_VECTOR : u64 : 0x1a
+QUEUE_MSIX_VECTOR : uintptr : 0x1a
 /** Whether the selected queue is enabled; the driver writes 1 once it's set up. A u16. */
-QUEUE_ENABLE : u64 : 0x1c
+QUEUE_ENABLE : uintptr : 0x1c
 /**
  * The selected queue's notification offset, in notify_multiplier units into the notification area; read only. A u16.
  */
-QUEUE_NOTIFY_OFF : u64 : 0x1e
+QUEUE_NOTIFY_OFF : uintptr : 0x1e
 /** The device address of the selected queue's descriptor table. A u64. */
-QUEUE_DESC : u64 : 0x20
+QUEUE_DESC : uintptr : 0x20
 /** The device address of the selected queue's driver (available) ring. A u64. */
-QUEUE_DRIVER : u64 : 0x28
+QUEUE_DRIVER : uintptr : 0x28
 /** The device address of the selected queue's device (used) ring. A u64. */
-QUEUE_DEVICE : u64 : 0x30
+QUEUE_DEVICE : uintptr : 0x30
 
 // ---- Device status bits (virtio 1.2 §2.1) and features (§6)
 
@@ -143,19 +144,19 @@ UsedElement :: struct #packed {
 /** A device's registers, through its BARs as its driver mapped them. */
 Transport :: struct {
     /** Where the device's PCIe configuration space is mapped in the driver's address space. */
-    config : u64,
+    config : uintptr,
     /** Where the common configuration is mapped, the registers above. */
-    common : u64,
+    common : uintptr,
     /** Where the notification area is mapped; a queue's notify address is in it. */
-    notify : u64,
+    notify : uintptr,
     /** How many bytes apart queues' notify addresses are, per unit of QUEUE_NOTIFY_OFF. */
     notify_multiplier : u32,
     /** Where the ISR status byte is mapped, 0 if the device has none. */
-    isr : u64,
+    isr : uintptr,
     /** Where the device-specific configuration is mapped, 0 if the device has none. */
-    device : u64,
+    device : uintptr,
     /** Where the MSI-X table is mapped, its entries 16 bytes each. */
-    msix_table : u64,
+    msix_table : uintptr,
     /** How many entries the MSI-X table has, from 1 to 2048. */
     msix_entries : u32,
 }
@@ -178,7 +179,7 @@ Queue :: struct {
     /** Where the device's ring is in its memory, in bytes: flags, its index, then its elements. */
     device_ring : u64,
     /** Where its notify register is mapped, written with its index to tell the device of new buffers. */
-    notify : u64,
+    notify : uintptr,
     /** The driver ring's index: how many chains have been offered in all, wrapping at 65536. */
     next_available : u16,
     /** How many used elements have been taken in all, wrapping at 65536. */
@@ -208,18 +209,18 @@ Part :: struct {
  * @return The transport; null if it lacks the common configuration, the notification area, or MSI-X, or its MSI-X
  *     table's BAR isn't mapped.
  */
-open :: fn(config : u64, bars : u64[6]) -> Transport? {
+open :: fn(config : uintptr, bars : uintptr[6]) -> Transport? {
     transport := Transport.{config = config}
     found := cast[u32](0)
     with {
-        at := cast[u64](0)
+        at := cast[uintptr](0)
     }
     loop {
         at = pci.find_capability(config, CAPABILITY_VENDOR, at) or_break
-        kind :: pci.read_u8(config, at + 3)
-        bar :: cast[usize](pci.read_u8(config, at + 4))
-        offset :: cast[u64](pci.read_u32(config, at + 8))
-        base :: if bar < bars.count { bars[bar] } else { cast[u64](0) }
+        kind :: mmio.read_u8(config, at + 3)
+        bar :: cast[usize](mmio.read_u8(config, at + 4))
+        offset :: cast[uintptr](mmio.read_u32_le(config, at + 8))
+        base :: if bar < bars.count { bars[bar] } else { cast[uintptr](0) }
         if base == 0 {
             continue
         }
@@ -229,7 +230,7 @@ open :: fn(config : u64, bars : u64[6]) -> Transport? {
         }
         else if kind == CONFIG_NOTIFY && transport.notify == 0 {
             transport.notify = base + offset
-            transport.notify_multiplier = pci.read_u32(config, at + 16)
+            transport.notify_multiplier = mmio.read_u32_le(config, at + 16)
             found |= 2
         }
         else if kind == CONFIG_ISR && transport.isr == 0 {
@@ -241,13 +242,13 @@ open :: fn(config : u64, bars : u64[6]) -> Transport? {
     }
     while true
     msix :: pci.find_capability(config, CAPABILITY_MSIX) or_return null
-    table :: pci.read_u32(config, msix + 4)
+    table :: mmio.read_u32_le(config, msix + 4)
     table_bar :: cast[usize](table & 7)
     if table_bar >= bars.count || bars[table_bar] == 0 || found != 3 {
         return null
     }
-    transport.msix_table = bars[table_bar] + cast[u64](table & ~cast[u32](7))
-    transport.msix_entries = cast[u32](pci.read_u16(config, msix + 2) & 0x7ff) + 1
+    transport.msix_table = bars[table_bar] + cast[uintptr](table & ~cast[u32](7))
+    transport.msix_entries = cast[u32](mmio.read_u16_le(config, msix + 2) & 0x7ff) + 1
     return transport
 }
 
@@ -271,37 +272,37 @@ RESET_SPINS : u64 : 1 << 24
  */
 start :: fn(transport : ptr[Transport], wanted : u64) -> u64? {
     common :: transport.common
-    write_u8(common, DEVICE_STATUS, 0)
+    mmio.write_u8(common, DEVICE_STATUS, 0)
     spins := cast[u64](0)
     loop {
-        if read_u8(common, DEVICE_STATUS) == 0 {
+        if mmio.read_u8(common, DEVICE_STATUS) == 0 {
             break
         }
         if spins >= RESET_SPINS {
-            write_u8(common, DEVICE_STATUS, STATUS_FAILED)
+            mmio.write_u8(common, DEVICE_STATUS, STATUS_FAILED)
             return null
         }
         intrinsics.spin_hint()
         spins += 1
     }
-    write_u8(common, DEVICE_STATUS, STATUS_ACKNOWLEDGE)
-    write_u8(common, DEVICE_STATUS, STATUS_ACKNOWLEDGE | STATUS_DRIVER)
-    write_u32(common, DEVICE_FEATURE_SELECT, 0)
-    offered := cast[u64](read_u32(common, DEVICE_FEATURE))
-    write_u32(common, DEVICE_FEATURE_SELECT, 1)
-    offered |= cast[u64](read_u32(common, DEVICE_FEATURE)) << 32
+    mmio.write_u8(common, DEVICE_STATUS, STATUS_ACKNOWLEDGE)
+    mmio.write_u8(common, DEVICE_STATUS, STATUS_ACKNOWLEDGE | STATUS_DRIVER)
+    mmio.write_u32_le(common, DEVICE_FEATURE_SELECT, 0)
+    offered := cast[u64](mmio.read_u32_le(common, DEVICE_FEATURE))
+    mmio.write_u32_le(common, DEVICE_FEATURE_SELECT, 1)
+    offered |= cast[u64](mmio.read_u32_le(common, DEVICE_FEATURE)) << 32
     if offered & FEATURE_VERSION_1 == 0 {
-        write_u8(common, DEVICE_STATUS, STATUS_FAILED)
+        mmio.write_u8(common, DEVICE_STATUS, STATUS_FAILED)
         return null
     }
     taken :: offered & (wanted | FEATURE_VERSION_1 | FEATURE_ACCESS_PLATFORM)
-    write_u32(common, DRIVER_FEATURE_SELECT, 0)
-    write_u32(common, DRIVER_FEATURE, cast[u32](taken))
-    write_u32(common, DRIVER_FEATURE_SELECT, 1)
-    write_u32(common, DRIVER_FEATURE, cast[u32](taken >> 32))
-    write_u8(common, DEVICE_STATUS, STATUS_ACKNOWLEDGE | STATUS_DRIVER | STATUS_FEATURES_OK)
-    if read_u8(common, DEVICE_STATUS) & STATUS_FEATURES_OK == 0 {
-        write_u8(common, DEVICE_STATUS, STATUS_FAILED)
+    mmio.write_u32_le(common, DRIVER_FEATURE_SELECT, 0)
+    mmio.write_u32_le(common, DRIVER_FEATURE, cast[u32](taken))
+    mmio.write_u32_le(common, DRIVER_FEATURE_SELECT, 1)
+    mmio.write_u32_le(common, DRIVER_FEATURE, cast[u32](taken >> 32))
+    mmio.write_u8(common, DEVICE_STATUS, STATUS_ACKNOWLEDGE | STATUS_DRIVER | STATUS_FEATURES_OK)
+    if mmio.read_u8(common, DEVICE_STATUS) & STATUS_FEATURES_OK == 0 {
+        mmio.write_u8(common, DEVICE_STATUS, STATUS_FAILED)
         return null
     }
     return taken
@@ -324,15 +325,15 @@ set_vector :: fn(transport : ptr[Transport], entry : u32, address : u64, data : 
         return false
     }
     msix :: pci.find_capability(transport.config, CAPABILITY_MSIX) or_return false
-    at :: transport.msix_table + cast[u64](entry) * 16
-    write_u32(at, 0, cast[u32](address))
-    write_u32(at, 4, cast[u32](address >> 32))
-    write_u32(at, 8, data)
-    write_u32(at, 12, 0)
-    control :: pci.read_u16(transport.config, msix + 2)
+    at :: transport.msix_table + cast[uintptr](entry) * 16
+    mmio.write_u32_le(at, 0, cast[u32](address))
+    mmio.write_u32_le(at, 4, cast[u32](address >> 32))
+    mmio.write_u32_le(at, 8, data)
+    mmio.write_u32_le(at, 12, 0)
+    control :: mmio.read_u16_le(transport.config, msix + 2)
     // Enabled (bit 15), and the function not masked (bit 14)
-    pci.write_u16(transport.config, msix + 2, (control | 0x8000) & ~cast[u16](0x4000))
-    write_u16(transport.common, CONFIG_MSIX_VECTOR, NO_VECTOR)
+    mmio.write_u16_le(transport.config, msix + 2, (control | 0x8000) & ~cast[u16](0x4000))
+    mmio.write_u16_le(transport.common, CONFIG_MSIX_VECTOR, NO_VECTOR)
     return true
 }
 
@@ -344,8 +345,8 @@ set_vector :: fn(transport : ptr[Transport], entry : u32, address : u64, data : 
  * @return True if the device took it; false if it reads back NO_VECTOR, as a device that refused it gives.
  */
 set_config_vector :: fn(transport : ptr[Transport], entry : u16) -> bool {
-    write_u16(transport.common, CONFIG_MSIX_VECTOR, entry)
-    return read_u16(transport.common, CONFIG_MSIX_VECTOR) == entry
+    mmio.write_u16_le(transport.common, CONFIG_MSIX_VECTOR, entry)
+    return mmio.read_u16_le(transport.common, CONFIG_MSIX_VECTOR) == entry
 }
 
 /**
@@ -397,11 +398,11 @@ setup_queue :: fn(
     vector : u16
 ) -> Queue? {
     common :: transport.common
-    if index >= read_u16(common, NUM_QUEUES) {
+    if index >= mmio.read_u16_le(common, NUM_QUEUES) {
         return null
     }
-    write_u16(common, QUEUE_SELECT, index)
-    largest :: cast[u64](read_u16(common, QUEUE_SIZE))
+    mmio.write_u16_le(common, QUEUE_SELECT, index)
+    largest :: cast[u64](mmio.read_u16_le(common, QUEUE_SIZE))
     if largest == 0 {
         return null
     }
@@ -417,23 +418,23 @@ setup_queue :: fn(
         return null
     }
     device_ring :: device_ring_at(size)
-    write_u16(common, QUEUE_SIZE, cast[u16](size))
+    mmio.write_u16_le(common, QUEUE_SIZE, cast[u16](size))
     write_u64(common, QUEUE_DESC, device_page)
     write_u64(common, QUEUE_DRIVER, device_page + 16 * size)
     write_u64(common, QUEUE_DEVICE, device_page + device_ring)
-    write_u16(common, QUEUE_MSIX_VECTOR, vector)
-    if read_u16(common, QUEUE_MSIX_VECTOR) != vector {
+    mmio.write_u16_le(common, QUEUE_MSIX_VECTOR, vector)
+    if mmio.read_u16_le(common, QUEUE_MSIX_VECTOR) != vector {
         return null
     }
-    notify_off :: cast[u64](read_u16(common, QUEUE_NOTIFY_OFF))
-    write_u16(common, QUEUE_ENABLE, 1)
+    notify_off :: cast[uintptr](mmio.read_u16_le(common, QUEUE_NOTIFY_OFF))
+    mmio.write_u16_le(common, QUEUE_ENABLE, 1)
     queue := Queue.{
         index = index,
         size = cast[u16](size),
         page = page,
         driver_ring = 16 * size,
         device_ring = device_ring,
-        notify = transport.notify + notify_off * cast[u64](transport.notify_multiplier),
+        notify = transport.notify + notify_off * cast[uintptr](transport.notify_multiplier),
     }
     for &word, i in queue.free {
         first :: cast[u64](i) * 64
@@ -452,7 +453,7 @@ setup_queue :: fn(
  *     not read back.
  */
 ready :: fn(transport : ptr[Transport]) {
-    write_u8(
+    mmio.write_u8(
         transport.common,
         DEVICE_STATUS,
         STATUS_ACKNOWLEDGE | STATUS_DRIVER | STATUS_FEATURES_OK | STATUS_DRIVER_OK
@@ -499,7 +500,7 @@ notify :: fn(queue : ptr[mut Queue]) {
     queue.unnotified = 0
     // The index is where the device reads it before it's told
     driver_kit.before_device_write()
-    intrinsics.volatile_store_u16(cast[ptr[mut u16]](queue.notify), bit_cast[u16](cast[u16le](queue.index)))
+    mmio.write_u16_le(queue.notify, 0, queue.index)
 }
 
 /**
@@ -698,84 +699,18 @@ take_used :: fn(queue : ptr[mut Queue]) -> Used? {
  * @return The status; 0 if the device has no ISR status.
  */
 interrupt_status :: fn(transport : ptr[Transport]) -> u8 {
-    return if transport.isr == 0 { cast[u8](0) } else { intrinsics.volatile_load_u8(cast[ptr[u8]](transport.isr)) }
+    return if transport.isr == 0 { cast[u8](0) } else { mmio.read_u8(transport.isr, 0) }
 }
 
 /**
- * Read a device's 8-bit register, with one volatile load.
- *
- * @param base Where the register block is mapped.
- * @param offset The register's offset in bytes.
- * @return The register's value as the device gives it at the load; never cached, nor merged with other volatile
- *     accesses.
- */
-read_u8 :: fn(base : u64, offset : u64) -> u8 {
-    return intrinsics.volatile_load_u8(cast[ptr[u8]](base + offset))
-}
-
-/**
- * Read a device's 16-bit register, little-endian whatever the target, with one volatile load.
- *
- * @param base Where the register block is mapped.
- * @param offset The register's offset in bytes, 2-byte aligned.
- * @return The register's value, read as little-endian and given in the CPU's order.
- */
-read_u16 :: fn(base : u64, offset : u64) -> u16 {
-    return bit_cast[u16le](intrinsics.volatile_load_u16(cast[ptr[u16]](base + offset)))
-}
-
-/**
- * Read a device's 32-bit register, little-endian whatever the target, with one volatile load.
- *
- * @param base Where the register block is mapped.
- * @param offset The register's offset in bytes, 4-byte aligned.
- * @return The register's value, read as little-endian and given in the CPU's order.
- */
-read_u32 :: fn(base : u64, offset : u64) -> u32 {
-    return bit_cast[u32le](intrinsics.volatile_load_u32(cast[ptr[u32]](base + offset)))
-}
-
-/**
- * Write a device's 8-bit register, with one volatile store.
- *
- * @param base Where the register block is mapped.
- * @param offset The register's offset in bytes.
- * @param value What's written.
- */
-write_u8 :: fn(base : u64, offset : u64, value : u8) {
-    intrinsics.volatile_store_u8(cast[ptr[mut u8]](base + offset), value)
-}
-
-/**
- * Write a device's 16-bit register, little-endian whatever the target, with one volatile store.
- *
- * @param base Where the register block is mapped.
- * @param offset The register's offset in bytes, 2-byte aligned.
- * @param value What's written.
- */
-write_u16 :: fn(base : u64, offset : u64, value : u16) {
-    intrinsics.volatile_store_u16(cast[ptr[mut u16]](base + offset), bit_cast[u16](cast[u16le](value)))
-}
-
-/**
- * Write a device's 32-bit register, little-endian whatever the target, with one volatile store.
- *
- * @param base Where the register block is mapped.
- * @param offset The register's offset in bytes, 4-byte aligned.
- * @param value What's written.
- */
-write_u32 :: fn(base : u64, offset : u64, value : u32) {
-    intrinsics.volatile_store_u32(cast[ptr[mut u32]](base + offset), bit_cast[u32](cast[u32le](value)))
-}
-
-/**
- * Write a device's 64-bit register as two 32-bit halves, low first, as the transport allows (virtio 1.2 §4.1.3.1).
+ * Write a device's 64-bit register as two little-endian 32-bit halves, low first, as the transport allows (virtio 1.2
+ * §4.1.3.1); mmio.write_u64_halves writes its halves in the CPU's byte order instead.
  *
  * @param base Where the register block is mapped.
  * @param offset The register's offset in bytes, 8-byte aligned.
  * @param value What's written.
  */
-write_u64 :: fn(base : u64, offset : u64, value : u64) {
-    write_u32(base, offset, cast[u32](value))
-    write_u32(base, offset + 4, cast[u32](value >> 32))
+write_u64 :: fn(base : uintptr, offset : uintptr, value : u64) {
+    mmio.write_u32_le(base, offset, cast[u32](value))
+    mmio.write_u32_le(base, offset + 4, cast[u32](value >> 32))
 }

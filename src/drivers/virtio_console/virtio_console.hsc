@@ -8,6 +8,7 @@
 package virtio_console
 
 import runtime from "base:runtime"
+import mmio from "std:memory/mmio"
 import os from "std:os"
 import slop_os from "std:os/slop_os"
 import driver_kit from "../../driver_kit"
@@ -143,7 +144,7 @@ main :: fn(
     driver.buffers = pages + 2 * PAGE
     driver.buffers_device = device_address + 2 * PAGE
     virtio.ready(&driver.transport)
-    pci.write_u16(config_at, pci.COMMAND, pci.read_u16(config_at, pci.COMMAND) | pci.COMMAND_BUS_MASTER)
+    mmio.write_u16_le(config_at, pci.COMMAND, mmio.read_u16_le(config_at, pci.COMMAND) | pci.COMMAND_BUS_MASTER)
     for buffer in 0..<RECEIVE_BUFFERS {
         offer_receive(driver, cast[u8](buffer))
     }

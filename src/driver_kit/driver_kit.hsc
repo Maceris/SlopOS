@@ -43,13 +43,13 @@ before_device_write :: fn() {
  * @return The address it's mapped at, or null if its size couldn't be read, the free range hasn't room, or the
  *     mapping failed.
  */
-map_device :: fn(memory : slop_os.Memory) -> u64? {
+map_device :: fn(memory : slop_os.Memory) -> uintptr? {
     block :: slop_os.startup_block()
     size :: slop_os.memory_size(memory) or_return null
     at :: runtime.reserve_addresses(cast[usize](size)) or_return null
     read_write :: cast[slop_os.Protection](cast[u32](slop_os.PROTECTION_READ) | cast[u32](slop_os.PROTECTION_WRITE))
     match slop_os.memory_map(memory, block.space, at, 0, size, read_write) {
-        case Ok => return at
+        case Ok => return cast[uintptr](at)
         case Error(error) => return null
     }
 }
@@ -72,8 +72,8 @@ map_bars :: fn(
     bar3 : slop_os.Memory?,
     bar4 : slop_os.Memory?,
     bar5 : slop_os.Memory?
-) -> u64[6] {
-    return u64.[map_bar(bar0), map_bar(bar1), map_bar(bar2), map_bar(bar3), map_bar(bar4), map_bar(bar5)]
+) -> uintptr[6] {
+    return uintptr.[map_bar(bar0), map_bar(bar1), map_bar(bar2), map_bar(bar3), map_bar(bar4), map_bar(bar5)]
 }
 
 /**
@@ -82,7 +82,7 @@ map_bars :: fn(
  * @param bar The BAR's memory, or null if the driver wasn't given it.
  * @return Where it's mapped, or 0 if bar is null or couldn't be mapped.
  */
-map_bar :: fn(bar : slop_os.Memory?) -> u64 {
+map_bar :: fn(bar : slop_os.Memory?) -> uintptr {
     memory :: bar or_return 0
     return map_device(memory) or_else 0
 }

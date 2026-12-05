@@ -18,6 +18,7 @@ package nvme
 
 import intrinsics from "base:intrinsics"
 import runtime from "base:runtime"
+import mmio from "std:memory/mmio"
 import os from "std:os"
 import slop_os from "std:os/slop_os"
 import driver_kit from "../../driver_kit"
@@ -43,18 +44,18 @@ SPINS : u64 : 50_000_000
 
 // Registers, from BAR 0 (§3.1)
 /** CAP: what the controller can do; its timeout (TO, bits 31:24, in 500 ms) and doorbell stride (DSTRD, 35:32). */
-CAP : u64 : 0x00
+CAP : uintptr : 0x00
 /** CC: its configuration; EN (bit 0) starts it. */
-CC : u64 : 0x14
+CC : uintptr : 0x14
 /** CSTS: its status; RDY (bit 0) says it's started, CFS (bit 1) that it failed. */
-CSTS : u64 : 0x1c
+CSTS : uintptr : 0x1c
 /** AQA: the admin queues' sizes, each less one. */
-AQA : u64 : 0x24
+AQA : uintptr : 0x24
 /** ASQ and ACQ: the admin submission and completion queues' addresses. */
-ASQ : u64 : 0x28
-ACQ : u64 : 0x30
+ASQ : uintptr : 0x28
+ACQ : uintptr : 0x30
 /** Where the doorbells start, each queue's submission tail and completion head, DSTRD apart. */
-DOORBELLS : u64 : 0x1000
+DOORBELLS : uintptr : 0x1000
 /** CC's EN, and its entry sizes: IOSQES 6 (64 bytes, bits 19:16) and IOCQES 4 (16 bytes, bits 23:20); MPS 0, 4 KiB. */
 CC_ENABLE : u32 : 1
 CC_ENTRY_SIZES : u32 : (6 << 16) | (4 << 20)
@@ -138,7 +139,7 @@ Queue :: struct {
     /** A completion queue's phase tag: the one an entry the controller has written has now. */
     phase : u32,
     /** Its doorbell's address, through the driver's mapping of BAR 0. */
-    doorbell : u64,
+    doorbell : uintptr,
 }
 
 /** A request in flight: whose, and its tag. */
@@ -168,7 +169,7 @@ Driver :: struct {
     /** The DMA domain the controller is attached to, which every buffer is made in. */
     domain : slop_os.DmaDomain,
     /** Where BAR 0, the controller's registers, is mapped. */
-    registers : u64,
+    registers : uintptr,
     /** The bytes between doorbells: 4 << CAP.DSTRD. */
     stride : u64,
     /** Where the driver's DMA memory is, through its mapping, and to the controller. */
@@ -246,7 +247,7 @@ main :: fn(
         return 2
     }
     driver.registers = bars[0]
-    pci.write_u16(config_at, pci.COMMAND, pci.read_u16(config_at, pci.COMMAND) | pci.COMMAND_MEMORY | pci.COMMAND_BUS_MASTER)
+    mmio.write_u16_le(config_at, pci.COMMAND, mmio.read_u16_le(config_at, pci.COMMAND) | pci.COMMAND_MEMORY | pci.COMMAND_BUS_MASTER)
 
     // The queues, Identify's page and the slots' PRP lists
     bytes :: MEMORY_PAGES * PAGE
@@ -257,7 +258,7 @@ main :: fn(
     driver.memory = pages
     driver.memory_device = slop_os.memory_device_address(memory) or_return 3
 
-    capabilities :: read_u64(driver, CAP)
+    capabilities :: mmio.read_u64_halves(driver.registers, CAP)
     driver.stride = cast[u64](4) << ((capabilities >> 32) & 0xf)
     // CAP.TO, in 500 ms units, at most what SPINS allows
     if !start_controller(driver) {
@@ -317,16 +318,16 @@ main :: fn(
  * @return True once CSTS.RDY says it's started; false if it didn't stop or start within SPINS polls, or says it failed.
  */
 start_controller :: fn(driver : ptr[mut Driver]) -> bool {
-    write_u32(driver, CC, read_u32(driver, CC) & ~CC_ENABLE)
+    mmio.write_u32(driver.registers, CC, mmio.read_u32(driver.registers, CC) & ~CC_ENABLE)
     if !wait_ready(driver, false) {
         return false
     }
     driver.admin_submissions = make_queue(driver, ADMIN_SUBMISSIONS_PAGE, 0, false)
     driver.admin_completions = make_queue(driver, ADMIN_COMPLETIONS_PAGE, 0, true)
-    write_u32(driver, AQA, ((QUEUE_ENTRIES - 1) << 16) | (QUEUE_ENTRIES - 1))
-    write_u64(driver, ASQ, driver.admin_submissions.device)
-    write_u64(driver, ACQ, driver.admin_completions.device)
-    write_u32(driver, CC, CC_ENTRY_SIZES | CC_ENABLE)
+    mmio.write_u32(driver.registers, AQA, ((QUEUE_ENTRIES - 1) << 16) | (QUEUE_ENTRIES - 1))
+    mmio.write_u64_halves(driver.registers, ASQ, driver.admin_submissions.device)
+    mmio.write_u64_halves(driver.registers, ACQ, driver.admin_completions.device)
+    mmio.write_u32(driver.registers, CC, CC_ENTRY_SIZES | CC_ENABLE)
     return wait_ready(driver, true)
 }
 
@@ -339,7 +340,7 @@ start_controller :: fn(driver : ptr[mut Driver]) -> bool {
  */
 wait_ready :: fn(driver : ptr[Driver], ready : bool) -> bool {
     for spin in 0..<SPINS {
-        status :: read_u32(driver, CSTS)
+        status :: mmio.read_u32(driver.registers, CSTS)
         if status == ~cast[u32](0) || (ready && status & CSTS_FATAL != 0) {
             return false
         }
@@ -362,7 +363,7 @@ wait_ready :: fn(driver : ptr[Driver], ready : bool) -> bool {
  */
 make_queue :: fn(driver : ptr[Driver], page : u64, id : u16, completions : bool) -> Queue {
     side :: if completions { cast[u64](1) } else { cast[u64](0) }
-    doorbell :: DOORBELLS + (2 * cast[u64](id) + side) * driver.stride
+    doorbell :: DOORBELLS + cast[uintptr]((2 * cast[u64](id) + side) * driver.stride)
     return Queue.{
         entries = driver.memory + page * PAGE,
         device = driver.memory_device + page * PAGE,
@@ -463,7 +464,7 @@ submit :: fn(queue : ptr[mut Queue], command : ptr[Command]) {
     cast[ptr[mut Command]](at)^ = command^
     queue.index = (queue.index + 1) % QUEUE_ENTRIES
     driver_kit.before_device_write()
-    intrinsics.volatile_store_u32(cast[ptr[mut u32]](queue.doorbell), queue.index)
+    mmio.write_u32(queue.doorbell, 0, queue.index)
 }
 
 /**
@@ -485,7 +486,7 @@ take_completion :: fn(queue : ptr[mut Queue]) -> Completion? {
         queue.index = 0
         queue.phase = queue.phase ~ 1
     }
-    intrinsics.volatile_store_u32(cast[ptr[mut u32]](queue.doorbell), queue.index)
+    mmio.write_u32(queue.doorbell, 0, queue.index)
     return taken
 }
 
@@ -797,47 +798,3 @@ buffer_for :: fn(driver : ptr[mut Driver], client : usize) -> block.Response? {
     return block.Response.Buffer(window)
 }
 
-/**
- * Read a 32-bit register, BAR 0's.
- *
- * @param driver The driver, whose registers are mapped.
- * @param offset The register's offset.
- * @return Its value.
- */
-read_u32 :: fn(driver : ptr[Driver], offset : u64) -> u32 {
-    return intrinsics.volatile_load_u32(cast[ptr[u32]](driver.registers + offset))
-}
-
-/**
- * Read a 64-bit register as two 32-bit reads, low then high, as the specification allows.
- *
- * @param driver The driver, whose registers are mapped.
- * @param offset The register's offset, 8-byte aligned.
- * @return Its value.
- */
-read_u64 :: fn(driver : ptr[Driver], offset : u64) -> u64 {
-    return cast[u64](read_u32(driver, offset)) | (cast[u64](read_u32(driver, offset + 4)) << 32)
-}
-
-/**
- * Write a 32-bit register.
- *
- * @param driver The driver, whose registers are mapped.
- * @param offset The register's offset.
- * @param value What's written.
- */
-write_u32 :: fn(driver : ptr[Driver], offset : u64, value : u32) {
-    intrinsics.volatile_store_u32(cast[ptr[mut u32]](driver.registers + offset), value)
-}
-
-/**
- * Write a 64-bit register as two 32-bit writes, low then high.
- *
- * @param driver The driver, whose registers are mapped.
- * @param offset The register's offset, 8-byte aligned.
- * @param value What's written.
- */
-write_u64 :: fn(driver : ptr[Driver], offset : u64, value : u64) {
-    write_u32(driver, offset, cast[u32](value))
-    write_u32(driver, offset + 4, cast[u32](value >> 32))
-}

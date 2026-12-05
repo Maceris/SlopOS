@@ -9,8 +9,8 @@
 
 package i6300esb
 
-import intrinsics from "base:intrinsics"
 import runtime from "base:runtime"
+import mmio from "std:memory/mmio"
 import os from "std:os"
 import slop_os from "std:os/slop_os"
 import driver_kit from "../../driver_kit"
@@ -18,19 +18,19 @@ import service_kit from "../../libraries/service_kit"
 import watchdog from "../../protocols/watchdog"
 
 /** The configuration register, in PCI configuration space: its interrupt type and clock. */
-CONFIG : u64 : 0x60
+CONFIG : uintptr : 0x60
 /** The lock register, in PCI configuration space: enabling, and locking it on for good. */
-LOCK : u64 : 0x68
+LOCK : uintptr : 0x68
 /** The configuration: no interrupt on the first stage's end (bits 0 and 1), the clock at about 1 kHz (bit 2 clear). */
 CONFIG_NO_INTERRUPT : u16 : 0x0003
 /** The lock register's enable bit. */
 ENABLE : u8 : 1 << 1
 /** The first stage's preload, in the memory BAR. */
-TIMER1 : u64 : 0x00
+TIMER1 : uintptr : 0x00
 /** The second stage's preload. */
-TIMER2 : u64 : 0x04
+TIMER2 : uintptr : 0x04
 /** The reload register: unlocked by UNLOCK1 then UNLOCK2 before each write to it or the preloads. */
-RELOAD : u64 : 0x0c
+RELOAD : uintptr : 0x0c
 /** The reload register's bit that starts the stages again. */
 RELOAD_NOW : u16 : 1 << 8
 /** The reload register's bit that says the watchdog timed out, kept across the reset it brought. */
@@ -47,9 +47,9 @@ MOST_SECONDS : u32 : 2046
 /** The driver's state. */
 Driver :: struct {
     /** Where the device's configuration space is mapped. */
-    config : u64,
+    config : uintptr,
     /** Where its memory BAR is mapped. */
-    registers : u64,
+    registers : uintptr,
     /** Whether it's armed. */
     armed : bool,
     /** The clients served, the supervisor's connection among them. */
@@ -97,12 +97,12 @@ main :: fn(
         return 2
     }
     // Disabled, no interrupt, the slow clock; and whether it reset the machine the boot before
-    write[u16](driver.config, CONFIG, CONFIG_NO_INTERRUPT)
-    write[u8](driver.config, LOCK, 0)
+    mmio.write_u16(driver.config, CONFIG, CONFIG_NO_INTERRUPT)
+    mmio.write_u8(driver.config, LOCK, 0)
     unlock(driver.registers)
-    fired :: read[u16](driver.registers, RELOAD) & TIMED_OUT != 0
+    fired :: mmio.read_u16(driver.registers, RELOAD) & TIMED_OUT != 0
     unlock(driver.registers)
-    write[u16](driver.registers, RELOAD, TIMED_OUT | RELOAD_NOW)
+    mmio.write_u16(driver.registers, RELOAD, TIMED_OUT | RELOAD_NOW)
     if fired {
         runtime.log_info("the watchdog reset the machine the boot before")
     }
@@ -167,7 +167,7 @@ serve :: fn(driver : ptr[mut Driver], index : usize, into : ptr[mut os.Incoming]
             case Pet => {
                 if driver.armed {
                     unlock(driver.registers)
-                    write[u16](driver.registers, RELOAD, RELOAD_NOW)
+                    mmio.write_u16(driver.registers, RELOAD, RELOAD_NOW)
                     response^ = .Done
                 }
                 else {
@@ -201,12 +201,12 @@ arm :: fn(driver : ptr[mut Driver], seconds : u32) -> u32 {
     // Each stage counts seconds << 9 ticks at about 1 kHz, half the timeout, as Linux's i6300esb.c sets them
     preload :: taken << 9
     unlock(driver.registers)
-    write[u32](driver.registers, TIMER1, preload)
+    mmio.write_u32(driver.registers, TIMER1, preload)
     unlock(driver.registers)
-    write[u32](driver.registers, TIMER2, preload)
+    mmio.write_u32(driver.registers, TIMER2, preload)
     unlock(driver.registers)
-    write[u16](driver.registers, RELOAD, RELOAD_NOW)
-    write[u8](driver.config, LOCK, ENABLE)
+    mmio.write_u16(driver.registers, RELOAD, RELOAD_NOW)
+    mmio.write_u8(driver.config, LOCK, ENABLE)
     driver.armed = true
     runtime.log_info("armed, % seconds", taken)
     return taken
@@ -218,7 +218,7 @@ arm :: fn(driver : ptr[mut Driver], seconds : u32) -> u32 {
  * @param driver The driver.
  */
 disarm :: fn(driver : ptr[mut Driver]) {
-    write[u8](driver.config, LOCK, 0)
+    mmio.write_u8(driver.config, LOCK, 0)
     if driver.armed {
         runtime.log_info("disarmed")
     }
@@ -230,32 +230,8 @@ disarm :: fn(driver : ptr[mut Driver]) {
  *
  * @param registers Where the memory BAR is mapped.
  */
-unlock :: fn(registers : u64) {
-    write[u16](registers, RELOAD, UNLOCK1)
-    write[u16](registers, RELOAD, UNLOCK2)
+unlock :: fn(registers : uintptr) {
+    mmio.write_u16(registers, RELOAD, UNLOCK1)
+    mmio.write_u16(registers, RELOAD, UNLOCK2)
 }
 
-/**
- * Read a device register with one volatile access.
- *
- * @tparam T The register's width and byte order: u8, u16, u32 or u64 for the CPU's order.
- * @param base The register block's virtual address.
- * @param offset The register's offset in bytes from base, aligned to T's size.
- * @return What the register reads as now; each call loads afresh, never merged or skipped, so a polling loop sees
- *     changes.
- */
-read :: fn[T : intrinsics.Volatile](base : u64, offset : u64) -> T {
-    return intrinsics.volatile_load(cast[ptr[T]](base + offset))
-}
-
-/**
- * Write a device register with one volatile access.
- *
- * @tparam T The register's width and byte order: u8, u16, u32 or u64 for the CPU's order.
- * @param base The register block's virtual address.
- * @param offset The register's offset in bytes from base, aligned to T's size.
- * @param value What to write, whole, in one store.
- */
-write :: fn[T : intrinsics.Volatile](base : u64, offset : u64, value : T) {
-    intrinsics.volatile_store(cast[ptr[mut T]](base + offset), value)
-}

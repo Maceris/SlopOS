@@ -12,6 +12,7 @@
 package virtio_sound
 
 import runtime from "base:runtime"
+import mmio from "std:memory/mmio"
 import os from "std:os"
 import slop_os from "std:os/slop_os"
 import audio as pcm from "std:audio"
@@ -34,7 +35,7 @@ TX_QUEUE : u16 : 2
 /** The receive queue's (VIRTIO_SND_VQ_RX). */
 RX_QUEUE : u16 : 3
 /** The device-specific configuration: its jacks, streams and channel maps, each a le32. */
-CONFIG_STREAMS : u64 : 4
+CONFIG_STREAMS : uintptr : 4
 /** virtio-sound's request codes. */
 R_PCM_INFO : u32 : 0x0100
 R_PCM_SET_PARAMS : u32 : 0x0101
@@ -237,11 +238,11 @@ main :: fn(
     driver.tx = queue_at(driver, TX_QUEUE, TX_PAGE) or_return 8
     driver.rx = queue_at(driver, RX_QUEUE, RX_PAGE) or_return 8
     virtio.ready(&driver.transport)
-    pci.write_u16(config_at, pci.COMMAND, pci.read_u16(config_at, pci.COMMAND) | pci.COMMAND_BUS_MASTER)
+    mmio.write_u16_le(config_at, pci.COMMAND, mmio.read_u16_le(config_at, pci.COMMAND) | pci.COMMAND_BUS_MASTER)
     for i in 0..<EVENT_BUFFERS {
         offer_event(driver, cast[u64](i))
     }
-    driver.streams = virtio.read_u32(driver.transport.device, CONFIG_STREAMS)
+    driver.streams = mmio.read_u32_le(driver.transport.device, CONFIG_STREAMS)
     output :: choose_stream(driver, D_OUTPUT) or_else Found.{stream = NO_STREAM}
     if output.stream == NO_STREAM {
         runtime.log_info("no output stream takes 48 kHz stereo of floats or 16-bit integers")
@@ -324,8 +325,8 @@ sample_format :: fn(format : u8) -> pcm.SampleFormat {
 }
 
 /** The address in the device memory, here, of a byte of a page. */
-here :: fn(driver : ptr[Driver], page : u64, offset : u64) -> u64 {
-    return driver.memory_at + page * PAGE + offset
+here :: fn(driver : ptr[Driver], page : u64, offset : u64) -> uintptr {
+    return cast[uintptr](driver.memory_at + page * PAGE + offset)
 }
 
 /** Where the device sees a byte of a page of the device memory. */
@@ -361,8 +362,8 @@ take_events :: fn(driver : ptr[mut Driver]) {
                 continue
             }
             // struct virtio_snd_event: its code, and for a stream's events, the stream
-            code :: virtio.read_u32(here(driver, MESSAGE_PAGE, EVENTS_AT + cast[u64](i) * 8), 0)
-            stream :: virtio.read_u32(here(driver, MESSAGE_PAGE, EVENTS_AT + cast[u64](i) * 8), 4)
+            code :: mmio.read_u32_le(here(driver, MESSAGE_PAGE, EVENTS_AT + cast[u64](i) * 8), 0)
+            stream :: mmio.read_u32_le(here(driver, MESSAGE_PAGE, EVENTS_AT + cast[u64](i) * 8), 4)
             if code == EVT_PCM_XRUN && stream == driver.capture_stream {
                 driver.overruns += 1
             }
@@ -384,7 +385,7 @@ take_events :: fn(driver : ptr[mut Driver]) {
  * @return The answer's status, S_OK if it went as asked; 0 if no answer came within CONTROL_WAIT.
  */
 control :: fn(driver : ptr[mut Driver], request_bytes : u64, answer_bytes : u64) -> u32 {
-    virtio.write_u32(here(driver, MESSAGE_PAGE, ANSWER_AT), 0, 0)
+    mmio.write_u32_le(here(driver, MESSAGE_PAGE, ANSWER_AT), 0, 0)
     parts :: virtio.Part.[
         virtio.Part.{address = there(driver, MESSAGE_PAGE, 0), length = cast[u32](request_bytes), device_writes = false},
         virtio.Part.{address = there(driver, MESSAGE_PAGE, ANSWER_AT), length = cast[u32](answer_bytes), device_writes = true},
@@ -393,7 +394,7 @@ control :: fn(driver : ptr[mut Driver], request_bytes : u64, answer_bytes : u64)
     deadline :: (slop_os.clock_monotonic() or_else 0) + CONTROL_WAIT
     loop {
         match virtio.take_used(&driver.control) {
-            case Some(used) => return virtio.read_u32(here(driver, MESSAGE_PAGE, ANSWER_AT), 0)
+            case Some(used) => return mmio.read_u32_le(here(driver, MESSAGE_PAGE, ANSWER_AT), 0)
             case None => {}
         }
         now :: slop_os.clock_monotonic() or_else deadline
@@ -415,8 +416,8 @@ control :: fn(driver : ptr[mut Driver], request_bytes : u64, answer_bytes : u64)
  */
 stream_request :: fn(driver : ptr[mut Driver], stream : u32, code : u32) -> bool {
     at :: here(driver, MESSAGE_PAGE, 0)
-    virtio.write_u32(at, 0, code)
-    virtio.write_u32(at, 4, stream)
+    mmio.write_u32_le(at, 0, code)
+    mmio.write_u32_le(at, 4, stream)
     status :: control(driver, 8, 4)
     if status != S_OK {
         runtime.log_info("the device answered request % with %", code, status)
@@ -438,21 +439,21 @@ choose_stream :: fn(driver : ptr[mut Driver], direction : u8) -> Found? {
     }
     at :: here(driver, MESSAGE_PAGE, 0)
     // struct virtio_snd_query_info: the code, the first stream, how many, and each one's size
-    virtio.write_u32(at, 0, R_PCM_INFO)
-    virtio.write_u32(at, 4, 0)
-    virtio.write_u32(at, 8, cast[u32](count))
-    virtio.write_u32(at, 12, cast[u32](PCM_INFO_BYTES))
+    mmio.write_u32_le(at, 0, R_PCM_INFO)
+    mmio.write_u32_le(at, 4, 0)
+    mmio.write_u32_le(at, 8, cast[u32](count))
+    mmio.write_u32_le(at, 12, cast[u32](PCM_INFO_BYTES))
     if control(driver, 16, 4 + count * PCM_INFO_BYTES) != S_OK {
         return null
     }
     for stream in 0..<count {
         info :: here(driver, MESSAGE_PAGE, ANSWER_AT + 4 + stream * PCM_INFO_BYTES)
         // struct virtio_snd_pcm_info: hda_fn_nid, features, formats (le64), rates (le64), direction, channels
-        formats :: cast[u64](virtio.read_u32(info, 8)) | cast[u64](virtio.read_u32(info, 12)) << 32
-        rates :: cast[u64](virtio.read_u32(info, 16)) | cast[u64](virtio.read_u32(info, 20)) << 32
-        its_direction :: virtio.read_u8(info, 24)
-        least :: virtio.read_u8(info, 25)
-        most :: virtio.read_u8(info, 26)
+        formats :: cast[u64](mmio.read_u32_le(info, 8)) | cast[u64](mmio.read_u32_le(info, 12)) << 32
+        rates :: cast[u64](mmio.read_u32_le(info, 16)) | cast[u64](mmio.read_u32_le(info, 20)) << 32
+        its_direction :: mmio.read_u8(info, 24)
+        least :: mmio.read_u8(info, 25)
+        most :: mmio.read_u8(info, 26)
         if its_direction != direction || least > 2 || most < 2 || rates & (cast[u64](1) << RATE_48000) == 0 {
             continue
         }
@@ -488,15 +489,15 @@ period_bytes :: fn(format : u8) -> u64 {
 set_up_stream :: fn(driver : ptr[mut Driver], stream : u32, format : u8) -> bool {
     period :: period_bytes(format)
     at :: here(driver, MESSAGE_PAGE, 0)
-    virtio.write_u32(at, 0, R_PCM_SET_PARAMS)
-    virtio.write_u32(at, 4, stream)
-    virtio.write_u32(at, 8, cast[u32](period * cast[u64](audio.PERIODS)))
-    virtio.write_u32(at, 12, cast[u32](period))
-    virtio.write_u32(at, 16, 0)
-    virtio.write_u8(at, 20, cast[u8](audio.CHANNELS))
-    virtio.write_u8(at, 21, format)
-    virtio.write_u8(at, 22, RATE_48000)
-    virtio.write_u8(at, 23, 0)
+    mmio.write_u32_le(at, 0, R_PCM_SET_PARAMS)
+    mmio.write_u32_le(at, 4, stream)
+    mmio.write_u32_le(at, 8, cast[u32](period * cast[u64](audio.PERIODS)))
+    mmio.write_u32_le(at, 12, cast[u32](period))
+    mmio.write_u32_le(at, 16, 0)
+    mmio.write_u8(at, 20, cast[u8](audio.CHANNELS))
+    mmio.write_u8(at, 21, format)
+    mmio.write_u8(at, 22, RATE_48000)
+    mmio.write_u8(at, 23, 0)
     status :: control(driver, 24, 4)
     if status != S_OK {
         runtime.log_info("the device refused stream %'s parameters: %", stream, status)
@@ -636,8 +637,8 @@ play :: fn(driver : ptr[mut Driver], index : usize, period : u32) -> audio.Refus
     into :: view_of(cast[ptr[mut u8]](here(driver, FRAMES_PAGE, frames_at)), cast[usize](device_period_bytes(driver)))
     _ = pcm.encode(from, sample_format(driver.format), into)
     header :: cast[u64](period) * 16
-    virtio.write_u32(here(driver, TRANSFER_PAGE, header), 0, driver.stream)
-    virtio.write_u32(here(driver, TRANSFER_PAGE, header), 8, 0)
+    mmio.write_u32_le(here(driver, TRANSFER_PAGE, header), 0, driver.stream)
+    mmio.write_u32_le(here(driver, TRANSFER_PAGE, header), 8, 0)
     parts :: virtio.Part.[
         virtio.Part.{address = there(driver, TRANSFER_PAGE, header), length = 4, device_writes = false},
         virtio.Part.{
@@ -678,8 +679,8 @@ take_played :: fn(driver : ptr[mut Driver]) {
             head^ = virtio.NO_DESCRIPTOR
             driver.given -= 1
             status_at :: here(driver, TRANSFER_PAGE, cast[u64](slot) * 16 + 8)
-            status :: virtio.read_u32(status_at, 0)
-            latency :: virtio.read_u32(status_at, 4) / (cast[u32](device_period_bytes(driver)) / audio.PERIOD_FRAMES)
+            status :: mmio.read_u32_le(status_at, 0)
+            latency :: mmio.read_u32_le(status_at, 4) / (cast[u32](device_period_bytes(driver)) / audio.PERIOD_FRAMES)
             if driver.given == 0 && driver.playing {
                 driver.underruns += 1
             }
@@ -792,8 +793,8 @@ record :: fn(driver : ptr[mut Driver], index : usize, period : u32) -> audio.Ref
     bytes :: period_bytes(driver.capture_format)
     frames_at :: cast[u64](period) * bytes
     header :: cast[u64](period) * 16
-    virtio.write_u32(here(driver, CAPTURE_TRANSFER_PAGE, header), 0, driver.capture_stream)
-    virtio.write_u32(here(driver, CAPTURE_TRANSFER_PAGE, header), 8, 0)
+    mmio.write_u32_le(here(driver, CAPTURE_TRANSFER_PAGE, header), 0, driver.capture_stream)
+    mmio.write_u32_le(here(driver, CAPTURE_TRANSFER_PAGE, header), 8, 0)
     parts :: virtio.Part.[
         virtio.Part.{address = there(driver, CAPTURE_TRANSFER_PAGE, header), length = 4, device_writes = false},
         virtio.Part.{address = there(driver, CAPTURE_FRAMES_PAGE, frames_at), length = cast[u32](bytes), device_writes = true},
@@ -830,7 +831,7 @@ take_recorded :: fn(driver : ptr[mut Driver]) {
             head^ = virtio.NO_DESCRIPTOR
             driver.capture_given -= 1
             bytes :: period_bytes(driver.capture_format)
-            status :: virtio.read_u32(here(driver, CAPTURE_TRANSFER_PAGE, cast[u64](slot) * 16 + 8), 0)
+            status :: mmio.read_u32_le(here(driver, CAPTURE_TRANSFER_PAGE, cast[u64](slot) * 16 + 8), 0)
             if status == S_OK && cast[slop_os.Handle](driver.capture_ring) != slop_os.NO_HANDLE {
                 /*
                  * Only what the device says it wrote, its status's 8 bytes after the frames, and silence past it, so a

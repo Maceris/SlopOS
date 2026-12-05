@@ -19,6 +19,7 @@ package test_devices
 import compiler from "base:compiler"
 import intrinsics from "base:intrinsics"
 import runtime from "base:runtime"
+import mmio from "std:memory/mmio"
 import os from "std:os"
 import slop_os from "std:os/slop_os"
 import process_manager from "std:os/slop_os/process_manager"
@@ -38,7 +39,7 @@ IRQ_KEY : u64 : 11
     /** The physical address of QEMU's HPET, where its firmware tables put it. */
     DEVICE_MEMORY : u64 : 0xfed00000
     /** The offset of the register the ID is in: the HPET's first, its capabilities and ID. */
-    DEVICE_ID_OFFSET : u64 : 0
+    DEVICE_ID_OFFSET : uintptr : 0
     /** How far the ID is shifted up in its 32-bit register: the vendor is the first register's high half. */
     DEVICE_ID_SHIFT : u32 : 16
     /** The ID the device gives: the HPET's vendor, Intel. */
@@ -50,7 +51,7 @@ IRQ_KEY : u64 : 11
     /** The physical address of QEMU virt's PL011, where its device tree puts it. */
     DEVICE_MEMORY : u64 : 0x09000000
     /** The offset of the register the ID is in: UARTPeriphID0. */
-    DEVICE_ID_OFFSET : u64 : 0xfe0
+    DEVICE_ID_OFFSET : uintptr : 0xfe0
     /** How far the ID is shifted up in its 32-bit register: not at all. */
     DEVICE_ID_SHIFT : u32 : 0
     /** The ID the device gives: UARTPeriphID0 is 0x11. */
@@ -62,7 +63,7 @@ IRQ_KEY : u64 : 11
     /** The physical address of QEMU virt's first virtio-mmio transport, where its device tree puts it. */
     DEVICE_MEMORY : u64 : 0x10001000
     /** The offset of the register the ID is in: MagicValue, the transport's first. */
-    DEVICE_ID_OFFSET : u64 : 0
+    DEVICE_ID_OFFSET : uintptr : 0
     /** How far the ID is shifted up in its 32-bit register: not at all. */
     DEVICE_ID_SHIFT : u32 : 0
     /** The ID the device gives: MagicValue is "virt", 0x74726976 (virtio 1.2, §4.2.2). */
@@ -244,7 +245,7 @@ device_memory_reads_its_device_and_false_iommus_are_refused #test :: fn(t : ptr[
     mapped :: slop_os.memory_map(registers, space, device_at, 0, PAGE, slop_os.PROTECTION_READ)
     testing.expect_ok(t, mapped, "device memory maps")
     if mapped is_ok {
-        found :: cast[u64](intrinsics.volatile_load_u32(cast[ptr[u32]](device_at + DEVICE_ID_OFFSET))
+        found :: cast[u64](mmio.read_u32(cast[uintptr](device_at), DEVICE_ID_OFFSET)
             >> DEVICE_ID_SHIFT)
         testing.expect_eq(
             t,

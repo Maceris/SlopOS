@@ -1,5 +1,6 @@
 package platform
 
+import mmio from "std:memory/mmio"
 import slop_os from "std:os/slop_os"
 import acpi_tables from "../../acpi_tables"
 import log_line from "../../log_line"
@@ -132,7 +133,7 @@ give_memory :: fn(
  * @return The register's address in the mapping; null for a function the host bridge doesn't reach, a width that
  *     isn't 8, 16 or 32, or an access past the function's 4 KiB or not aligned to its width.
  */
-config_register :: fn(state : ptr[Platform], access : protocol.ConfigAccess) -> u64? {
+config_register :: fn(state : ptr[Platform], access : protocol.ConfigAccess) -> uintptr? {
     host :: &state.host
     if state.ecam == 0 {
         return null
@@ -149,7 +150,7 @@ config_register :: fn(state : ptr[Platform], access : protocol.ConfigAccess) -> 
     if (bytes != 1 && bytes != 2 && bytes != 4) || offset % bytes != 0 || offset + bytes > 4096 {
         return null
     }
-    return state.ecam + pci.function_offset(host, cast[u8](bus), cast[u8](device), cast[u8](function)) + offset
+    return state.ecam + cast[uintptr](pci.function_offset(host, cast[u8](bus), cast[u8](device), cast[u8](function)) + offset)
 }
 
 /**
@@ -165,15 +166,15 @@ config_read :: fn(state : ptr[Platform], client : usize, access : protocol.Confi
         return .Refused
     }
     register :: config_register(state, access) or_return .Refused
-    function :: register & ~cast[u64](4095)
+    function :: register & ~cast[uintptr](4095)
     offset :: register & 4095
     if access.width == 8 {
-        return .ConfigValue(cast[u64](pci.read_u8(function, offset)))
+        return .ConfigValue(cast[u64](mmio.read_u8(function, offset)))
     }
     if access.width == 16 {
-        return .ConfigValue(cast[u64](pci.read_u16(function, offset)))
+        return .ConfigValue(cast[u64](mmio.read_u16_le(function, offset)))
     }
-    return .ConfigValue(cast[u64](pci.read_u32(function, offset)))
+    return .ConfigValue(cast[u64](mmio.read_u32_le(function, offset)))
 }
 
 /**
@@ -190,24 +191,24 @@ config_write :: fn(state : ptr[Platform], client : usize, access : protocol.Conf
         return .Refused
     }
     register :: config_register(state, access) or_return .Refused
-    function :: register & ~cast[u64](4095)
+    function :: register & ~cast[uintptr](4095)
     offset :: register & 4095
     bytes :: cast[u64](access.width / 8)
-    header :: pci.read_u8(function, 0x0e) & 0x7f
+    header :: mmio.read_u8(function, 0x0e) & 0x7f
     if header == 0
-        && (overlaps(offset, bytes, 0x04, 2)
-            || overlaps(offset, bytes, 0x10, 0x18)
-            || overlaps(offset, bytes, 0x30, 4)) {
+        && (overlaps(cast[u64](offset), bytes, 0x04, 2)
+            || overlaps(cast[u64](offset), bytes, 0x10, 0x18)
+            || overlaps(cast[u64](offset), bytes, 0x30, 4)) {
         return .Refused
     }
     if access.width == 8 {
-        pci.write_u8(function, offset, cast[u8](access.value & 0xff))
+        mmio.write_u8(function, offset, cast[u8](access.value & 0xff))
     }
     else if access.width == 16 {
-        pci.write_u16(function, offset, cast[u16](access.value & 0xffff))
+        mmio.write_u16_le(function, offset, cast[u16](access.value & 0xffff))
     }
     else {
-        pci.write_u32(function, offset, cast[u32](access.value & 0xffffffff))
+        mmio.write_u32_le(function, offset, cast[u32](access.value & 0xffffffff))
     }
     return .Done
 }

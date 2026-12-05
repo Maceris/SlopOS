@@ -7,8 +7,8 @@
  */
 package edu_dma
 
-import intrinsics from "base:intrinsics"
 import runtime from "base:runtime"
+import mmio from "std:memory/mmio"
 import slop_os from "std:os/slop_os"
 import driver_kit from "../../driver_kit"
 import pci from "../../pci"
@@ -21,13 +21,13 @@ OUTSIDE : u64 : 64 << 20
 // ---- edu's DMA engine (QEMU's docs/specs/edu.rst): its registers in BAR 0, and its own buffer
 
 /** The DMA source address register, a u64 at this offset in BAR 0. */
-DMA_SOURCE : u64 : 0x80
+DMA_SOURCE : uintptr : 0x80
 /** The DMA destination address register, a u64. */
-DMA_DESTINATION : u64 : 0x88
+DMA_DESTINATION : uintptr : 0x88
 /** The DMA transfer count register, in bytes, a u64. */
-DMA_COUNT : u64 : 0x90
+DMA_COUNT : uintptr : 0x90
 /** The DMA command register, a u64: DMA_START and DMA_TO_RAM. */
-DMA_COMMAND : u64 : 0x98
+DMA_COMMAND : uintptr : 0x98
 /** Where edu's own 4 KiB buffer is, as a DMA address on the device's side. */
 EDU_BUFFER : u64 : 0x40000
 /** The command bit that starts a transfer. */
@@ -93,13 +93,13 @@ main :: fn(
     }
     address :: slop_os.memory_device_address(memory) or_return 4
     // Its memory and its DMA on
-    command :: pci.read_u16(config_at, pci.COMMAND)
-    pci.write_u16(config_at, pci.COMMAND, command | pci.COMMAND_MEMORY | pci.COMMAND_BUS_MASTER)
+    command :: mmio.read_u16_le(config_at, pci.COMMAND)
+    mmio.write_u16_le(config_at, pci.COMMAND, command | pci.COMMAND_MEMORY | pci.COMMAND_BUS_MASTER)
     runtime.log_info("writing outside its domain, at %{#018x}", cast[u64](address + OUTSIDE))
-    write_u64(edu, DMA_SOURCE, EDU_BUFFER)
-    write_u64(edu, DMA_DESTINATION, address + OUTSIDE)
-    write_u64(edu, DMA_COUNT, PAGE)
-    write_u64(edu, DMA_COMMAND, DMA_START | DMA_TO_RAM)
+    mmio.write_u64(edu, DMA_SOURCE, EDU_BUFFER)
+    mmio.write_u64(edu, DMA_DESTINATION, address + OUTSIDE)
+    mmio.write_u64(edu, DMA_COUNT, PAGE)
+    mmio.write_u64(edu, DMA_COMMAND, DMA_START | DMA_TO_RAM)
     // Stopped meanwhile, or not
     port :: slop_os.port_create(block.budget) or_return 5
     packets : slop_os.Packet[1]
@@ -118,13 +118,3 @@ main :: fn(
     return 6
 }
 
-/**
- * Write one of edu's 64-bit registers, with one volatile store.
- *
- * @param edu Where BAR 0 is mapped.
- * @param offset The register's offset in bytes, 8-byte aligned.
- * @param value What's written.
- */
-write_u64 :: fn(edu : u64, offset : u64, value : u64) {
-    intrinsics.volatile_store_u64(cast[ptr[mut u64]](edu + offset), value)
-}

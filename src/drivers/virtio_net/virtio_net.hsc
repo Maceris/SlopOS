@@ -13,6 +13,7 @@
 package virtio_net
 
 import runtime from "base:runtime"
+import mmio from "std:memory/mmio"
 import os from "std:os"
 import slop_os from "std:os/slop_os"
 import driver_kit from "../../driver_kit"
@@ -46,11 +47,11 @@ FEATURE_STATUS : u64 : 1 << 16
 // ---- The device's configuration (virtio 1.2 §5.1.4), as byte offsets into it
 
 /** Where its MAC address is: 6 bytes. */
-CONFIG_MAC : u64 : 0
+CONFIG_MAC : uintptr : 0
 /** Where its status is: a u16, STATUS_LINK_UP. */
-CONFIG_STATUS : u64 : 6
+CONFIG_STATUS : uintptr : 6
 /** Where its MTU is: a u16. */
-CONFIG_MTU : u64 : 10
+CONFIG_MTU : uintptr : 10
 /** The status's bit for a link that's up. */
 STATUS_LINK_UP : u16 : 1
 
@@ -231,7 +232,7 @@ main :: fn(
         _ = virtio.set_config_vector(&driver.transport, config_vector)
     }
     virtio.ready(&driver.transport)
-    pci.write_u16(config_at, pci.COMMAND, pci.read_u16(config_at, pci.COMMAND) | pci.COMMAND_BUS_MASTER)
+    mmio.write_u16_le(config_at, pci.COMMAND, mmio.read_u16_le(config_at, pci.COMMAND) | pci.COMMAND_BUS_MASTER)
 
     if !service_kit.add_client(&driver.clients, driver.port, clients.end) {
         return 9
@@ -381,17 +382,17 @@ describe :: fn(driver : ptr[Driver]) -> net.Info {
     }
     if driver.features & FEATURE_MAC != 0 {
         for &byte, i in info.mac {
-            byte^ = virtio.read_u8(device, CONFIG_MAC + cast[u64](i))
+            byte^ = mmio.read_u8(device, CONFIG_MAC + cast[uintptr](i))
         }
     }
     if driver.features & FEATURE_MTU != 0 {
-        mtu :: virtio.read_u16(device, CONFIG_MTU)
+        mtu :: mmio.read_u16_le(device, CONFIG_MTU)
         if mtu >= 68 && mtu < info.mtu {
             info.mtu = mtu
         }
     }
     if driver.features & FEATURE_STATUS != 0 {
-        info.link_up = virtio.read_u16(device, CONFIG_STATUS) & STATUS_LINK_UP != 0
+        info.link_up = mmio.read_u16_le(device, CONFIG_STATUS) & STATUS_LINK_UP != 0
     }
     if driver.features & FEATURE_CSUM != 0 {
         info.offloads |= net.OFFLOAD_SEND_CHECKSUM

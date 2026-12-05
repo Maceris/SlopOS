@@ -54,7 +54,7 @@ find_clock :: fn(tables : u64, size : u64) -> Clock? {
         match pci.firmware_table(tables, size, "FACP") {
             case Some(fadt) => {
                 if fadt.size >= FADT_IAPC_BOOT_ARCH + 2
-                    && (pci.read_u16(fadt.address, FADT_IAPC_BOOT_ARCH) & IAPC_NO_CMOS_RTC) != 0 {
+                    && (pci.table_u16(fadt.address + FADT_IAPC_BOOT_ARCH) & IAPC_NO_CMOS_RTC) != 0 {
                     return null
                 }
             }

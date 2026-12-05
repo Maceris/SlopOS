@@ -13,6 +13,7 @@ package acpi_service
 import intrinsics from "base:intrinsics"
 import runtime from "base:runtime"
 import hex from "std:encoding/hex"
+import mmio from "std:memory/mmio"
 import os from "std:os"
 import slop_os from "std:os/slop_os"
 import text_buffer from "std:text_buffer"
@@ -517,13 +518,13 @@ ports_for :: fn(service : ptr[mut Acpi], first : u64, count : u64) -> PortGrant?
  * @param count Its bytes.
  * @return Where address is mapped; null if the platform service refused it, or it can't be mapped.
  */
-memory_for :: fn(service : ptr[mut Acpi], address : u64, count : u64) -> u64? {
+memory_for :: fn(service : ptr[mut Acpi], address : u64, count : u64) -> uintptr? {
     for grant, i in service.memories {
         if i >= service.memory_count {
             break
         }
         if address >= grant.base && address + count <= grant.base + grant.size {
-            return grant.mapped + (address - grant.base)
+            return cast[uintptr](grant.mapped + (address - grant.base))
         }
     }
     if service.memory_count >= service.memories.count {
@@ -545,7 +546,7 @@ memory_for :: fn(service : ptr[mut Acpi], address : u64, count : u64) -> u64? {
         service.memories[at] = MemoryGrant.{base = base, size = size, mapped = mapped}
         service.memory_count = at + 1
     }
-    return mapped + (address - base)
+    return cast[uintptr](mapped + (address - base))
 }
 
 /**
@@ -575,15 +576,15 @@ host_read :: fn(state : u64, space : u8, address : u64, width : u32) -> u64? {
     if space == cast[u8](aml.RegionSpace.SystemMemory) {
         at :: memory_for(service, address, bytes) or_return null
         if width == 8 {
-            return cast[u64](intrinsics.volatile_load_u8(cast[ptr[u8]](at)))
+            return cast[u64](mmio.read_u8(at, 0))
         }
         if width == 16 {
-            return cast[u64](intrinsics.volatile_load_u16(cast[ptr[u16]](at)))
+            return cast[u64](mmio.read_u16_le(at, 0))
         }
         if width == 32 {
-            return cast[u64](intrinsics.volatile_load_u32(cast[ptr[u32]](at)))
+            return cast[u64](mmio.read_u32_le(at, 0))
         }
-        return intrinsics.volatile_load_u64(cast[ptr[u64]](at))
+        return mmio.read_u64_le(at, 0)
     }
     if space == cast[u8](aml.RegionSpace.PciConfig) {
         response :: ask(service, .ConfigRead(platform.ConfigAccess.{address = address, width = width})) or_return null
@@ -624,16 +625,16 @@ host_write :: fn(state : u64, space : u8, address : u64, width : u32, value : u6
     if space == cast[u8](aml.RegionSpace.SystemMemory) {
         at :: memory_for(service, address, bytes) or_return false
         if width == 8 {
-            intrinsics.volatile_store_u8(cast[ptr[mut u8]](at), cast[u8](value & 0xff))
+            mmio.write_u8(at, 0, cast[u8](value & 0xff))
         }
         else if width == 16 {
-            intrinsics.volatile_store_u16(cast[ptr[mut u16]](at), cast[u16](value & 0xffff))
+            mmio.write_u16_le(at, 0, cast[u16](value & 0xffff))
         }
         else if width == 32 {
-            intrinsics.volatile_store_u32(cast[ptr[mut u32]](at), cast[u32](value & 0xffffffff))
+            mmio.write_u32_le(at, 0, cast[u32](value & 0xffffffff))
         }
         else {
-            intrinsics.volatile_store_u64(cast[ptr[mut u64]](at), value)
+            mmio.write_u64_le(at, 0, value)
         }
         return true
     }

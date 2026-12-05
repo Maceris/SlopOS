@@ -7,8 +7,8 @@
  */
 package virtio_input
 
-import intrinsics from "base:intrinsics"
 import runtime from "base:runtime"
+import mmio from "std:memory/mmio"
 import os from "std:os"
 import slop_os from "std:os/slop_os"
 import driver_kit from "../../driver_kit"
@@ -53,13 +53,13 @@ ABS_X : u16 : 0
 /** evdev's absolute axis code down. */
 ABS_Y : u16 : 1
 /** The device configuration's select register, which says what its union holds (virtio 1.2 §5.8.4). */
-CONFIG_SELECT : u64 : 0
+CONFIG_SELECT : uintptr : 0
 /** The device configuration's subselect register: for VIRTIO_INPUT_CFG_ABS_INFO, which axis. */
-CONFIG_SUBSELECT : u64 : 1
+CONFIG_SUBSELECT : uintptr : 1
 /** The device configuration's size register: how many bytes of the union are valid, 0 for nothing there. */
-CONFIG_SIZE : u64 : 2
+CONFIG_SIZE : uintptr : 2
 /** Where the device configuration's union starts: for an axis, its virtio_input_absinfo, min then max. */
-CONFIG_UNION : u64 : 8
+CONFIG_UNION : uintptr : 8
 /** The select value for an absolute axis's range, VIRTIO_INPUT_CFG_ABS_INFO. */
 CFG_ABS_INFO : u8 : 0x12
 
@@ -199,7 +199,7 @@ main :: fn(
     driver.buffers_device = device_address + PAGE
     driver.axes = axes_of(&driver.transport)
     virtio.ready(&driver.transport)
-    pci.write_u16(config_at, pci.COMMAND, pci.read_u16(config_at, pci.COMMAND) | pci.COMMAND_BUS_MASTER)
+    mmio.write_u16_le(config_at, pci.COMMAND, mmio.read_u16_le(config_at, pci.COMMAND) | pci.COMMAND_BUS_MASTER)
     for buffer in 0..<EVENT_BUFFERS {
         offer_buffer(driver, cast[u8](buffer))
     }
@@ -309,13 +309,13 @@ axes_of :: fn(transport : ptr[virtio.Transport]) -> input.Axes {
         return axes
     }
     for axis in cast[u8](0)..<2 {
-        virtio.write_u8(device, CONFIG_SELECT, CFG_ABS_INFO)
-        virtio.write_u8(device, CONFIG_SUBSELECT, axis)
-        if virtio.read_u8(device, CONFIG_SIZE) < 8 {
+        mmio.write_u8(device, CONFIG_SELECT, CFG_ABS_INFO)
+        mmio.write_u8(device, CONFIG_SUBSELECT, axis)
+        if mmio.read_u8(device, CONFIG_SIZE) < 8 {
             continue
         }
-        low :: bit_cast[i32](virtio.read_u32(device, CONFIG_UNION))
-        high_read :: bit_cast[i32](virtio.read_u32(device, CONFIG_UNION + 4))
+        low :: bit_cast[i32](mmio.read_u32_le(device, CONFIG_UNION))
+        high_read :: bit_cast[i32](mmio.read_u32_le(device, CONFIG_UNION + 4))
         high :: max(high_read, low)
         if axis == 0 {
             axes.x_min = low

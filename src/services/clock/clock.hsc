@@ -30,6 +30,7 @@ package clock
 
 import intrinsics from "base:intrinsics"
 import runtime from "base:runtime"
+import mmio from "std:memory/mmio"
 import os from "std:os"
 import slop_os from "std:os/slop_os"
 import dir from "std:os/slop_os/dir"
@@ -76,11 +77,11 @@ HOURS_PM : u32 : 0x80
 
 // The PL031's registers
 /** The PL031's data register, RTCDR: its count of seconds, read only. */
-PL031_DATA : u64 : 0x000
+PL031_DATA : uintptr : 0x000
 /** The PL031's load register, RTCLR: written, the count starts again from it. */
-PL031_LOAD : u64 : 0x008
+PL031_LOAD : uintptr : 0x008
 /** The PL031's control register, RTCCR. */
-PL031_CONTROL : u64 : 0x00c
+PL031_CONTROL : uintptr : 0x00c
 /** RTCCR's start bit: set, the PL031 counts; it can't be stopped once started. */
 PL031_START : u32 : 1
 
@@ -95,7 +96,7 @@ Rtc :: struct {
     /** An MC146818's I/O ports, its index port then its data port; None for a PL031. */
     ports : slop_os.IoPortRange?,
     /** Where a PL031's or a Goldfish RTC's registers are mapped, readable and writable; 0 for an MC146818. */
-    registers : u64,
+    registers : uintptr,
     /** Whether registers are a Goldfish RTC's, rather than a PL031's. */
     goldfish : bool,
 }
@@ -168,20 +169,21 @@ main :: fn(
     service.page = cast[ptr[mut slop_os_abi.ClockPage]](page_address)
     match rtc_registers {
         case Some(registers) => {
-            address :: runtime.reserve_addresses(cast[usize](PAGE)) or_return 2
-            slop_os.memory_map(registers, block.space, address, 0, PAGE, read_write) or_return 2
+            at :: runtime.reserve_addresses(cast[usize](PAGE)) or_return 2
+            slop_os.memory_map(registers, block.space, at, 0, PAGE, read_write) or_return 2
+            address :: cast[uintptr](at)
             service.rtc.registers = address
             // Counting, if it wasn't
-            write_register(address, PL031_CONTROL, PL031_START)
+            mmio.write_u32(address, PL031_CONTROL, PL031_START)
         }
         case None => {}
     }
     match rtc_goldfish {
         case Some(registers) => {
             if service.rtc.registers == 0 {
-                address :: runtime.reserve_addresses(cast[usize](PAGE)) or_return 2
-                slop_os.memory_map(registers, block.space, address, 0, PAGE, read_write) or_return 2
-                service.rtc.registers = address
+                at :: runtime.reserve_addresses(cast[usize](PAGE)) or_return 2
+                slop_os.memory_map(registers, block.space, at, 0, PAGE, read_write) or_return 2
+                service.rtc.registers = cast[uintptr](at)
                 service.rtc.goldfish = true
             }
         }
@@ -535,16 +537,16 @@ read_rtc :: fn(rtc : ptr[Rtc]) -> i64? {
             if rtc.goldfish {
                 return read_goldfish(rtc.registers)
             }
-            return cast[i64](read_register(rtc.registers, PL031_DATA))
+            return cast[i64](mmio.read_u32(rtc.registers, PL031_DATA))
         }
     }
 }
 
 // A Goldfish RTC's registers: its time in nanoseconds since 1970, a read of the low half latching the high
 /** TIME_LOW: the time's low 32 bits; reading it latches TIME_HIGH, and writing it sets the time with TIME_HIGH's. */
-GOLDFISH_TIME_LOW : u64 : 0x00
+GOLDFISH_TIME_LOW : uintptr : 0x00
 /** TIME_HIGH: the time's high 32 bits, as the last read of TIME_LOW latched them, or as written for the next set. */
-GOLDFISH_TIME_HIGH : u64 : 0x04
+GOLDFISH_TIME_HIGH : uintptr : 0x04
 
 /**
  * Read a Goldfish RTC's time, its low half first, which latches the high.
@@ -554,9 +556,9 @@ GOLDFISH_TIME_HIGH : u64 : 0x04
  * @param registers Where its registers are mapped.
  * @return Its time in seconds since 1970 UTC, rounded down; null for one past i64's seconds, which it can't hold.
  */
-read_goldfish :: fn(registers : u64) -> i64? {
-    low :: cast[u64](read_register(registers, GOLDFISH_TIME_LOW))
-    high :: cast[u64](read_register(registers, GOLDFISH_TIME_HIGH))
+read_goldfish :: fn(registers : uintptr) -> i64? {
+    low :: cast[u64](mmio.read_u32(registers, GOLDFISH_TIME_LOW))
+    high :: cast[u64](mmio.read_u32(registers, GOLDFISH_TIME_HIGH))
     seconds :: ((high << 32) | low) / cast[u64](NANOSECONDS)
     return if seconds > 0x7fffffffffffffff { null } else { cast[i64](seconds) }
 }
@@ -567,10 +569,10 @@ read_goldfish :: fn(registers : u64) -> i64? {
  * @param registers Where its registers are mapped.
  * @param seconds The time, in seconds since 1970 UTC, 0 or more.
  */
-write_goldfish :: fn(registers : u64, seconds : i64) {
+write_goldfish :: fn(registers : uintptr, seconds : i64) {
     nanoseconds :: cast[u64](seconds) * cast[u64](NANOSECONDS)
-    write_register(registers, GOLDFISH_TIME_HIGH, cast[u32](nanoseconds >> 32))
-    write_register(registers, GOLDFISH_TIME_LOW, cast[u32](nanoseconds & 0xffffffff))
+    mmio.write_u32(registers, GOLDFISH_TIME_HIGH, cast[u32](nanoseconds >> 32))
+    mmio.write_u32(registers, GOLDFISH_TIME_LOW, cast[u32](nanoseconds & 0xffffffff))
 }
 
 /**
@@ -593,7 +595,7 @@ write_rtc :: fn(rtc : ptr[Rtc], seconds : i64) -> bool {
             if seconds < 0 || seconds > 0xffffffff || rtc.goldfish {
                 return false
             }
-            write_register(rtc.registers, PL031_LOAD, cast[u32](seconds))
+            mmio.write_u32(rtc.registers, PL031_LOAD, cast[u32](seconds))
             return true
         }
     }
@@ -802,28 +804,6 @@ cmos_read :: fn(ports : slop_os.IoPortRange, index : u32) -> u32? {
 cmos_write :: fn(ports : slop_os.IoPortRange, index : u32, value : u32) -> Result[void, slop_os.DeviceError] {
     slop_os.io_port_write(ports, 0, 1, index)?
     return slop_os.io_port_write(ports, 1, 1, value)
-}
-
-/**
- * Read a PL031 register.
- *
- * @param base Where the PL031's registers are mapped.
- * @param offset The register's offset in bytes, PL031_DATA to PL031_CONTROL.
- * @return The register's 32 bits as the device gives them; for PL031_DATA, the time in seconds since 1970 UTC.
- */
-read_register :: fn(base : u64, offset : u64) -> u32 {
-    return intrinsics.volatile_load_u32(cast[ptr[u32]](base + offset))
-}
-
-/**
- * Write a PL031 register.
- *
- * @param base Where the PL031's registers are mapped.
- * @param offset The register's offset in bytes, PL031_DATA to PL031_CONTROL.
- * @param value The 32 bits written, as the register takes them; for PL031_LOAD, the time in seconds since 1970 UTC.
- */
-write_register :: fn(base : u64, offset : u64, value : u32) {
-    intrinsics.volatile_store_u32(cast[ptr[mut u32]](base + offset), value)
 }
 
 /**

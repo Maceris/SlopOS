@@ -7,6 +7,7 @@
 package virtio_rng
 
 import runtime from "base:runtime"
+import mmio from "std:memory/mmio"
 import os from "std:os"
 import slop_os from "std:os/slop_os"
 import driver_kit from "../../driver_kit"
@@ -109,7 +110,7 @@ main :: fn(
     virtio.ready(&driver.transport)
 
     // Bus mastering on, for its DMA and its MSIs
-    pci.write_u16(config_at, pci.COMMAND, pci.read_u16(config_at, pci.COMMAND) | pci.COMMAND_BUS_MASTER)
+    mmio.write_u16_le(config_at, pci.COMMAND, mmio.read_u16_le(config_at, pci.COMMAND) | pci.COMMAND_BUS_MASTER)
 
     // A source of the entropy service's, on a channel of its own
     pair :: os.channel_for[rng.Rng](block.budget, 0) or_return 9
