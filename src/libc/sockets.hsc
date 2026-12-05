@@ -1549,7 +1549,7 @@ poll #export #calling_convention(.c) :: fn(descriptors : ptr[mut PollFd]?, count
  *     EAI_NONAME for a name that doesn't exist, has no address of the family, or isn't a name, EAI_AGAIN when no DNS
  *     server answered, EAI_FAIL without a network, or for one whose policy allows connecting nowhere.
  */
-slopos_libc_resolve #export #calling_convention(.c) :: fn(
+libc_resolve #export #link_name("__libc_resolve") #calling_convention(.c) :: fn(
     name : ptr[u8],
     family : i32,
     addresses : ptr[mut u8],

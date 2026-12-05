@@ -8,15 +8,15 @@
 #include <time.h>
 
 /* The Hemera's: the first nine fields of a struct tm for a moment, 0 or -1; and the moment of those fields. */
-int slopos_libc_break_down(time_t moment, struct tm *into);
-time_t slopos_libc_put_together(const struct tm *from);
+int __libc_break_down(time_t moment, struct tm *into);
+time_t __libc_put_together(const struct tm *from);
 
 /* What gmtime, localtime and asctime give, overwritten by the next call, as C allows. */
 static struct tm broken_down;
 static char ascii_time[32];
 
 struct tm *gmtime_r(const time_t *moment, struct tm *into) {
-    if (slopos_libc_break_down(*moment, into) != 0) {
+    if (__libc_break_down(*moment, into) != 0) {
         return NULL;
     }
     into->tm_gmtoff = 0;
@@ -37,7 +37,7 @@ struct tm *localtime(const time_t *moment) {
 }
 
 time_t timegm(struct tm *moment) {
-    time_t made = slopos_libc_put_together(moment);
+    time_t made = __libc_put_together(moment);
     /* Every field brought back into its range, the weekday and the day of the year worked out, as C asks */
     if (gmtime_r(&made, moment) == NULL) {
         return (time_t)-1;

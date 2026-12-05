@@ -122,7 +122,10 @@ clock_gettime #export #calling_convention(.c) :: fn(clock : i32, now : ptr[mut T
  * @param into Where its nine fields go; the rest of C's struct tm isn't touched.
  * @return 0 once written; -1 with errno EOVERFLOW's stand-in ERANGE when its year doesn't fit in an int.
  */
-slopos_libc_break_down #export #calling_convention(.c) :: fn(moment : i64, into : ptr[mut BrokenDown]) -> i32 {
+libc_break_down #export #link_name("__libc_break_down") #calling_convention(.c) :: fn(
+    moment : i64,
+    into : ptr[mut BrokenDown]
+) -> i32 {
     days :: std_time.floor_divide(moment, std_time.SECONDS_PER_DAY)
     seconds :: moment - days * std_time.SECONDS_PER_DAY
     year, month, day :: std_time.civil_from_days(days)
@@ -153,7 +156,9 @@ slopos_libc_break_down #export #calling_convention(.c) :: fn(moment : i64, into 
  * @param from The nine fields; only second, minute, hour, day, month and year are read.
  * @return Seconds since the epoch.
  */
-slopos_libc_put_together #export #calling_convention(.c) :: fn(from : ptr[BrokenDown]) -> i64 {
+libc_put_together #export #link_name("__libc_put_together") #calling_convention(.c) :: fn(
+    from : ptr[BrokenDown]
+) -> i64 {
     months :: cast[i64](from.year) * 12 + cast[i64](from.month)
     years :: std_time.floor_divide(months, 12)
     month :: months - years * 12

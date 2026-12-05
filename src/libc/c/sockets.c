@@ -1,6 +1,6 @@
 /*
  * sockets.c, SlopOS's libc (decisions/0202, 21h): what of the sockets is C's: byte order, addresses' text
- * (arpa/inet.h), getaddrinfo and its kin over the network service's resolver (slopos_libc_resolve, sockets.hsc),
+ * (arpa/inet.h), getaddrinfo and its kin over the network service's resolver (__libc_resolve, sockets.hsc),
  * and select over poll. The sockets themselves are the Hemera's (sockets.hsc).
  */
 #include <arpa/inet.h>
@@ -16,7 +16,7 @@
 #include <sys/socket.h>
 
 /* The Hemera's: a name's addresses, 16 bytes each, and their families; how many, or an EAI_ error. */
-int slopos_libc_resolve(const char *name, int family, unsigned char *addresses, int *families, int most);
+int __libc_resolve(const char *name, int family, unsigned char *addresses, int *families, int most);
 
 /* The most addresses a name resolves to: the network service's MAX_ADDRESSES. */
 #define MOST_ADDRESSES 8
@@ -373,7 +373,7 @@ int getaddrinfo(const char *host, const char *service, const struct addrinfo *hi
         return EAI_NONAME;
     }
     else {
-        count = slopos_libc_resolve(host, family, addresses, families, MOST_ADDRESSES);
+        count = __libc_resolve(host, family, addresses, families, MOST_ADDRESSES);
         if (count < 0) {
             return count;
         }

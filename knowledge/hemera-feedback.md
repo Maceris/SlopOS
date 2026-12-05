@@ -34,10 +34,6 @@ Known limits, each an error rather than wrong code. Severity: nice.
   thresholds). `docs/types.md` says one "kept below a count keeps that". Found in Before M19's N2, where the powerbox
   needed an `if` it can't reach. Severity: friction (2026-11-23).
 
-- An identifier can't start with `_`, so an `#export` can't be named `_Exit` or `__libc_open`, and `#link_name` is only
-  for `#foreign`: 20l's libc (`decisions/0201`) names its Hemera primitives `slopos_libc_*` and writes `_Exit` and
-  `_exit` in C. An `#export`'s own `#link_name` would let a C library's reserved names be Hemera's. Severity: nice
-  (2026-11-27).
 
 ### Targets and runtime
 
@@ -367,7 +363,10 @@ platform, clock and power-button services' own `memory_map`s) casting the `u64` 
 addresses, the direct-map offset, DMA and queue memory, page tables and firmware tables stay `u64`; the ABI is
 unchanged, since its bindings are Hemera's `std/os/slop_os` and the edges are few. Virtio's `write_u64`, two
 little-endian 32-bit halves, went too once Hemera a8612465 added `mmio.write_u64_halves_le` and `read_u64_halves_le`
-(2026-12-05). Left as they are: pci's `table_u8`
+(2026-12-05). And an `#export` takes `#link_name` (Hemera 4ec4b693), so the libc's Hemera primitives, once
+`slopos_libc_*` because an identifier can't start with `_`, have C's reserved names: `exit_now` is exported as `_Exit`,
+which start.c no longer defines, and the rest `libc_<name>` as `__libc_<name>` (2026-12-05).
+Left as they are: pci's `table_u8`
 to `table_u64`, unaligned reads of firmware tables in RAM, the RISC-V 16550's register access, whose width and shift
 the console word encodes, and the AHCI and xHCI `wait_for`s, which poll against a clock deadline rather than mmio's
 `wait_u32` count (2026-12-05).

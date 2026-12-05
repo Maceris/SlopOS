@@ -258,7 +258,7 @@ descriptor_of :: fn(state : ptr[mut State], fd : i32) -> ptr[mut Descriptor]? {
  *     with O_EXCL for one there, EISDIR for a directory, EMFILE when 64 are open, EINVAL for a bad access mode, or
  *     std's error.
  */
-slopos_libc_open #export #calling_convention(.c) :: fn(path : ptr[u8], flags : i32) -> i32 {
+libc_open #export #link_name("__libc_open") #calling_convention(.c) :: fn(path : ptr[u8], flags : i32) -> i32 {
     state :: state_of() or_return failed(E_NOSYS)
     access :: flags & O_ACCMODE
     if access == O_ACCMODE {
@@ -344,7 +344,11 @@ slopos_libc_open #export #calling_convention(.c) :: fn(path : ptr[u8], flags : i
  *     O_RDONLY, stdout's and stderr's O_WRONLY. 0 for the others. -1, errno EBADF for a descriptor that isn't open,
  *     or EINVAL for another command.
  */
-slopos_libc_fcntl #export #calling_convention(.c) :: fn(fd : i32, command : i32, argument : i64) -> i32 {
+libc_fcntl #export #link_name("__libc_fcntl") #calling_convention(.c) :: fn(
+    fd : i32,
+    command : i32,
+    argument : i64
+) -> i32 {
     state :: state_of() or_return failed(E_BADF)
     descriptor :: descriptor_of(state, fd) or_return failed(E_BADF)
     if command == F_GETFD {
@@ -808,10 +812,10 @@ chdir #export #calling_convention(.c) :: fn(path : ptr[u8]) -> i32 {
  * Read a directory's listing for opendir (c/files.c): read whole now, so what changes after isn't seen.
  *
  * @param path The directory's path, a C string.
- * @return Its handle, from 1, for slopos_libc_readdir and slopos_libc_closedir; -1 with errno ENOTDIR for a file, or resolve's
+ * @return Its handle, from 1, for libc_readdir and libc_closedir; -1 with errno ENOTDIR for a file, or resolve's
  *     error, or std's.
  */
-slopos_libc_opendir #export #calling_convention(.c) :: fn(path : ptr[u8]) -> i32 {
+libc_opendir #export #link_name("__libc_opendir") #calling_convention(.c) :: fn(path : ptr[u8]) -> i32 {
     state :: state_of() or_return failed(E_NOENT)
     resolved :: match resolve(state, path) {
         case Ok(made) => made
@@ -837,7 +841,7 @@ slopos_libc_opendir #export #calling_convention(.c) :: fn(path : ptr[u8]) -> i32
  * Find an open listing.
  *
  * @param state The libc's state.
- * @param handle What slopos_libc_opendir gave.
+ * @param handle What libc_opendir gave.
  * @return The listing; null for a handle that isn't open.
  */
 listing_of :: fn(state : ptr[mut State], handle : i32) -> ptr[mut Listing]? {
@@ -855,11 +859,14 @@ listing_of :: fn(state : ptr[mut State], handle : i32) -> ptr[mut Listing]? {
 /**
  * Give the next entry of a listing, for readdir.
  *
- * @param handle What slopos_libc_opendir gave.
+ * @param handle What libc_opendir gave.
  * @param into Where the entry goes.
  * @return 1 once into has it; 0 at the listing's end; -1 with errno EBADF for a handle that isn't open.
  */
-slopos_libc_readdir #export #calling_convention(.c) :: fn(handle : i32, into : ptr[mut Dirent]) -> i32 {
+libc_readdir #export #link_name("__libc_readdir") #calling_convention(.c) :: fn(
+    handle : i32,
+    into : ptr[mut Dirent]
+) -> i32 {
     state :: state_of() or_return failed(E_BADF)
     listing :: listing_of(state, handle) or_return failed(E_BADF)
     if listing.next >= listing.entries.count {
@@ -880,9 +887,9 @@ slopos_libc_readdir #export #calling_convention(.c) :: fn(handle : i32, into : p
 /**
  * Start a listing again from its first entry, for rewinddir.
  *
- * @param handle What slopos_libc_opendir gave; one that isn't open is ignored.
+ * @param handle What libc_opendir gave; one that isn't open is ignored.
  */
-slopos_libc_rewinddir #export #calling_convention(.c) :: fn(handle : i32) {
+libc_rewinddir #export #link_name("__libc_rewinddir") #calling_convention(.c) :: fn(handle : i32) {
     state :: state_of() or_return void
     listing :: listing_of(state, handle) or_return void
     listing.next = 0
@@ -891,10 +898,10 @@ slopos_libc_rewinddir #export #calling_convention(.c) :: fn(handle : i32) {
 /**
  * Give a listing back, for closedir.
  *
- * @param handle What slopos_libc_opendir gave; its handle may be given to the next.
+ * @param handle What libc_opendir gave; its handle may be given to the next.
  * @return 0; -1 with errno EBADF for a handle that isn't open.
  */
-slopos_libc_closedir #export #calling_convention(.c) :: fn(handle : i32) -> i32 {
+libc_closedir #export #link_name("__libc_closedir") #calling_convention(.c) :: fn(handle : i32) -> i32 {
     state :: state_of() or_return failed(E_BADF)
     listing :: listing_of(state, handle) or_return failed(E_BADF)
     os.free_directory_listing(listing.entries)

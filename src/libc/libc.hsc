@@ -389,7 +389,7 @@ close_all :: fn(state : ptr[mut State]) {
  * @param code The exit code, any int: the program's is its low 8 bits, as POSIX's exit status, so -1 is 255 and 256
  *     is 0.
  */
-slopos_libc_exit #export #calling_convention(.c) :: fn(code : i32) #never_returns {
+exit_now #export #link_name("_Exit") #calling_convention(.c) :: fn(code : i32) #never_returns {
     match state_of() {
         case Some(state) => flush_lines(state)
         case None => {}

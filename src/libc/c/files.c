@@ -11,12 +11,12 @@
 #include <sys/stat.h>
 
 /* The Hemera's: open with the flags alone; and a listing's handle, its next entry, and its end. */
-int slopos_libc_open(const char *path, int flags);
-int slopos_libc_fcntl(int fd, int command, long argument);
-int slopos_libc_opendir(const char *path);
-int slopos_libc_readdir(int handle, struct dirent *into);
-void slopos_libc_rewinddir(int handle);
-int slopos_libc_closedir(int handle);
+int __libc_open(const char *path, int flags);
+int __libc_fcntl(int fd, int command, long argument);
+int __libc_opendir(const char *path);
+int __libc_readdir(int handle, struct dirent *into);
+void __libc_rewinddir(int handle);
+int __libc_closedir(int handle);
 
 _Static_assert(sizeof(struct stat) == 88, "struct stat is as files.hsc's Stat");
 _Static_assert(sizeof(struct dirent) == 272, "struct dirent is as files.hsc's Dirent");
@@ -29,7 +29,7 @@ int open(const char *path, int flags, ...) {
         (void)va_arg(arguments, int);
         va_end(arguments);
     }
-    return slopos_libc_open(path, flags);
+    return __libc_open(path, flags);
 }
 
 int fcntl(int fd, int command, ...) {
@@ -41,12 +41,12 @@ int fcntl(int fd, int command, ...) {
         argument = va_arg(arguments, int);
         va_end(arguments);
     }
-    return slopos_libc_fcntl(fd, command, argument);
+    return __libc_fcntl(fd, command, argument);
 }
 
 int creat(const char *path, mode_t mode) {
     (void)mode;
-    return slopos_libc_open(path, O_WRONLY | O_CREAT | O_TRUNC);
+    return __libc_open(path, O_WRONLY | O_CREAT | O_TRUNC);
 }
 
 /* An open directory: the Hemera's listing, and the entry readdir gave last. */
@@ -60,7 +60,7 @@ DIR *opendir(const char *path) {
     if (made == NULL) {
         return NULL;
     }
-    made->handle = slopos_libc_opendir(path);
+    made->handle = __libc_opendir(path);
     if (made->handle < 0) {
         int number = errno;
         free(made);
@@ -71,15 +71,15 @@ DIR *opendir(const char *path) {
 }
 
 struct dirent *readdir(DIR *directory) {
-    return slopos_libc_readdir(directory->handle, &directory->entry) == 1 ? &directory->entry : NULL;
+    return __libc_readdir(directory->handle, &directory->entry) == 1 ? &directory->entry : NULL;
 }
 
 void rewinddir(DIR *directory) {
-    slopos_libc_rewinddir(directory->handle);
+    __libc_rewinddir(directory->handle);
 }
 
 int closedir(DIR *directory) {
-    int result = slopos_libc_closedir(directory->handle);
+    int result = __libc_closedir(directory->handle);
     free(directory);
     return result;
 }

@@ -1,7 +1,7 @@
 /*
  * start.c, SlopOS's libc (decisions/0201, 20l): C's start and end. __libc_start, which the libc's Hemera run calls,
  * calls main, then what atexit registered, last first, then flushes every stream; exit does the same from anywhere,
- * then ends the program through the Hemera's slopos_libc_exit, which writes what stdout and stderr have of a line.
+ * then ends the program through _Exit, the Hemera's, which writes what stdout and stderr have of a line.
  * Also the environment (none on SlopOS), system (no shell to run), signals (none), and the C locale, the only one.
  */
 #include <locale.h>
@@ -9,9 +9,6 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-
-/* The libc's Hemera: the program's end, after the last of stdout's and stderr's lines are written. */
-__attribute__((noreturn)) void slopos_libc_exit(int code);
 
 /* The most functions atexit takes: C's least. */
 #define MOST_AT_EXIT 32
@@ -46,15 +43,11 @@ int atexit(void (*function)(void)) {
 void exit(int code) {
     run_at_exit();
     fflush(NULL);
-    slopos_libc_exit(code);
-}
-
-void _Exit(int code) {
-    slopos_libc_exit(code);
+    _Exit(code);
 }
 
 void _exit(int code) {
-    slopos_libc_exit(code);
+    _Exit(code);
 }
 
 /* Each signal's handler, which signal sets and raise and abort call. */
@@ -74,7 +67,7 @@ void abort(void) {
         handler(SIGABRT);
     }
     fflush(stderr);
-    slopos_libc_exit(ABORT_CODE);
+    _Exit(ABORT_CODE);
 }
 
 void __libc_assert_failed(const char *expression, const char *file, int line, const char *function) {
@@ -114,7 +107,7 @@ int raise(int number) {
     }
     if (handler == SIG_DFL) {
         fflush(NULL);
-        slopos_libc_exit(128 + number);
+        _Exit(128 + number);
     }
     handler(number);
     return 0;
