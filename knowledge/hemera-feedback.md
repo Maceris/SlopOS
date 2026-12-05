@@ -45,8 +45,6 @@ Known limits, each an error rather than wrong code. Severity: nice.
 - `testing.fixture[X](source, make, release)` warns W4000, "Redundant generic argument. F is given twice", where F is
   given once and bound by the arguments too (Hemera 13e952f2; it wasn't there at 3d44c8d5): elf_loader's test, fat's
   and slopfs's fuzz tests. A warning, so the build passes. Severity: nice (2026-12-05).
-- No `strings` function that joins or concatenates into the caller's fixed buffer (its `put` is private), so the
-  fixed-buffer `joined` functions in the kernel and gui_kit stay. Severity: nice (2026-12-04).
 
 - An identifier can't start with `_`, so an `#export` can't be named `_Exit` or `__libc_open`, and `#link_name` is only
   for `#foreign`: 20l's libc (`decisions/0201`) names its Hemera primitives `slopos_libc_*` and writes `_Exit` and
@@ -354,6 +352,13 @@ big-endian readers and writers stay, as they read the bytes within the end and w
 are whole or nothing. 7.3: `slices.sort_stable_with` takes a context, so the shell language's `sort` sorts with it
 rather than inserting into a new list. Its order had to become a strict weak one: keys of the first ordered key's kind
 (null aside) sort, and every other item comes after them all, as it came (`design/shell.md`).
+7.4 (Hemera 8de3a36e): `strings.join_into` and `concat_into` write into the caller's bytes, allocating nothing, and
+cut at a character's boundary, a separator written only if the next piece's first character fits after it. They took
+the place of generations', bundle_store_service's, generation_builder's and store_builder's `joined`, which cut at a
+byte (26 calls; every one of their texts is an ASCII path, so no caller depended on the byte cut), and gui_kit's
+`join_into`, which cut at a character already (label_of and button_of). Other `joined`s stay as they do more than
+join: file_tools' leaves out a "." folder, the terminal's chooser's joins a name to its folder, and image_builder's
+writes into a text buffer.
 
 ## 4. Features That Look Like a Strong Fit
 

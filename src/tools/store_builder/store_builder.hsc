@@ -19,6 +19,7 @@ package store_builder
 
 import runtime from "base:runtime"
 import os from "std:os"
+import strings from "std:strings"
 import bundle from "../../bundle"
 
 /**
@@ -42,7 +43,7 @@ main :: fn() -> int {
     }
     store :: arguments[first]
     objects_storage : u8[1024]
-    objects :: joined(store, "/objects", &objects_storage)
+    objects :: strings.concat_into(objects_storage, string.[store, "/objects"])
     for folder in string.[store, objects] {
         if !os.is_directory(folder) && os.make_directory(folder) != null {
             runtime.log_error("store_builder: can't make %", folder)
@@ -65,25 +66,25 @@ main :: fn() -> int {
         put(objects, program_bytes) or_return 4
         made := bundle.Bundle.{program = program_hash}
         manifest_storage : u8[1024]
-        manifest_path :: joined(without_extension(path), ".manifest", &manifest_storage)
+        manifest_path :: strings.concat_into(manifest_storage, string.[without_extension(path), ".manifest"])
         match os.read_entire_file(manifest_path) {
             case Ok(manifest) => made.manifest = put(objects, bit_cast[u8[]](manifest)) or_return 4
             case Error(error) => {}
         }
         memory_storage : u8[1024]
-        match os.read_entire_file(joined(without_extension(path), ".memory", &memory_storage)) {
+        match os.read_entire_file(strings.concat_into(memory_storage, string.[without_extension(path), ".memory"])) {
             case Ok(memory) => made.memory = decimal(memory)
             case Error(error) => {}
         }
         documentation_storage : u8[1024]
-        documentation_path :: joined(without_extension(path), ".docs", &documentation_storage)
+        documentation_path :: strings.concat_into(documentation_storage, string.[without_extension(path), ".docs"])
         match os.read_entire_file(documentation_path) {
             case Ok(documentation) => made.documentation = put(objects, bit_cast[u8[]](documentation)) or_return 4
             case Error(error) => {}
         }
         if with_debug {
             debug_storage : u8[1024]
-            match os.read_entire_file(joined(without_extension(path), ".debug", &debug_storage)) {
+            match os.read_entire_file(strings.concat_into(debug_storage, string.[without_extension(path), ".debug"])) {
                 case Ok(debug) => made.debug = put(objects, bit_cast[u8[]](debug)) or_return 4
                 case Error(error) => {}
             }
@@ -98,7 +99,7 @@ main :: fn() -> int {
     root_hash :: put(objects, root_record) or_return 4
     hex_storage : u8[64]
     root_storage : u8[1024]
-    if os.write_entire_file(joined(store, "/root", &root_storage), bundle.hex(root_hash, &hex_storage)) != null {
+    if os.write_entire_file(strings.concat_into(root_storage, string.[store, "/root"]), bundle.hex(root_hash, &hex_storage)) != null {
         return 5
     }
     runtime.log_info("store_builder: % bundles, root %", entries.count, bundle.hex(root_hash, &hex_storage))
@@ -117,8 +118,8 @@ put :: fn(objects : string, bytes : u8[]) -> bundle.Hash? {
     hex_storage : u8[64]
     name_storage : u8[1024]
     folder_storage : u8[1024]
-    folder :: joined(objects, "/", &folder_storage)
-    path :: joined(folder, bundle.hex(hash, &hex_storage), &name_storage)
+    folder :: strings.concat_into(folder_storage, string.[objects, "/"])
+    path :: strings.concat_into(name_storage, string.[folder, bundle.hex(hash, &hex_storage)])
     contents :: string_of_bytes(bytes)
     if os.write_entire_file(path, contents) != null {
         runtime.log_error("store_builder: can't write %", path)
@@ -204,25 +205,4 @@ stem :: fn(path : string) -> string {
         return ""
     }
     return path[start..<end]
-}
-
-/**
- * Join two pieces of text, one after the other, in storage.
- *
- * @param a The first piece, as a folder's path.
- * @param b The second piece, as a name or an extension.
- * @param storage Where they're written; what's past its 1024 bytes is dropped.
- * @return The joined text, a view into storage, good while it is; empty if both are.
- */
-joined :: fn(a : string, b : string, storage : ptr[mut u8[1024]]) -> string {
-    count : usize = 0
-    for text in string.[a, b] {
-        for character in text {
-            if count < storage.count {
-                storage^[count] = cast[u8](character)
-                count += 1
-            }
-        }
-    }
-    return if count > 0 { string_of(&storage^[0], count) } else { "" }
 }

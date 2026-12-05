@@ -14,6 +14,7 @@ import canvas from "std:canvas"
 import os from "std:os"
 import slop_os from "std:os/slop_os"
 import terminal from "std:os/slop_os/terminal"
+import strings from "std:strings"
 import ui from "std:ui"
 import gui_programs from "../gui_programs"
 import log_line from "../log_line"
@@ -854,7 +855,7 @@ log_to :: fn(log : slop_os.DebugLog?, format : string, values : any...) {
     }
 }
 
-/** The most bytes of the text label_of and button_of join; past them, it's cut. */
+/** The most bytes of the text label_of and button_of join; past them, it's cut, never inside a character. */
 JOINED_BYTES :: 512
 
 /**
@@ -868,8 +869,7 @@ JOINED_BYTES :: 512
  */
 label_of :: fn(u : ptr[mut ui.Ui], parts : string[], style : ui.TextStyle = ui.TextStyle.{}) -> ui.ID {
     storage : u8[JOINED_BYTES]
-    count :: join_into(&storage, parts)
-    return ui.label(u, if count > 0 { string_of(&storage[0], count) } else { "" }, style)
+    return ui.label(u, strings.concat_into(storage, parts), style)
 }
 
 /**
@@ -882,46 +882,6 @@ label_of :: fn(u : ptr[mut ui.Ui], parts : string[], style : ui.TextStyle = ui.T
  */
 button_of :: fn(u : ptr[mut ui.Ui], parts : string[], key : u64 = 0) -> bool {
     storage : u8[JOINED_BYTES]
-    count :: join_into(&storage, parts)
-    return ui.button(u, if count > 0 { string_of(&storage[0], count) } else { "" }, key = key)
+    return ui.button(u, strings.concat_into(storage, parts), key = key)
 }
 
-/** Join text into storage, cut at its end, but never inside a character; how many bytes it holds. */
-join_into :: fn(storage : ptr[mut u8[JOINED_BYTES]], parts : string[]) -> usize {
-    count := cast[usize](0)
-    cut := false
-    for part in parts {
-        for byte in string_bytes(part) {
-            if count < storage.count {
-                storage[count] = byte
-                count += 1
-            }
-            else {
-                cut = true
-            }
-        }
-    }
-    if !cut {
-        return count
-    }
-    // Back to the start of the last character, and past it only if it's whole
-    start := count
-    loop {
-        if start == 0 || count - start >= 4 {
-            break
-        }
-        start -= 1
-        if start < storage.count && storage[start] & 0xc0 != 0x80 {
-            break
-        }
-    }
-    if start >= storage.count {
-        return count
-    }
-    lead :: storage[start]
-    length :: if lead < 0x80 {
-        cast[usize](1)
-    }
-    else if lead >= 0xf0 { cast[usize](4) } else if lead >= 0xe0 { cast[usize](3) } else { cast[usize](2) }
-    return if start + length <= count { count } else { start }
-}

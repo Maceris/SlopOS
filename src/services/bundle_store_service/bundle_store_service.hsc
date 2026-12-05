@@ -1047,8 +1047,8 @@ store_object :: fn(service : ptr[mut Store], put : bundle_store.PutOf) -> bool {
     hex :: bundle.hex(put.hash, &hex_storage)
     part_storage : u8[80]
     final_storage : u8[80]
-    part :: joined("objects/", hex, ".part", &part_storage)
-    final :: joined("objects/", hex, "", &final_storage)
+    part :: strings.concat_into(part_storage, string.["objects/", hex, ".part"])
+    final :: strings.concat_into(final_storage, string.["objects/", hex])
     chunk, made :: runtime.new_array(u8, cast[usize](PUT_CHUNK))
     if made != null {
         return false
@@ -1118,8 +1118,8 @@ write_hash :: fn(service : ptr[mut Store], folder : string, name : string, hash 
     final_storage : u8[80]
     prefix_storage : u8[80]
     prefix :: if folder.count > 0 { path_in(folder, "/", &prefix_storage) } else { "" }
-    part :: joined(prefix, name, ".part", &part_storage)
-    final :: joined(prefix, name, "", &final_storage)
+    part :: strings.concat_into(part_storage, string.[prefix, name, ".part"])
+    final :: strings.concat_into(final_storage, string.[prefix, name])
     if os.write_entire_file_in(service.directory, part, hex) != null {
         return false
     }
@@ -1232,7 +1232,7 @@ collect :: fn(service : ptr[mut Store]) -> u64 {
         case Ok(objects) => {
             for object in objects {
                 path_storage : u8[80]
-                path :: joined("objects/", object.name, "", &path_storage)
+                path :: strings.concat_into(path_storage, string.["objects/", object.name])
                 keep := false
                 match bundle.from_hex(object.name) {
                     case Some(hash) => {
@@ -1427,28 +1427,6 @@ ask_file :: fn(
 path_in :: fn(prefix : string, name : string, storage : ptr[mut u8[80]]) -> string {
     count : usize = 0
     for text in string.[prefix, name] {
-        for character in text {
-            if count < storage.count {
-                storage^[count] = cast[u8](character)
-                count += 1
-            }
-        }
-    }
-    return if count > 0 { string_of(&storage^[0], count) } else { "" }
-}
-
-/**
- * Join three pieces of text; what doesn't fit is cut off.
- *
- * @param a What goes first.
- * @param b What goes second.
- * @param c What goes last, "" for nothing.
- * @param storage Where they're joined.
- * @return A view of storage's bytes, good while storage is unchanged; "" for nothing.
- */
-joined :: fn(a : string, b : string, c : string, storage : ptr[mut u8[80]]) -> string {
-    count : usize = 0
-    for text in string.[a, b, c] {
         for character in text {
             if count < storage.count {
                 storage^[count] = cast[u8](character)

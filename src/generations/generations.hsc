@@ -15,6 +15,7 @@
 package generations
 
 import memory from "std:memory"
+import strings from "std:strings"
 import bundle from "../bundle"
 
 /** The first 8 bytes of every generation's record: "SLOPGEN1" in ASCII, read as a little-endian u64. */
@@ -198,7 +199,7 @@ bytes_of :: fn(generation : ptr[Generation]) -> u8[] {
  */
 object_path :: fn(hash : bundle.Hash, storage : ptr[mut u8[128]]) -> string {
     hex_storage : u8[64]
-    return joined(OBJECTS, "/", bundle.hex(hash, &hex_storage), storage)
+    return strings.concat_into(storage^, string.[OBJECTS, "/", bundle.hex(hash, &hex_storage)])
 }
 
 /**
@@ -210,7 +211,7 @@ object_path :: fn(hash : bundle.Hash, storage : ptr[mut u8[128]]) -> string {
  */
 record_path :: fn(number : u64, storage : ptr[mut u8[128]]) -> string {
     digits : u8[20]
-    return joined(RECORDS, "/", decimal(number, &digits), storage)
+    return strings.concat_into(storage^, string.[RECORDS, "/", decimal(number, &digits)])
 }
 
 /**
@@ -350,27 +351,4 @@ decimal :: fn(value : u64, digits : ptr[mut u8[20]]) -> string {
         }
     }
     return string_of(&digits^[0], count)
-}
-
-/**
- * Join three strings into storage, one after another.
- *
- * @param a The first string, any length, "" for none; its bytes are copied first, so it needn't outlive the call.
- * @param b The second string, after a.
- * @param c The third string, after b.
- * @param storage Where the joined bytes are written; what doesn't fit in its 128 bytes is silently left out.
- * @return The joined text, at most 128 bytes, a view of storage, good as long as storage is and isn't written again;
- *     empty if all three are.
- */
-joined :: fn(a : string, b : string, c : string, storage : ptr[mut u8[128]]) -> string {
-    count := cast[usize](0)
-    for text in string.[a, b, c] {
-        for character in text {
-            if count < storage.count {
-                storage^[count] = cast[u8](character)
-                count += 1
-            }
-        }
-    }
-    return if count > 0 { string_of(&storage^[0], count) } else { "" }
 }
