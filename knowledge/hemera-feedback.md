@@ -39,8 +39,10 @@ Known limits, each an error rather than wrong code. Severity: nice.
 
 From the survey of Hemera's docs against its compiler (2026-10-24):
 
-- **macOS / Mach-O** is in `compilation.md`'s linking table, but only ELF and PE/COFF can be linked (E7000), and a
-  build package's target for Mac is refused.
+- **macOS / Mach-O**: Hemera c1b30032 (5.13's first batch) links hosted macOS programs with `ld64.lld` against
+  libSystem, and `base/runtime/mac.hsc` gives memory, output, the command line, exit, clocks and random numbers.
+  Threads, runtime faults, `std/os`'s files and processes, and typed libraries aren't there yet (2026-12-05). Its
+  inline-assembly symbols now go through `assembly_name`, a rename only on Mach-O, so SlopOS's ELF output is unchanged.
 - **Signals**: `multitasking.md` describes per-carrier alternate signal stacks, but the runtime installs no signal
   handlers on Linux. This doesn't affect SlopOS (section 2, *Fibers*).
 
