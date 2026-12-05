@@ -27,30 +27,12 @@ MAX_STOPS : usize : 8
 /** How far a frame pointer may be above the one before it, in bytes, before the walk takes the chain as broken. */
 MAX_FRAME_SIZE : u64 : 1 << 20
 
-/*
- * Where the program counter, the frame pointer and the stack pointer are among thread_read_registers' registers, as
- * the ABI package's REGISTER_ constants say: written out, as a cast of another package's constant isn't one a bounds
- * check proves an index by (hemera-feedback.md), and asserted against them
- */
-#if TARGET_ARCH == .arm64 {
-    PC_REGISTER : usize : 32
-    FRAME_REGISTER : usize : 29
-    STACK_REGISTER : usize : 31
-}
-#else_if TARGET_ARCH == .riscv64 {
-    PC_REGISTER : usize : 32
-    FRAME_REGISTER : usize : 8
-    STACK_REGISTER : usize : 2
-}
-#else {
-    PC_REGISTER : usize : 16
-    FRAME_REGISTER : usize : 6
-    STACK_REGISTER : usize : 7
-}
-
-#assert PC_REGISTER == cast[usize](slop_os.REGISTER_PC)
-#assert FRAME_REGISTER == cast[usize](slop_os.REGISTER_FP)
-#assert STACK_REGISTER == cast[usize](slop_os.REGISTER_SP)
+/** Where the program counter is among thread_read_registers' registers, as the ABI package's REGISTER_PC says. */
+PC_REGISTER : usize : cast[usize](slop_os.REGISTER_PC)
+/** Where the frame pointer is among thread_read_registers' registers, as the ABI package's REGISTER_FP says. */
+FRAME_REGISTER : usize : cast[usize](slop_os.REGISTER_FP)
+/** Where the stack pointer is among thread_read_registers' registers, as the ABI package's REGISTER_SP says. */
+STACK_REGISTER : usize : cast[usize](slop_os.REGISTER_SP)
 
 #if TARGET_ARCH == .arm64 {
     /**
@@ -342,9 +324,6 @@ make_crash :: fn(process : slop_os.Process, ping : slop_os.Channel?) -> Result[v
     registers : u64[slop_os.THREAD_REGISTERS]
     for attempt in 0..<CRASH_ATTEMPTS {
         if slop_os.thread_read_registers(process, ids[0], registers) is_ok {
-            if PC_REGISTER >= registers.count || STACK_REGISTER >= registers.count {
-                return .Error(.BadBuffer)
-            }
             registers[PC_REGISTER] = registers[STACK_REGISTER] & ~cast[u64](15)
             return slop_os.thread_write_registers(process, ids[0], registers)
         }
