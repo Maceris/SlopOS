@@ -2,6 +2,7 @@ package arch_aarch64
 
 import intrinsics from "base:intrinsics"
 import aarch64 from "base:intrinsics/aarch64"
+import mmio from "std:memory/mmio"
 import arch_interface from "../../arch_interface"
 import boot_info from "../../boot_info"
 import devicetree from "../../devicetree"
@@ -17,19 +18,19 @@ import devicetree from "../../devicetree"
  */
 // SPEC: Arm PrimeCell UART (PL011) TRM (DDI 0183): UARTDR, UARTFR, UARTIBRD/FBRD, UARTLCR_H, UARTCR
 /** UARTDR's offset: the data register; writing its low byte transmits it. */
-UART_DATA : u64 : 0x00
+UART_DATA : uintptr : 0x00
 /** UARTFR's offset: the flag register. */
-UART_FLAGS : u64 : 0x18
+UART_FLAGS : uintptr : 0x18
 /** UARTIBRD's offset: the integer part of the baud rate divisor. */
-UART_INTEGER_BAUD : u64 : 0x24
+UART_INTEGER_BAUD : uintptr : 0x24
 /** UARTFBRD's offset: the fractional part of the baud rate divisor, in 64ths. */
-UART_FRACTIONAL_BAUD : u64 : 0x28
+UART_FRACTIONAL_BAUD : uintptr : 0x28
 /** UARTLCR_H's offset: the line control register. */
-UART_LINE_CONTROL : u64 : 0x2c
+UART_LINE_CONTROL : uintptr : 0x2c
 /** UARTCR's offset: the control register. */
-UART_CONTROL : u64 : 0x30
+UART_CONTROL : uintptr : 0x30
 /** UARTIMSC's offset: the interrupt mask set/clear register; 0 masks every interrupt. */
-UART_INTERRUPT_MASK : u64 : 0x38
+UART_INTERRUPT_MASK : uintptr : 0x38
 /** UARTFR.TXFF (bit 5): the transmit FIFO is full. */
 FLAGS_TRANSMIT_FULL : u32 : 1 << 5
 /** UARTLCR_H with WLEN 0b11 (8 data bits) and FEN (FIFOs on); no parity, one stop bit. */
@@ -69,14 +70,14 @@ early_console_init :: fn(direct_map_offset : u64, firmware : ptr[boot_info.Firmw
     if !map_early_device(direct_map_offset, registers) {
         return void
     }
-    base :: direct_map_offset + registers
-    aarch64.write_system_register(.TPIDR_EL1, base | 1)
-    write[u32](base, UART_CONTROL, 0)
-    write[u32](base, UART_INTERRUPT_MASK, 0)
-    write[u32](base, UART_INTEGER_BAUD, BAUD_INTEGER)
-    write[u32](base, UART_FRACTIONAL_BAUD, BAUD_FRACTION)
-    write[u32](base, UART_LINE_CONTROL, LINE_CONTROL_8N1_FIFO)
-    write[u32](base, UART_CONTROL, CONTROL_ENABLE_TRANSMIT)
+    base :: cast[uintptr](direct_map_offset + registers)
+    aarch64.write_system_register(.TPIDR_EL1, cast[u64](base) | 1)
+    mmio.write_u32(base, UART_CONTROL, 0)
+    mmio.write_u32(base, UART_INTERRUPT_MASK, 0)
+    mmio.write_u32(base, UART_INTEGER_BAUD, BAUD_INTEGER)
+    mmio.write_u32(base, UART_FRACTIONAL_BAUD, BAUD_FRACTION)
+    mmio.write_u32(base, UART_LINE_CONTROL, LINE_CONTROL_8N1_FIFO)
+    mmio.write_u32(base, UART_CONTROL, CONTROL_ENABLE_TRANSMIT)
 }
 
 /**
@@ -106,10 +107,10 @@ early_console_write :: fn(text : string) {
  *
  * @return The registers' virtual address through the direct map, or 0 without a console.
  */
-console_address :: fn() -> u64 {
+console_address :: fn() -> uintptr {
     value :: aarch64.read_system_register(.TPIDR_EL1)
     if value & 1 != 0 {
-        return value & ~cast[u64](1)
+        return cast[uintptr](value & ~cast[u64](1))
     }
     if value == 0 {
         return 0
@@ -123,12 +124,12 @@ console_address :: fn() -> u64 {
  * @param base The UART's registers' virtual address.
  * @param byte The byte to transmit.
  */
-write_byte :: fn(base : u64, byte : u8) {
+write_byte :: fn(base : uintptr, byte : u8) {
     loop {
         aarch64.dmb(.SY)
     }
-    while read[u32](base, UART_FLAGS) & FLAGS_TRANSMIT_FULL != 0
-    write[u32](base, UART_DATA, cast[u32](byte))
+    while mmio.read_u32(base, UART_FLAGS) & FLAGS_TRANSMIT_FULL != 0
+    mmio.write_u32(base, UART_DATA, cast[u32](byte))
 }
 
 /**

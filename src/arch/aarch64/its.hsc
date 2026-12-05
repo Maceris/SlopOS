@@ -4,6 +4,7 @@ import intrinsics from "base:intrinsics"
 import aarch64 from "base:intrinsics/aarch64"
 import runtime from "base:runtime"
 import concurrency from "std:concurrency"
+import mmio from "std:memory/mmio"
 import arch_interface from "../../arch_interface"
 
 /*
@@ -23,17 +24,17 @@ import arch_interface from "../../arch_interface"
 
 // ITS registers: the control frame, then the translation frame 64 KiB on
 /** GITS_CTLR's offset: the ITS's control register, Enabled in bit 0 and Quiescent in bit 31. */
-GITS_CTLR : u64 : 0x0000
+GITS_CTLR : uintptr : 0x0000
 /** GITS_TYPER's offset: what the ITS implements, as init_msi reads it. */
-GITS_TYPER : u64 : 0x0008
+GITS_TYPER : uintptr : 0x0008
 /** GITS_CBASER's offset: the command queue's address, size and attributes. */
-GITS_CBASER : u64 : 0x0080
+GITS_CBASER : uintptr : 0x0080
 /** GITS_CWRITER's offset: where software has written commands up to, in bytes from the queue's start. */
-GITS_CWRITER : u64 : 0x0088
+GITS_CWRITER : uintptr : 0x0088
 /** GITS_CREADR's offset: where the ITS has read commands up to, in bytes from the queue's start. */
-GITS_CREADR : u64 : 0x0090
+GITS_CREADR : uintptr : 0x0090
 /** The first GITS_BASER's offset: eight 8-byte registers describing the ITS's tables, each's type in bits 56 to 58. */
-GITS_BASER : u64 : 0x0100
+GITS_BASER : uintptr : 0x0100
 /** GITS_TRANSLATER's offset, in the translation frame: the register devices write their event numbers to. */
 GITS_TRANSLATER : u64 : 0x10040
 /** The ITS's registers' size in bytes: the control frame and the translation frame, 64 KiB each. */
@@ -45,11 +46,11 @@ CTLR_QUIESCENT : u32 : 1 << 31
 
 // Redistributor registers for LPIs, in its RD frame
 /** GICR_CTLR's offset in a redistributor's RD frame. */
-GICR_CTLR : u64 : 0x0000
+GICR_CTLR : uintptr : 0x0000
 /** GICR_PROPBASER's offset: where the LPI property table is, and how many interrupt ID bits it covers. */
-GICR_PROPBASER : u64 : 0x0070
+GICR_PROPBASER : uintptr : 0x0070
 /** GICR_PENDBASER's offset: where the redistributor's LPI pending table is. */
-GICR_PENDBASER : u64 : 0x0078
+GICR_PENDBASER : uintptr : 0x0078
 /** GICR_CTLR.EnableLPIs (bit 0). */
 GICR_CTLR_ENABLE_LPIS : u32 : 1
 /** GICR_TYPER.PLPIS (bit 0): the redistributor supports physical LPIs. */
@@ -145,7 +146,7 @@ MsiRoute :: struct {
 /** What the ITS needs, in ArchSystem; every field is 0 or empty without an ITS. */
 ItsState :: struct {
     /** The ITS's registers, a virtual address through the direct map; 0 without an ITS. */
-    registers : u64,
+    registers : uintptr,
     /** The ITS's registers' physical address; 0 without an ITS. */
     physical : u64,
     /** Whether init_msi has set the ITS up, with at least one collection, so MSIs can be had. */
@@ -189,7 +190,7 @@ map_its :: fn(system : ptr[mut ArchSystem], physical : u64) {
         return void
     }
     system.its.physical = physical
-    system.its.registers = system.direct_map_offset + physical
+    system.its.registers = cast[uintptr](system.direct_map_offset + physical)
 }
 
 /**
@@ -202,10 +203,10 @@ map_its :: fn(system : ptr[mut ArchSystem], physical : u64) {
 device_table_size :: fn(system : ptr[ArchSystem]) -> u64 {
     base :: system.its.registers
     for n in 0..<8 {
-        baser :: read[u64](base, GITS_BASER + cast[u64](n) * 8)
+        baser :: mmio.read_u64(base, GITS_BASER + cast[uintptr](n) * 8)
         if (baser >> 56) & 7 == BASER_TYPE_DEVICES {
             entry_size :: ((baser >> 48) & 0x1f) + 1
-            return align_up(entry_size << device_bits_of(read[u64](base, GITS_TYPER)), 0x10000)
+            return align_up(entry_size << device_bits_of(mmio.read_u64(base, GITS_TYPER)), 0x10000)
         }
     }
     return 0
@@ -234,7 +235,7 @@ redistributor_count :: fn(system : ptr[ArchSystem]) -> u64 {
         frame := system.redistributors
     }
     loop {
-        typer :: read[u64](frame, GICR_TYPER)
+        typer :: mmio.read_u64(frame, GICR_TYPER)
         count += 1
         if typer & TYPER_LAST != 0 {
             break
@@ -287,12 +288,12 @@ init_msi :: fn(memory : arch_interface.PhysicalAddress) {
     if base == 0 {
         return void
     }
-    write[u32](base, GITS_CTLR, 0)
+    mmio.write_u32(base, GITS_CTLR, 0)
     loop {
         intrinsics.spin_hint()
     }
-    while read[u32](base, GITS_CTLR) & CTLR_QUIESCENT == 0
-    typer :: read[u64](base, GITS_TYPER)
+    while mmio.read_u32(base, GITS_CTLR) & CTLR_QUIESCENT == 0
+    typer :: mmio.read_u64(base, GITS_TYPER)
     its.itt_entry_size = ((typer >> 4) & 0xf) + 1
     its.device_bits = device_bits_of(typer)
     its.targets_by_address = typer & (1 << 19) != 0
@@ -309,8 +310,8 @@ init_msi :: fn(memory : arch_interface.PhysicalAddress) {
 
     // The device and collection tables, flat, in 4 KiB pages
     for n in 0..<8 {
-        offset :: GITS_BASER + cast[u64](n) * 8
-        baser :: read[u64](base, offset)
+        offset :: GITS_BASER + cast[uintptr](n) * 8
+        baser :: mmio.read_u64(base, offset)
         kind :: (baser >> 56) & 7
         entry_size :: ((baser >> 48) & 0x1f) + 1
         table := cast[u64](0)
@@ -325,7 +326,7 @@ init_msi :: fn(memory : arch_interface.PhysicalAddress) {
         }
         if table != 0 {
             pages :: size / 4096
-            write[u64](
+            mmio.write_u64(
                 base,
                 offset,
                 BASER_VALID
@@ -338,13 +339,13 @@ init_msi :: fn(memory : arch_interface.PhysicalAddress) {
             )
         }
     }
-    write[u64](
+    mmio.write_u64(
         base,
         GITS_CBASER,
         BASER_VALID | TABLE_INNER_CACHE << 59 | commands | TABLE_SHAREABLE << 10 | (COMMAND_QUEUE_SIZE / 4096 - 1)
     )
-    write[u64](base, GITS_CWRITER, 0)
-    write[u32](base, GITS_CTLR, CTLR_ENABLED)
+    mmio.write_u64(base, GITS_CWRITER, 0)
+    mmio.write_u32(base, GITS_CTLR, CTLR_ENABLED)
 
     // Every redistributor's LPIs, through the one property table and its own pending table; then its collection
     count := cast[u32](0)
@@ -352,14 +353,14 @@ init_msi :: fn(memory : arch_interface.PhysicalAddress) {
         frame := system.redistributors
     }
     loop {
-        typer :: read[u64](frame, GICR_TYPER)
+        typer :: mmio.read_u64(frame, GICR_TYPER)
         if typer & TYPER_PHYSICAL_LPIS != 0 && cast[usize](count) < MAX_COLLECTIONS {
-            write[u64](
+            mmio.write_u64(
                 frame,
                 GICR_PROPBASER,
                 properties | TABLE_SHAREABLE << 10 | TABLE_INNER_CACHE << 7 | (LPI_ID_BITS - 1)
             )
-            write[u64](
+            mmio.write_u64(
                 frame,
                 GICR_PENDBASER,
                 PENDING_ZEROED
@@ -367,9 +368,9 @@ init_msi :: fn(memory : arch_interface.PhysicalAddress) {
                     | TABLE_SHAREABLE << 10
                     | TABLE_INNER_CACHE << 7
             )
-            write[u32](frame, GICR_CTLR, read[u32](frame, GICR_CTLR) | GICR_CTLR_ENABLE_LPIS)
+            mmio.write_u32(frame, GICR_CTLR, mmio.read_u32(frame, GICR_CTLR) | GICR_CTLR_ENABLE_LPIS)
             target :: if its.targets_by_address {
-                frame - system.direct_map_offset
+                cast[u64](frame) - system.direct_map_offset
             }
             else {
                 ((typer >> 8) & 0xffff) << 16
@@ -716,13 +717,13 @@ run_command :: fn(its : ptr[mut ItsState], first : u64, second : u64, third : u6
     its.command_offset = (its.command_offset + COMMAND_SIZE) % COMMAND_QUEUE_SIZE
     // The command in memory before the ITS is told to read it
     aarch64.dsb(.ISH)
-    write[u64](its.registers, GITS_CWRITER, its.command_offset)
+    mmio.write_u64(its.registers, GITS_CWRITER, its.command_offset)
     polls := cast[u64](0)
     loop {
         intrinsics.spin_hint()
         polls += 1
     }
-    while read[u64](its.registers, GITS_CREADR) & 0xfffe0 != its.command_offset && polls < COMMAND_POLLS
+    while mmio.read_u64(its.registers, GITS_CREADR) & 0xfffe0 != its.command_offset && polls < COMMAND_POLLS
     if polls >= COMMAND_POLLS {
         runtime.log_error("GIC ITS: a command (%) wasn't taken", first & 0xff)
     }

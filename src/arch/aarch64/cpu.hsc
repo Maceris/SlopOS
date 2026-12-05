@@ -47,13 +47,13 @@ ArchCpu :: struct #align(64) {
      */
     kernel_shadow_top : u64,
     /** The early console's registers, a virtual address through the direct map, or 0 without one (misc.hsc). */
-    console : u64,
+    console : uintptr,
     /** The ArchSystem, as an address: L2 owns it, and it outlives every CPU (current_system). */
     system : u64,
     /** This CPU's MPIDR_EL1, its affinity fields (Aff3 to Aff0) only, as the bootloader names each CPU. */
     mpidr : u64,
     /** This CPU's GIC redistributor's registers, a virtual address through the direct map, or 0 if none was found. */
-    redistributor : u64,
+    redistributor : uintptr,
     /**
      * The GIC interrupt ID of the device interrupt this CPU took and hasn't ended yet, as ICC_IAR1_EL1 read it, which
      * end_of_interrupt ends; NO_ACTIVE_INTERRUPT when there's none.
@@ -91,19 +91,19 @@ ArchSystem :: struct {
      */
     gcs : bool,
     /** The early console's registers, through the direct map, or 0 without one. */
-    console : u64,
+    console : uintptr,
     /** Whether the CPU has 16-bit ASIDs, which init_cpu turns on; 8-bit ones otherwise. */
     asid16 : bool,
     /** Whether the hardware sets a page's access flag as it's touched (FEAT_HAFDBS), which init_cpu turns on. */
     hardware_access_flag : bool,
     /** The GIC distributor's registers, through the direct map, from the device tree; 0 without a GIC. */
-    distributor : u64,
+    distributor : uintptr,
     /** The GIC distributor's registers' physical address, which test_device reports; 0 without a GIC. */
     distributor_physical : u64,
     /** The GIC's redistributor region, through the direct map, from the device tree; 0 without a GIC. */
-    redistributors : u64,
+    redistributors : uintptr,
     /** The redistributor region's size in bytes, one redistributor's frames for each CPU. */
-    redistributors_size : u64,
+    redistributors_size : uintptr,
     /** The virtual timer's interrupt ID, a PPI (16 to 31), from the device tree or DEFAULT_TIMER_INTERRUPT. */
     timer_interrupt : u32,
     /**
@@ -210,7 +210,7 @@ init_system :: fn(system : ptr[mut ArchSystem], firmware : ptr[boot_info.Firmwar
     system.direct_map_offset = direct_map_offset
     system.console = console_address()
     if system.console != 0 {
-        add_device_block(system, system.console - direct_map_offset)
+        add_device_block(system, cast[u64](system.console) - direct_map_offset)
     }
     features :: cpu_features()
     system.asid16 = has(&features, .Aarch64Asid16)
@@ -273,9 +273,9 @@ map_gic :: fn(system : ptr[mut ArchSystem], distributor : u64, redistributors : 
         return void
     }
     system.distributor_physical = distributor
-    system.distributor = system.direct_map_offset + distributor
-    system.redistributors = system.direct_map_offset + redistributors
-    system.redistributors_size = redistributors_size
+    system.distributor = cast[uintptr](system.direct_map_offset + distributor)
+    system.redistributors = cast[uintptr](system.direct_map_offset + redistributors)
+    system.redistributors_size = cast[uintptr](redistributors_size)
 }
 
 /**

@@ -165,7 +165,7 @@ ArchSystem :: struct {
     /** How many of harts are used, at most MAX_HARTS. */
     hart_count #at_most(harts.count) : u32,
     /** The PLIC's registers, through the direct map, or 0 without a PLIC. */
-    plic : u64,
+    plic : uintptr,
     /** The PLIC's registers' physical address, which test_device reports; 0 without a PLIC. */
     plic_physical : u64,
     /**
@@ -184,7 +184,7 @@ ArchSystem :: struct {
     imsic_group_bits : u32,
     imsic_group_shift : u32,
     /** The supervisor-level APLIC's registers, through the direct map, or 0 without one. */
-    aplic : u64,
+    aplic : uintptr,
     /** The supervisor-level APLIC's registers' physical address, which test_device reports; 0 without one. */
     aplic_physical : u64,
     /** How many sources the supervisor-level APLIC has, the device tree's riscv,num-sources. */
@@ -244,7 +244,7 @@ InterruptController :: struct {
     /** Which kind it is: the PLIC or an APLIC. */
     kind : arch_interface.ControllerKind,
     /** Where L2 mapped its registers, as Device memory. */
-    registers : u64,
+    registers : uintptr,
     /** How many lines it has, numbered from 0 (the PLIC's source 0 is none, so line n is its source n). */
     lines : u32,
 }
@@ -300,7 +300,7 @@ init_system :: fn(system : ptr[mut ArchSystem], firmware : ptr[boot_info.Firmwar
     system.direct_map_offset = direct_map_offset
     system.console = console_word()
     if system.console != 0 {
-        add_device_block(system, console_base(system.console) - direct_map_offset)
+        add_device_block(system, cast[u64](console_base(system.console)) - direct_map_offset)
     }
     system.features = detect_features(firmware, direct_map_offset)
     system.asid_bits = probe_asid_bits()

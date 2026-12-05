@@ -3,6 +3,7 @@ package iommu_riscv
 import intrinsics from "base:intrinsics"
 import riscv64 from "base:intrinsics/riscv64"
 import runtime from "base:runtime"
+import mmio from "std:memory/mmio"
 import iommu_interface from "../../iommu_interface"
 
 /*
@@ -41,27 +42,27 @@ import iommu_interface from "../../iommu_interface"
 // ---- Registers: byte offsets from the IOMMU's register base (§5)
 
 /** capabilities: its version in bits 7:0 and what it supports, like Sv48, Svpbmt and MSI_FLAT. */
-CAPABILITIES : u64 : 0x00
+CAPABILITIES : uintptr : 0x00
 /** fctl: its features' controls: BE, little-endian if 0; WSI, wired interrupts; left 0. */
-FEATURES_CONTROL : u64 : 0x08
+FEATURES_CONTROL : uintptr : 0x08
 /** ddtp: the device directory's mode, in bits 3:0, busy in bit 4, its root's PPN in bits 53:10. */
-DDTP : u64 : 0x10
+DDTP : uintptr : 0x10
 /** cqb: the command queue's PPN in bits 53:10, and its log2 size less one in bits 4:0. */
-COMMAND_QUEUE_BASE : u64 : 0x18
+COMMAND_QUEUE_BASE : uintptr : 0x18
 /** cqh: the command queue's head, the index of the next command the IOMMU takes; it writes it. */
-COMMAND_HEAD : u64 : 0x20
+COMMAND_HEAD : uintptr : 0x20
 /** cqt: the command queue's tail, the index past the last command software put there. */
-COMMAND_TAIL : u64 : 0x24
+COMMAND_TAIL : uintptr : 0x24
 /** fqb: the fault queue's PPN, and its log2 size less one. */
-FAULT_QUEUE_BASE : u64 : 0x28
+FAULT_QUEUE_BASE : uintptr : 0x28
 /** fqh: the fault queue's head, the index of the next record software takes. */
-FAULT_HEAD : u64 : 0x30
+FAULT_HEAD : uintptr : 0x30
 /** fqt: the fault queue's tail, past the last record the IOMMU wrote; it writes it. */
-FAULT_TAIL : u64 : 0x34
+FAULT_TAIL : uintptr : 0x34
 /** cqcsr: the command queue's enable, and its errors and state. */
-COMMAND_CONTROL : u64 : 0x48
+COMMAND_CONTROL : uintptr : 0x48
 /** fqcsr: the fault queue's enable, and its errors and state. */
-FAULT_CONTROL : u64 : 0x4c
+FAULT_CONTROL : uintptr : 0x4c
 /** The bytes of registers it has. */
 REGISTER_BYTES : u64 : 0x1000
 
@@ -187,7 +188,7 @@ SPINS : u64 : 1_000_000
 /** One RISC-V IOMMU (iommu_interface.Iommu). */
 Iommu :: struct {
     /** The virtual address of its registers, mapped by L2 as device memory. */
-    registers : u64,
+    registers : uintptr,
     /** A device context's bytes: 64 with MSI_FLAT, the extended format; 32 without, the base format. */
     context_bytes : u64,
     /** The device ID bits a leaf of the device directory covers: 6 for the extended format, 7 for the base. */
@@ -260,8 +261,8 @@ identify :: fn(
     if size < REGISTER_BYTES {
         return .Error(.NotFound)
     }
-    base :: cast[u64](registers)
-    capabilities :: intrinsics.volatile_load_u64(cast[ptr[u64]](base + CAPABILITIES))
+    base :: cast[uintptr](registers)
+    capabilities :: mmio.read_u64(base, CAPABILITIES)
     version :: cast[u32](capabilities & 0xff)
     if capabilities == ~cast[u64](0) || version >> 4 != 1 {
         return .Error(.NotFound)
@@ -325,16 +326,16 @@ enable :: fn(
     if !turn_off(iommu, COMMAND_CONTROL, COMMAND_ERRORS) || !turn_off(iommu, FAULT_CONTROL, FAULT_ERRORS) {
         return .Error(.Timeout)
     }
-    write[u32](iommu, FEATURES_CONTROL, 0)
+    mmio.write_u32(iommu.registers, FEATURES_CONTROL, 0)
     commands :: ppn(iommu.commands) | (COMMAND_LOG - 1)
-    write[u64](iommu, COMMAND_QUEUE_BASE, commands)
-    write[u32](iommu, COMMAND_TAIL, 0)
+    mmio.write_u64(iommu.registers, COMMAND_QUEUE_BASE, commands)
+    mmio.write_u32(iommu.registers, COMMAND_TAIL, 0)
     iommu.command_tail = 0
     faults :: ppn(iommu.faults) | (FAULT_LOG - 1)
-    write[u64](iommu, FAULT_QUEUE_BASE, faults)
-    write[u32](iommu, FAULT_HEAD, 0)
+    mmio.write_u64(iommu.registers, FAULT_QUEUE_BASE, faults)
+    mmio.write_u32(iommu.registers, FAULT_HEAD, 0)
     iommu.fault_head = 0
-    if read[u64](iommu, COMMAND_QUEUE_BASE) != commands || read[u64](iommu, FAULT_QUEUE_BASE) != faults {
+    if mmio.read_u64(iommu.registers, COMMAND_QUEUE_BASE) != commands || mmio.read_u64(iommu.registers, FAULT_QUEUE_BASE) != faults {
         return .Error(.Unsupported)
     }
     riscv64.fence(riscv64.FENCE_READ | riscv64.FENCE_WRITE, riscv64.FENCE_OUTPUT)
@@ -351,7 +352,7 @@ enable :: fn(
     if !set_directory(iommu, directory) {
         return .Error(.Timeout)
     }
-    if read[u64](iommu, DDTP) & ~DDTP_BUSY != directory {
+    if mmio.read_u64(iommu.registers, DDTP) & ~DDTP_BUSY != directory {
         return .Error(.Unsupported)
     }
     return .Ok
@@ -672,12 +673,12 @@ free_one :: fn(iommu : ptr[Iommu], table : u64, level : u32, freed : ptr[mut iom
  */
 next_fault :: fn(iommu : ptr[mut Iommu]) -> iommu_interface.DmaFault? {
     size :: cast[u32](1) << cast[u32](FAULT_LOG)
-    errors :: read[u32](iommu, FAULT_CONTROL) & FAULT_ERRORS
+    errors :: mmio.read_u32(iommu.registers, FAULT_CONTROL) & FAULT_ERRORS
     if errors != 0 {
         runtime.log_warn("the RISC-V IOMMU's fault queue dropped records (fqcsr errors %); taking them again", errors)
-        write[u32](iommu, FAULT_CONTROL, read[u32](iommu, FAULT_CONTROL) | errors)
+        mmio.write_u32(iommu.registers, FAULT_CONTROL, mmio.read_u32(iommu.registers, FAULT_CONTROL) | errors)
     }
-    tail :: read[u32](iommu, FAULT_TAIL)
+    tail :: mmio.read_u32(iommu.registers, FAULT_TAIL)
     if tail >= size || tail == iommu.fault_head {
         return null
     }
@@ -688,7 +689,7 @@ next_fault :: fn(iommu : ptr[mut Iommu]) -> iommu_interface.DmaFault? {
     // The record read before the IOMMU is told it may write the slot again
     riscv64.fence(riscv64.FENCE_READ, riscv64.FENCE_OUTPUT)
     iommu.fault_head = (iommu.fault_head + 1) & (size - 1)
-    write[u32](iommu, FAULT_HEAD, iommu.fault_head)
+    mmio.write_u32(iommu.registers, FAULT_HEAD, iommu.fault_head)
     kind :: (first >> 34) & 0x3f
     return iommu_interface.DmaFault.{
         stream = cast[u32](first >> 40),
@@ -890,11 +891,11 @@ submit :: fn(iommu : ptr[mut Iommu], first : u64) {
     spins := cast[u64](0)
     loop {
         // Full: the tail one short of the head
-        if (iommu.command_tail + 1) & (size - 1) != read[u32](iommu, COMMAND_HEAD) & (size - 1) {
+        if (iommu.command_tail + 1) & (size - 1) != mmio.read_u32(iommu.registers, COMMAND_HEAD) & (size - 1) {
             break
         }
         runtime.assert(
-            read[u32](iommu, COMMAND_CONTROL) & COMMAND_ERRORS == 0,
+            mmio.read_u32(iommu.registers, COMMAND_CONTROL) & COMMAND_ERRORS == 0,
             "the RISC-V IOMMU's command queue stopped at an error"
         )
         spins += 1
@@ -906,7 +907,7 @@ submit :: fn(iommu : ptr[mut Iommu], first : u64) {
     store(iommu, at + 8, 0)
     riscv64.fence(riscv64.FENCE_READ | riscv64.FENCE_WRITE, riscv64.FENCE_OUTPUT)
     iommu.command_tail = (iommu.command_tail + 1) & (size - 1)
-    write[u32](iommu, COMMAND_TAIL, iommu.command_tail)
+    mmio.write_u32(iommu.registers, COMMAND_TAIL, iommu.command_tail)
 }
 
 /**
@@ -919,10 +920,10 @@ sync :: fn(iommu : ptr[mut Iommu]) -> bool {
     submit(iommu, IOFENCE_C)
     size :: cast[u32](1) << cast[u32](COMMAND_LOG)
     for spin in 0..<SPINS {
-        if read[u32](iommu, COMMAND_CONTROL) & COMMAND_ERRORS != 0 {
+        if mmio.read_u32(iommu.registers, COMMAND_CONTROL) & COMMAND_ERRORS != 0 {
             return false
         }
-        if read[u32](iommu, COMMAND_HEAD) & (size - 1) == iommu.command_tail {
+        if mmio.read_u32(iommu.registers, COMMAND_HEAD) & (size - 1) == iommu.command_tail {
             return true
         }
         intrinsics.spin_hint()
@@ -937,10 +938,10 @@ sync :: fn(iommu : ptr[mut Iommu]) -> bool {
  * @param control The queue's control register: COMMAND_CONTROL or FAULT_CONTROL.
  * @return True once it's on and not busy; false if SPINS spins passed first.
  */
-turn_on :: fn(iommu : ptr[mut Iommu], control : u64) -> bool {
-    write[u32](iommu, control, QUEUE_ENABLE)
+turn_on :: fn(iommu : ptr[mut Iommu], control : uintptr) -> bool {
+    mmio.write_u32(iommu.registers, control, QUEUE_ENABLE)
     for spin in 0..<SPINS {
-        state :: read[u32](iommu, control)
+        state :: mmio.read_u32(iommu.registers, control)
         if state & QUEUE_ON != 0 && state & QUEUE_BUSY == 0 {
             return true
         }
@@ -957,10 +958,10 @@ turn_on :: fn(iommu : ptr[mut Iommu], control : u64) -> bool {
  * @param errors The control register's error bits, which writing 1 clears: COMMAND_ERRORS or FAULT_ERRORS.
  * @return True once it's neither on nor busy; false if SPINS spins passed first.
  */
-turn_off :: fn(iommu : ptr[mut Iommu], control : u64, errors : u32) -> bool {
-    write[u32](iommu, control, errors)
+turn_off :: fn(iommu : ptr[mut Iommu], control : uintptr, errors : u32) -> bool {
+    mmio.write_u32(iommu.registers, control, errors)
     for spin in 0..<SPINS {
-        if read[u32](iommu, control) & (QUEUE_ON | QUEUE_BUSY) == 0 {
+        if mmio.read_u32(iommu.registers, control) & (QUEUE_ON | QUEUE_BUSY) == 0 {
             return true
         }
         intrinsics.spin_hint()
@@ -979,7 +980,7 @@ set_directory :: fn(iommu : ptr[mut Iommu], value : u64) -> bool {
     if !directory_idle(iommu) {
         return false
     }
-    write[u64](iommu, DDTP, value)
+    mmio.write_u64(iommu.registers, DDTP, value)
     return directory_idle(iommu)
 }
 
@@ -991,7 +992,7 @@ set_directory :: fn(iommu : ptr[mut Iommu], value : u64) -> bool {
  */
 directory_idle :: fn(iommu : ptr[Iommu]) -> bool {
     for spin in 0..<SPINS {
-        if intrinsics.volatile_load_u64(cast[ptr[u64]](iommu.registers + DDTP)) & DDTP_BUSY == 0 {
+        if mmio.read_u64(iommu.registers, DDTP) & DDTP_BUSY == 0 {
             return true
         }
         intrinsics.spin_hint()
@@ -1022,26 +1023,3 @@ store :: fn(iommu : ptr[Iommu], at : u64, value : u64) {
     intrinsics.volatile_store_u64(cast[ptr[mut u64]](at + iommu.direct_map_offset), value)
 }
 
-/**
- * Read a register with one volatile access.
- *
- * @tparam T The register's width: u32 or u64.
- * @param iommu The IOMMU, whose registers are mapped, as identify records them.
- * @param offset The register's byte offset from the register base, aligned to T's size and below REGISTER_BYTES.
- * @return The register's bits, read with one volatile load; all ones if nothing answers there.
- */
-read :: fn[T : intrinsics.Volatile](iommu : ptr[Iommu], offset : u64) -> T {
-    return intrinsics.volatile_load(cast[ptr[T]](iommu.registers + offset))
-}
-
-/**
- * Write a register with one volatile access.
- *
- * @tparam T The register's width: u32 or u64.
- * @param iommu The IOMMU, whose registers are mapped, as identify records them.
- * @param offset The register's byte offset from the register base, aligned to T's size and below REGISTER_BYTES.
- * @param value The register's new bits, written whole with one volatile store.
- */
-write :: fn[T : intrinsics.Volatile](iommu : ptr[Iommu], offset : u64, value : T) {
-    intrinsics.volatile_store(cast[ptr[mut T]](iommu.registers + offset), value)
-}

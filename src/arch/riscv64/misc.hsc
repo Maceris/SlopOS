@@ -1,7 +1,7 @@
 package arch_riscv64
 
-import intrinsics from "base:intrinsics"
 import riscv64 from "base:intrinsics/riscv64"
+import mmio from "std:memory/mmio"
 import boot_info from "../../boot_info"
 import devicetree from "../../devicetree"
 
@@ -150,8 +150,8 @@ console_word :: fn() -> u64 {
  * @param word The console's word, not 0.
  * @return The registers' virtual address through the direct map.
  */
-console_base :: fn(word : u64) -> u64 {
-    return word & ~cast[u64](15)
+console_base :: fn(word : u64) -> uintptr {
+    return cast[uintptr](word & ~cast[u64](15))
 }
 
 /**
@@ -176,11 +176,12 @@ write_byte :: fn(word : u64, byte : u8) {
  * @return The register's value, zero-extended; each call loads afresh, so a polling loop sees changes.
  */
 read_register :: fn(word : u64, register : u64) -> u32 {
-    address :: console_base(word) + (register << ((word >> 1) & 3))
+    base :: console_base(word)
+    offset :: cast[uintptr](register << ((word >> 1) & 3))
     if word & 8 != 0 {
-        return intrinsics.volatile_load_u32(cast[ptr[u32]](address))
+        return mmio.read_u32(base, offset)
     }
-    return cast[u32](intrinsics.volatile_load_u8(cast[ptr[u8]](address)))
+    return cast[u32](mmio.read_u8(base, offset))
 }
 
 /**
@@ -191,12 +192,13 @@ read_register :: fn(word : u64, register : u64) -> u32 {
  * @param value What to write; for a byte register, its low 8 bits.
  */
 write_register :: fn(word : u64, register : u64, value : u32) {
-    address :: console_base(word) + (register << ((word >> 1) & 3))
+    base :: console_base(word)
+    offset :: cast[uintptr](register << ((word >> 1) & 3))
     if word & 8 != 0 {
-        intrinsics.volatile_store_u32(cast[ptr[mut u32]](address), value)
+        mmio.write_u32(base, offset, value)
     }
     else {
-        intrinsics.volatile_store_u8(cast[ptr[mut u8]](address), cast[u8](value))
+        mmio.write_u8(base, offset, cast[u8](value))
     }
 }
 

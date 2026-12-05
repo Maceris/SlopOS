@@ -4,6 +4,7 @@ import intrinsics from "base:intrinsics"
 import riscv64 from "base:intrinsics/riscv64"
 import runtime from "base:runtime"
 import concurrency from "std:concurrency"
+import mmio from "std:memory/mmio"
 import arch_interface from "../../arch_interface"
 import devicetree from "../../devicetree"
 import kernel_entry from "../../kernel/entry"
@@ -87,29 +88,29 @@ IPI_STOP : u32 : 3
 
 // PLIC registers: byte offsets from its base
 /** A source's priority, 4 bytes each by source number; 0 means it never interrupts. */
-PLIC_PRIORITY : u64 : 0x0
+PLIC_PRIORITY : uintptr : 0x0
 /** A context's enable bits, 0x80 bytes each, a bit for each source. */
-PLIC_ENABLE : u64 : 0x2000
+PLIC_ENABLE : uintptr : 0x2000
 /** A context's threshold, 0x1000 bytes each, then its claim and complete register 4 bytes on. */
-PLIC_CONTEXT : u64 : 0x200000
+PLIC_CONTEXT : uintptr : 0x200000
 /** The most sources a PLIC has, numbered 1 to 1023. */
 PLIC_MAX_SOURCES : u32 : 1023
 
 // APLIC registers, in an interrupt domain's registers
 /** domaincfg: IE (bit 8) turns delivery on, DM (bit 2) makes it by message. */
-APLIC_DOMAINCFG : u64 : 0x0000
+APLIC_DOMAINCFG : uintptr : 0x0000
 /** domaincfg with IE and DM. */
 DOMAIN_ON_BY_MESSAGE : u32 : (1 << 8) | (1 << 2)
 /** sourcecfg[1], the first source's; sourcecfg[i] is 4 * (i - 1) on. */
-APLIC_SOURCECFG : u64 : 0x0004
+APLIC_SOURCECFG : uintptr : 0x0004
 /** setipnum: writing a source's number makes it pending. */
-APLIC_SETIPNUM : u64 : 0x1cdc
+APLIC_SETIPNUM : uintptr : 0x1cdc
 /** setienum: writing a source's number enables it. */
-APLIC_SETIENUM : u64 : 0x1edc
+APLIC_SETIENUM : uintptr : 0x1edc
 /** clrienum: writing a source's number disables it. */
-APLIC_CLRIENUM : u64 : 0x1fdc
+APLIC_CLRIENUM : uintptr : 0x1fdc
 /** target[1], the first source's; target[i] is 4 * (i - 1) on. In MSI mode: the hart index, bits 18 to 31, and EIID. */
-APLIC_TARGET : u64 : 0x3004
+APLIC_TARGET : uintptr : 0x3004
 /** sourcecfg's source modes: edge, rising and falling, and level, high and low. */
 SOURCE_EDGE_RISING  : u32 : 4
 SOURCE_EDGE_FALLING : u32 : 5
@@ -120,7 +121,7 @@ SOURCE_MODE_MASK : u32 : 7
 
 // IMSIC: a file's seteipnum_le, and the indirect registers siselect reaches
 /** seteipnum_le, at an interrupt file's start: writing an identity makes it pending there. */
-IMSIC_SETEIPNUM : u64 : 0x0
+IMSIC_SETEIPNUM : uintptr : 0x0
 /** siselect's eidelivery: 1 delivers the file's interrupts to the hart. */
 ISELECT_DELIVERY : u64 : 0x70
 /** siselect's eithreshold: 0 lets every enabled identity through. */
@@ -298,7 +299,7 @@ find_aplic :: fn(system : ptr[mut ArchSystem], tree : ptr[devicetree.Tree], imsi
             return void
         }
         system.aplic_physical = region.address
-        system.aplic = system.direct_map_offset + region.address
+        system.aplic = cast[uintptr](system.direct_map_offset + region.address)
         system.aplic_sources = cell_property(tree, &node, "riscv,num-sources", 0)
         return void
     }
@@ -323,7 +324,7 @@ init_plic :: fn(system : ptr[mut ArchSystem], tree : ptr[devicetree.Tree]) -> bo
         return false
     }
     system.plic_physical = region.address
-    system.plic = system.direct_map_offset + region.address
+    system.plic = cast[uintptr](system.direct_map_offset + region.address)
     // A context for each pair: its hart's interrupt controller's phandle, and 9 for supervisor external, 11 machine
     for context in cast[u64](0)..<contexts.size / 8 {
         if (devicetree.cell(contexts, context * 2 + 1) or_else 0) != 9 {
@@ -388,11 +389,11 @@ init_hart_controller :: fn(system : ptr[ArchSystem], cpu : ptr[mut ArchCpu]) {
     }
     if system.controller == .Plic {
         cpu.plic_context = hart.plic_context
-        context :: cast[u64](hart.plic_context)
-        for word in cast[u64](0)..<32 {
-            write_u32(system.plic, PLIC_ENABLE + context * 0x80 + word * 4, 0)
+        context :: cast[uintptr](hart.plic_context)
+        for word in cast[uintptr](0)..<32 {
+            mmio.write_u32(system.plic, PLIC_ENABLE + context * 0x80 + word * 4, 0)
         }
-        write_u32(system.plic, PLIC_CONTEXT + context * 0x1000, 0)
+        mmio.write_u32(system.plic, PLIC_CONTEXT + context * 0x1000, 0)
     }
 }
 
@@ -445,14 +446,14 @@ interrupt_source :: fn(cause : u64) -> kernel_entry.InterruptSource {
     if system.controller != .Plic || cpu.plic_context == NO_CONTEXT {
         return .Spurious
     }
-    claim :: PLIC_CONTEXT + cast[u64](cpu.plic_context) * 0x1000 + 4
-    line :: read_u32(system.plic, claim)
+    claim :: PLIC_CONTEXT + cast[uintptr](cpu.plic_context) * 0x1000 + 4
+    line :: mmio.read_u32(system.plic, claim)
     if line == 0 {
         return .Spurious
     }
     id :: device_id_for(system, cpu.hart_id, line)
     if id == NO_ROUTE {
-        write_u32(system.plic, claim, line)
+        mmio.write_u32(system.plic, claim, line)
         return .Spurious
     }
     // Completed as the PLIC gave it, whatever its route becomes meanwhile
@@ -553,7 +554,7 @@ end_of_interrupt :: fn(id : arch_interface.InterruptId) {
         // Reading IIR takes the transmitter's interrupt back, until pend_test_line arms it again
         _ = read_register(system.console, UART_FIFO_CONTROL)
     }
-    write_u32(system.plic, PLIC_CONTEXT + cast[u64](cpu.plic_context) * 0x1000 + 4, cpu.active_line)
+    mmio.write_u32(system.plic, PLIC_CONTEXT + cast[uintptr](cpu.plic_context) * 0x1000 + 4, cpu.active_line)
     cpu.active_line = NO_ACTIVE_LINE
 }
 
@@ -577,7 +578,7 @@ send_ipi :: fn(cpu_hardware_id : u64, kind : arch_interface.IpiKind) {
         }
         // What came before reaches the other hart first
         riscv64.fence(riscv64.FENCE_READ | riscv64.FENCE_WRITE, riscv64.FENCE_OUTPUT)
-        write_u32(system.direct_map_offset + hart.imsic_file, IMSIC_SETEIPNUM, identity)
+        mmio.write_u32(cast[uintptr](system.direct_map_offset + hart.imsic_file), IMSIC_SETEIPNUM, identity)
         return void
     }
     target :: intrinsics.atomic_load_u64_acquire(&hart.cpu)
@@ -605,7 +606,7 @@ init_interrupt_controller :: fn(
     registers : arch_interface.VirtualAddress
 ) -> Result[u32, arch_interface.ControllerError] {
     system :: current_system()
-    base :: cast[u64](registers)
+    base :: cast[uintptr](registers)
     supported :: (kind == .Plic && system.controller == .Plic) || (kind == .Aplic && system.controller == .Aia)
     if !supported {
         return .Error(.UnsupportedKind)
@@ -615,20 +616,20 @@ init_interrupt_controller :: fn(
     // The highest source that keeps what's written to its priority or its mode: those past the last read as 0
     highest := cast[u32](0)
     for source in cast[u32](1)..=PLIC_MAX_SOURCES {
-        at :: cast[u64](source - 1) * 4
+        at :: cast[uintptr](source - 1) * 4
         if kind == .Plic {
-            write_u32(base, PLIC_PRIORITY + cast[u64](source) * 4, 1)
-            if read_u32(base, PLIC_PRIORITY + cast[u64](source) * 4) != 0 {
+            mmio.write_u32(base, PLIC_PRIORITY + cast[uintptr](source) * 4, 1)
+            if mmio.read_u32(base, PLIC_PRIORITY + cast[uintptr](source) * 4) != 0 {
                 highest = source
             }
         }
         else {
-            write_u32(base, APLIC_SOURCECFG + at, SOURCE_EDGE_RISING)
-            if read_u32(base, APLIC_SOURCECFG + at) != 0 {
+            mmio.write_u32(base, APLIC_SOURCECFG + at, SOURCE_EDGE_RISING)
+            if mmio.read_u32(base, APLIC_SOURCECFG + at) != 0 {
                 highest = source
             }
-            write_u32(base, APLIC_CLRIENUM, source)
-            write_u32(base, APLIC_SOURCECFG + at, 0)
+            mmio.write_u32(base, APLIC_CLRIENUM, source)
+            mmio.write_u32(base, APLIC_SOURCECFG + at, 0)
         }
     }
     if highest == 0 {
@@ -639,14 +640,14 @@ init_interrupt_controller :: fn(
             if i >= system.harts.count {
                 break
             }
-            context :: cast[u64](system.harts[i].plic_context)
-            for word in cast[u64](0)..<32 {
-                write_u32(base, PLIC_ENABLE + context * 0x80 + word * 4, 0)
+            context :: cast[uintptr](system.harts[i].plic_context)
+            for word in cast[uintptr](0)..<32 {
+                mmio.write_u32(base, PLIC_ENABLE + context * 0x80 + word * 4, 0)
             }
         }
     }
     else {
-        write_u32(base, APLIC_DOMAINCFG, DOMAIN_ON_BY_MESSAGE)
+        mmio.write_u32(base, APLIC_DOMAINCFG, DOMAIN_ON_BY_MESSAGE)
     }
     controller.lines = highest + 1
     return .Ok(controller.lines)
@@ -713,9 +714,9 @@ route_wired :: fn(
         else {
             SOURCE_LEVEL_LOW
         }
-        at :: cast[u64](line - 1) * 4
-        write_u32(controller.registers, APLIC_SOURCECFG + at, mode)
-        write_u32(controller.registers, APLIC_TARGET + at, (hart.imsic_index << 18) | (cast[u32](id) & 0x7ff))
+        at :: cast[uintptr](line - 1) * 4
+        mmio.write_u32(controller.registers, APLIC_SOURCECFG + at, mode)
+        mmio.write_u32(controller.registers, APLIC_TARGET + at, (hart.imsic_index << 18) | (cast[u32](id) & 0x7ff))
         return void
     }
     record_route(system, cpu_hardware_id, cast[u32](id), line)
@@ -758,7 +759,7 @@ record_route :: fn(system : ptr[mut ArchSystem], hart : u64, id : u32, line : u3
  */
 mask_wired :: fn(controller : ptr[mut InterruptController], line : u32) {
     if controller.kind == .Aplic {
-        write_u32(controller.registers, APLIC_CLRIENUM, line)
+        mmio.write_u32(controller.registers, APLIC_CLRIENUM, line)
         return void
     }
     system :: current_system()
@@ -766,8 +767,8 @@ mask_wired :: fn(controller : ptr[mut InterruptController], line : u32) {
         if i >= system.harts.count {
             break
         }
-        enable :: PLIC_ENABLE + cast[u64](system.harts[i].plic_context) * 0x80 + cast[u64](line / 32) * 4
-        write_u32(controller.registers, enable, read_u32(controller.registers, enable) & ~(cast[u32](1) << (line % 32)))
+        enable :: PLIC_ENABLE + cast[uintptr](system.harts[i].plic_context) * 0x80 + cast[uintptr](line / 32) * 4
+        mmio.write_u32(controller.registers, enable, mmio.read_u32(controller.registers, enable) & ~(cast[u32](1) << (line % 32)))
     }
 }
 
@@ -784,10 +785,10 @@ mask_wired :: fn(controller : ptr[mut InterruptController], line : u32) {
  */
 unmask_wired :: fn(controller : ptr[mut InterruptController], line : u32) {
     if controller.kind == .Aplic {
-        write_u32(controller.registers, APLIC_SETIENUM, line)
-        mode :: read_u32(controller.registers, APLIC_SOURCECFG + cast[u64](line - 1) * 4) & SOURCE_MODE_MASK
+        mmio.write_u32(controller.registers, APLIC_SETIENUM, line)
+        mode :: mmio.read_u32(controller.registers, APLIC_SOURCECFG + cast[uintptr](line - 1) * 4) & SOURCE_MODE_MASK
         if mode == SOURCE_LEVEL_HIGH || mode == SOURCE_LEVEL_LOW {
-            write_u32(controller.registers, APLIC_SETIPNUM, line)
+            mmio.write_u32(controller.registers, APLIC_SETIPNUM, line)
         }
         return void
     }
@@ -799,8 +800,8 @@ unmask_wired :: fn(controller : ptr[mut InterruptController], line : u32) {
         }
     }
     hart :: hart_of(system, hart_id) or_return void
-    enable :: PLIC_ENABLE + cast[u64](hart.plic_context) * 0x80 + cast[u64](line / 32) * 4
-    write_u32(controller.registers, enable, read_u32(controller.registers, enable) | (cast[u32](1) << (line % 32)))
+    enable :: PLIC_ENABLE + cast[uintptr](hart.plic_context) * 0x80 + cast[uintptr](line / 32) * 4
+    mmio.write_u32(controller.registers, enable, mmio.read_u32(controller.registers, enable) | (cast[u32](1) << (line % 32)))
 }
 
 /** A hart ID no hart has, for a line with no route. */
@@ -865,7 +866,7 @@ route_msi :: fn(
     id : arch_interface.InterruptId
 ) -> arch_interface.MsiMessage {
     hart :: hart_of(current_system(), cpu_hardware_id) or_return arch_interface.MsiMessage.{}
-    return arch_interface.MsiMessage.{address = hart.imsic_file + IMSIC_SETEIPNUM, data = cast[u32](id)}
+    return arch_interface.MsiMessage.{address = hart.imsic_file + cast[u64](IMSIC_SETEIPNUM), data = cast[u32](id)}
 }
 
 /**
@@ -1001,31 +1002,10 @@ UART_TRANSMIT_INTERRUPT : u32 : 1 << 1
  */
 pend_test_line :: fn(system : ptr[ArchSystem]) {
     if system.controller == .Aia {
-        write_u32(system.aplic, APLIC_SETIPNUM, system.aplic_sources)
+        mmio.write_u32(system.aplic, APLIC_SETIPNUM, system.aplic_sources)
         return void
     }
     write_register(system.console, UART_INTERRUPT_ENABLE, 0)
     write_register(system.console, UART_INTERRUPT_ENABLE, UART_TRANSMIT_INTERRUPT)
 }
 
-/**
- * Read a 32-bit device register, volatile.
- *
- * @param base The register block's virtual address.
- * @param offset The register's offset in bytes, 4-aligned.
- * @return The 32 bits the register reads as now; each call loads afresh.
- */
-read_u32 :: fn(base : u64, offset : u64) -> u32 {
-    return intrinsics.volatile_load_u32(cast[ptr[u32]](base + offset))
-}
-
-/**
- * Write a 32-bit device register, volatile.
- *
- * @param base The register block's virtual address.
- * @param offset The register's offset in bytes, 4-aligned.
- * @param value What to write.
- */
-write_u32 :: fn(base : u64, offset : u64, value : u32) {
-    intrinsics.volatile_store_u32(cast[ptr[mut u32]](base + offset), value)
-}

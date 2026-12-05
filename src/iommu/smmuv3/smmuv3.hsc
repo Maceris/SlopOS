@@ -3,6 +3,7 @@ package iommu_smmuv3
 import intrinsics from "base:intrinsics"
 import aarch64 from "base:intrinsics/aarch64"
 import runtime from "base:runtime"
+import mmio from "std:memory/mmio"
 import iommu_interface from "../../iommu_interface"
 
 /*
@@ -27,37 +28,37 @@ import iommu_interface from "../../iommu_interface"
 // ---- Registers: byte offsets from the SMMU's register base (IHI 0070 §6.3)
 
 /** SMMU_IDR0: the features it has, like stage 2, its table formats, coherency and stream table levels. */
-IDR0 : u64 : 0x00
+IDR0 : uintptr : 0x00
 /** SMMU_IDR1: its queues' and stream IDs' sizes: SIDSIZE in bits 5:0, EVENTQS in 20:16, CMDQS in 25:21. */
-IDR1 : u64 : 0x04
+IDR1 : uintptr : 0x04
 /** SMMU_IDR5: its translation granules, and OAS, its output address size, in bits 2:0. */
-IDR5 : u64 : 0x14
+IDR5 : uintptr : 0x14
 /** SMMU_AIDR: its architecture version, ArchMajorRev in bits 7:4 (0 for SMMUv3) and ArchMinorRev in 3:0. */
-AIDR : u64 : 0x1c
+AIDR : uintptr : 0x1c
 /** SMMU_CR0: its enables, the SMMU's, the event queue's and the command queue's. */
-CR0 : u64 : 0x20
+CR0 : uintptr : 0x20
 /** SMMU_CR0ACK: the enables CR0 last had that have taken effect. */
-CR0_ACK : u64 : 0x24
+CR0_ACK : uintptr : 0x24
 /** SMMU_CR1: the cacheability and shareability of its accesses to tables and queues. */
-CR1 : u64 : 0x28
+CR1 : uintptr : 0x28
 /** SMMU_CR2: further controls, left 0. */
-CR2 : u64 : 0x2c
+CR2 : uintptr : 0x2c
 /** SMMU_STRTAB_BASE: the stream table's physical address, and its read-allocate hint. */
-STREAM_TABLE_BASE : u64 : 0x80
+STREAM_TABLE_BASE : uintptr : 0x80
 /** SMMU_STRTAB_BASE_CFG: the stream table's format, split and size. */
-STREAM_TABLE_CONFIG : u64 : 0x88
+STREAM_TABLE_CONFIG : uintptr : 0x88
 /** SMMU_CMDQ_BASE: the command queue's physical address and log2 size. */
-COMMAND_QUEUE_BASE : u64 : 0x90
+COMMAND_QUEUE_BASE : uintptr : 0x90
 /** SMMU_CMDQ_PROD: the command queue's producer index, with its wrap bit above the index. */
-COMMAND_PRODUCER : u64 : 0x98
+COMMAND_PRODUCER : uintptr : 0x98
 /** SMMU_CMDQ_CONS: the command queue's consumer index, with its wrap bit and, in bits 30:24, an error. */
-COMMAND_CONSUMER : u64 : 0x9c
+COMMAND_CONSUMER : uintptr : 0x9c
 /** SMMU_EVENTQ_BASE: the event queue's physical address and log2 size. */
-EVENT_QUEUE_BASE : u64 : 0xa0
+EVENT_QUEUE_BASE : uintptr : 0xa0
 /** SMMU_EVENTQ_PROD, in register page 1: the event queue's producer index, with its wrap bit. */
-EVENT_PRODUCER : u64 : 0x100a8
+EVENT_PRODUCER : uintptr : 0x100a8
 /** SMMU_EVENTQ_CONS, in register page 1: the event queue's consumer index, with its wrap bit. */
-EVENT_CONSUMER : u64 : 0x100ac
+EVENT_CONSUMER : uintptr : 0x100ac
 /** The bytes of registers: page 0's and page 1's, 64 KiB each, which every SMMUv3 has. */
 REGISTER_BYTES : u64 : 0x20000
 
@@ -160,7 +161,7 @@ SPINS : u64 : 1_000_000
 /** One SMMU (iommu_interface.Iommu). */
 Iommu :: struct {
     /** The virtual address of its registers, both pages, mapped by L2 as device memory. */
-    registers : u64,
+    registers : uintptr,
     /** Its domains' I/O virtual address width in bits, from 39 to 48: its output address size, at most 48. */
     address_bits : u32,
     /** Its domains' stage 2 tables' levels: 4 when address_bits is over 39, otherwise 3. */
@@ -224,11 +225,11 @@ identify :: fn(
     if size < REGISTER_BYTES {
         return .Error(.NotFound)
     }
-    base :: cast[u64](registers)
-    features :: intrinsics.volatile_load_u32(cast[ptr[u32]](base + IDR0))
-    queues :: intrinsics.volatile_load_u32(cast[ptr[u32]](base + IDR1))
-    sizes :: intrinsics.volatile_load_u32(cast[ptr[u32]](base + IDR5))
-    version :: intrinsics.volatile_load_u32(cast[ptr[u32]](base + AIDR))
+    base :: cast[uintptr](registers)
+    features :: mmio.read_u32(base, IDR0)
+    queues :: mmio.read_u32(base, IDR1)
+    sizes :: mmio.read_u32(base, IDR5)
+    version :: mmio.read_u32(base, AIDR)
     // ArchMajorRev 0 is SMMUv3; the bits above AIDR's eight are reserved
     if features == 0xffffffff || (version >> 4) & 0xf != 0 || version >> 8 != 0 {
         return .Error(.NotFound)
@@ -308,17 +309,17 @@ enable :: fn(
     if !set_enables(iommu, 0) {
         return .Error(.Timeout)
     }
-    write[u32](iommu, CR1, CR1_ATTRIBUTES)
-    write[u32](iommu, CR2, 0)
-    write[u64](iommu, STREAM_TABLE_BASE, iommu.streams | ALLOCATE)
-    write[u32](iommu, STREAM_TABLE_CONFIG, cast[u32](STREAM_TABLE_TWO_LEVEL | SPLIT << 6 | iommu.stream_bits))
-    write[u64](iommu, COMMAND_QUEUE_BASE, iommu.commands | ALLOCATE | QUEUE_LOG)
-    write[u32](iommu, COMMAND_PRODUCER, 0)
-    write[u32](iommu, COMMAND_CONSUMER, 0)
+    mmio.write_u32(iommu.registers, CR1, CR1_ATTRIBUTES)
+    mmio.write_u32(iommu.registers, CR2, 0)
+    mmio.write_u64(iommu.registers, STREAM_TABLE_BASE, iommu.streams | ALLOCATE)
+    mmio.write_u32(iommu.registers, STREAM_TABLE_CONFIG, cast[u32](STREAM_TABLE_TWO_LEVEL | SPLIT << 6 | iommu.stream_bits))
+    mmio.write_u64(iommu.registers, COMMAND_QUEUE_BASE, iommu.commands | ALLOCATE | QUEUE_LOG)
+    mmio.write_u32(iommu.registers, COMMAND_PRODUCER, 0)
+    mmio.write_u32(iommu.registers, COMMAND_CONSUMER, 0)
     iommu.command_producer = 0
-    write[u64](iommu, EVENT_QUEUE_BASE, iommu.events | ALLOCATE | QUEUE_LOG)
-    write[u32](iommu, EVENT_PRODUCER, 0)
-    write[u32](iommu, EVENT_CONSUMER, 0)
+    mmio.write_u64(iommu.registers, EVENT_QUEUE_BASE, iommu.events | ALLOCATE | QUEUE_LOG)
+    mmio.write_u32(iommu.registers, EVENT_PRODUCER, 0)
+    mmio.write_u32(iommu.registers, EVENT_CONSUMER, 0)
     iommu.event_consumer = 0
     aarch64.dsb(.SY)
     if !set_enables(iommu, CR0_COMMAND_QUEUE) {
@@ -638,7 +639,7 @@ free_one :: fn(iommu : ptr[Iommu], table : u64, level : u32, freed : ptr[mut iom
  */
 next_fault :: fn(iommu : ptr[mut Iommu]) -> iommu_interface.DmaFault? {
     mask :: (cast[u32](1) << cast[u32](QUEUE_LOG + 1)) - 1
-    producer :: read[u32](iommu, EVENT_PRODUCER)
+    producer :: mmio.read_u32(iommu.registers, EVENT_PRODUCER)
     if producer & mask == iommu.event_consumer & mask {
         return null
     }
@@ -648,7 +649,7 @@ next_fault :: fn(iommu : ptr[mut Iommu]) -> iommu_interface.DmaFault? {
     second :: load(iommu, record + 8)
     third :: load(iommu, record + 16)
     iommu.event_consumer = (iommu.event_consumer + 1) & mask
-    write[u32](iommu, EVENT_CONSUMER, iommu.event_consumer)
+    mmio.write_u32(iommu.registers, EVENT_CONSUMER, iommu.event_consumer)
     reason :: cast[u32](first & 0xff)
     // F_TRANSLATION to F_PERMISSION, whose third word is the input address, and whose RnW bit is set for a read
     translation :: reason >= 0x10 && reason <= 0x13
@@ -748,7 +749,7 @@ submit :: fn(iommu : ptr[mut Iommu], first : u64, second : u64) {
     size :: cast[u32](1) << cast[u32](QUEUE_LOG)
     spins := cast[u64](0)
     loop {
-        consumer :: read[u32](iommu, COMMAND_CONSUMER)
+        consumer :: mmio.read_u32(iommu.registers, COMMAND_CONSUMER)
         // Full: the same index, the other wrap
         if (iommu.command_producer ~ consumer) & ((size << 1) - 1) != size {
             break
@@ -764,7 +765,7 @@ submit :: fn(iommu : ptr[mut Iommu], first : u64, second : u64) {
     store(iommu, at + 8, second)
     aarch64.dsb(.SY)
     iommu.command_producer = (iommu.command_producer + 1) & ((size << 1) - 1)
-    write[u32](iommu, COMMAND_PRODUCER, iommu.command_producer)
+    mmio.write_u32(iommu.registers, COMMAND_PRODUCER, iommu.command_producer)
 }
 
 /**
@@ -777,7 +778,7 @@ sync :: fn(iommu : ptr[mut Iommu]) -> bool {
     submit(iommu, SYNC, 0)
     mask :: (cast[u32](1) << cast[u32](QUEUE_LOG + 1)) - 1
     for spin in 0..<SPINS {
-        consumer :: read[u32](iommu, COMMAND_CONSUMER)
+        consumer :: mmio.read_u32(iommu.registers, COMMAND_CONSUMER)
         if consumer & CONSUMER_ERROR != 0 {
             return false
         }
@@ -797,9 +798,9 @@ sync :: fn(iommu : ptr[mut Iommu]) -> bool {
  * @return True once CR0ACK equals enables; false if SPINS spins passed first.
  */
 set_enables :: fn(iommu : ptr[mut Iommu], enables : u32) -> bool {
-    write[u32](iommu, CR0, enables)
+    mmio.write_u32(iommu.registers, CR0, enables)
     for spin in 0..<SPINS {
-        if read[u32](iommu, CR0_ACK) == enables {
+        if mmio.read_u32(iommu.registers, CR0_ACK) == enables {
             return true
         }
         intrinsics.spin_hint()
@@ -829,26 +830,3 @@ store :: fn(iommu : ptr[Iommu], at : u64, value : u64) {
     intrinsics.volatile_store_u64(cast[ptr[mut u64]](at + iommu.direct_map_offset), value)
 }
 
-/**
- * Read a register with one volatile access.
- *
- * @tparam T The register's width: u32 or u64.
- * @param iommu The IOMMU, whose registers are mapped, as identify records them.
- * @param offset The register's byte offset from the register base, aligned to T's size and below REGISTER_BYTES.
- * @return The register's bits, read with one volatile load; all ones if nothing answers there.
- */
-read :: fn[T : intrinsics.Volatile](iommu : ptr[Iommu], offset : u64) -> T {
-    return intrinsics.volatile_load(cast[ptr[T]](iommu.registers + offset))
-}
-
-/**
- * Write a register with one volatile access.
- *
- * @tparam T The register's width: u32 or u64.
- * @param iommu The IOMMU, whose registers are mapped, as identify records them.
- * @param offset The register's byte offset from the register base, aligned to T's size and below REGISTER_BYTES.
- * @param value The register's new bits, written whole with one volatile store.
- */
-write :: fn[T : intrinsics.Volatile](iommu : ptr[Iommu], offset : u64, value : T) {
-    intrinsics.volatile_store(cast[ptr[mut T]](iommu.registers + offset), value)
-}

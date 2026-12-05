@@ -1,8 +1,8 @@
 package kernel
 
-import intrinsics from "base:intrinsics"
 import runtime from "base:runtime"
 import concurrency from "std:concurrency"
+import mmio from "std:memory/mmio"
 import slop_os from "std:os/slop_os"
 import arch_interface from "../arch_interface"
 import boot_info from "../boot_info"
@@ -246,7 +246,7 @@ create_device :: fn(
 /** The bytes of a PCIe function's configuration space the kernel maps: its first page. */
 CONFIG_BYTES : u64 : 4096
 /** The command register's offset in configuration space, in bytes; it's 16 bits. */
-PCI_COMMAND : u64 : 0x04
+PCI_COMMAND : uintptr : 0x04
 /** The command register's Bus Master Enable bit, which lets the function start DMA. */
 PCI_COMMAND_BUS_MASTER : u16 : 1 << 2
 
@@ -328,8 +328,8 @@ destroy_device :: fn(kernel : ptr[mut Kernel], device : ptr[mut Device]) {
      * the driver, and no grace period ends while this destroy runs, so before any of that memory is used again
      */
     if device.config != 0 {
-        command :: cast[ptr[mut u16]](device.config + PCI_COMMAND)
-        intrinsics.volatile_store_u16(command, intrinsics.volatile_load_u16(command) & ~PCI_COMMAND_BUS_MASTER)
+        config :: cast[uintptr](device.config)
+        mmio.write_u16_le(config, PCI_COMMAND, mmio.read_u16_le(config, PCI_COMMAND) & ~PCI_COMMAND_BUS_MASTER)
     }
     // And blocked by its IOMMU, which won't reach its domain's tables once they go
     lock_at(&device.lock, .Device)

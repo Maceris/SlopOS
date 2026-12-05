@@ -4,6 +4,7 @@ import intrinsics from "base:intrinsics"
 import aarch64 from "base:intrinsics/aarch64"
 import runtime from "base:runtime"
 import concurrency from "std:concurrency"
+import mmio from "std:memory/mmio"
 import arch_interface from "../../arch_interface"
 import kernel_entry from "../../kernel/entry"
 
@@ -24,25 +25,25 @@ import kernel_entry from "../../kernel/entry"
 
 // Distributor registers
 /** GICD_CTLR's offset in the distributor: the distributor's control register. */
-GICD_CTLR : u64 : 0x0000
+GICD_CTLR : uintptr : 0x0000
 /** GICD_TYPER's offset: what the distributor implements, ITLinesNumber in bits 0 to 4. */
-GICD_TYPER : u64 : 0x0004
+GICD_TYPER : uintptr : 0x0004
 /** GICD_IGROUPR's offset: the interrupt group registers, a bit an interrupt ID, 32 to a word. */
-GICD_IGROUPR : u64 : 0x0080
+GICD_IGROUPR : uintptr : 0x0080
 /** GICD_ISENABLER's offset: the set-enable registers, a bit an interrupt ID, 32 to a word; writing 1 enables. */
-GICD_ISENABLER : u64 : 0x0100
+GICD_ISENABLER : uintptr : 0x0100
 /** GICD_ICENABLER's offset: the clear-enable registers, as GICD_ISENABLER; writing 1 disables. */
-GICD_ICENABLER : u64 : 0x0180
+GICD_ICENABLER : uintptr : 0x0180
 /** GICD_ISPENDR's offset: the set-pending registers, a bit an interrupt ID; writing 1 pends it. */
-GICD_ISPENDR : u64 : 0x0200
+GICD_ISPENDR : uintptr : 0x0200
 /** GICD_ICPENDR's offset: the clear-pending registers, a bit an interrupt ID; writing 1 clears its pending state. */
-GICD_ICPENDR : u64 : 0x0280
+GICD_ICPENDR : uintptr : 0x0280
 /** GICD_IPRIORITYR's offset: the priority registers, a byte an interrupt ID. */
-GICD_IPRIORITYR : u64 : 0x0400
+GICD_IPRIORITYR : uintptr : 0x0400
 /** GICD_ICFGR's offset: the configuration registers, two bits an interrupt ID, the upper one set for edge-triggered. */
-GICD_ICFGR : u64 : 0x0c00
+GICD_ICFGR : uintptr : 0x0c00
 /** GICD_IROUTER's offset: the routing registers, 8 bytes an interrupt ID, holding the target CPU's affinity. */
-GICD_IROUTER : u64 : 0x6000
+GICD_IROUTER : uintptr : 0x6000
 /**
  * GICD_CTLR with affinity routing (ARE, bit 4) and group 1 on: with security, EnableGrp1NS (bit 1); without,
  * EnableGrp1 (bit 1), besides EnableGrp0 (bit 0).
@@ -55,19 +56,19 @@ DISTRIBUTOR_SIZE : u64 : 0x10000
 
 // Redistributor registers: the RD frame, then the SGI frame 64 KiB on
 /** GICR_TYPER's offset in the RD frame: the redistributor's affinity in bits 32 to 63, and what it implements. */
-GICR_TYPER : u64 : 0x0008
+GICR_TYPER : uintptr : 0x0008
 /** GICR_WAKER's offset in the RD frame: whether the redistributor's CPU is asleep. */
-GICR_WAKER : u64 : 0x0014
+GICR_WAKER : uintptr : 0x0014
 /** Where the SGI frame starts in a redistributor's registers, in bytes from the RD frame's start. */
-GICR_SGI_FRAME : u64 : 0x10000
+GICR_SGI_FRAME : uintptr : 0x10000
 /** GICR_IGROUPR0's offset in the SGI frame: the group of each SGI and PPI, a bit an interrupt ID 0 to 31. */
-GICR_IGROUPR0 : u64 : 0x0080
+GICR_IGROUPR0 : uintptr : 0x0080
 /** GICR_ISENABLER0's offset in the SGI frame: writing 1 enables an SGI or PPI. */
-GICR_ISENABLER0 : u64 : 0x0100
+GICR_ISENABLER0 : uintptr : 0x0100
 /** GICR_ICENABLER0's offset in the SGI frame: writing 1 disables an SGI or PPI. */
-GICR_ICENABLER0 : u64 : 0x0180
+GICR_ICENABLER0 : uintptr : 0x0180
 /** GICR_IPRIORITYR's offset in the SGI frame: the SGIs' and PPIs' priorities, a byte each. */
-GICR_IPRIORITYR : u64 : 0x0400
+GICR_IPRIORITYR : uintptr : 0x0400
 /** GICR_WAKER.ProcessorSleep (bit 1): set while the CPU is asleep; cleared to wake the redistributor. */
 WAKER_PROCESSOR_SLEEP : u32 : 1 << 1
 /** GICR_WAKER.ChildrenAsleep (bit 2): set until the redistributor has woken. */
@@ -78,7 +79,7 @@ TYPER_LAST : u64 : 1 << 4
 /** GICR_TYPER.VLPIS (bit 1): the redistributor has virtual LPIs, so its frames take two strides, not one. */
 TYPER_VIRTUAL_LPIS : u64 : 1 << 1
 /** The bytes from one redistributor's frames to the next's: an RD frame and an SGI frame, 64 KiB each. */
-REDISTRIBUTOR_STRIDE : u64 : 0x20000
+REDISTRIBUTOR_STRIDE : uintptr : 0x20000
 
 /** ICC_SRE_EL1 with SRE, DFB and DIB set: the system register interface on, with FIQ and IRQ bypass off. */
 SRE_ENABLE : u64 : 0x7
@@ -151,7 +152,7 @@ Route :: struct {
 /** A GICv3 distributor L2 registered (arch_interface.InterruptController), through L2's mapping. */
 InterruptController :: struct {
     /** The distributor's registers, a virtual address in L2's mapping. */
-    registers : u64,
+    registers : uintptr,
     /** How many SPI lines it has, numbered from 0; line n is interrupt ID 32 + n. */
     lines : u32,
 }
@@ -165,9 +166,9 @@ InterruptController :: struct {
  */
 init_distributor :: fn(system : ptr[mut ArchSystem]) {
     base :: system.distributor
-    write[u32](base, GICD_CTLR, 0)
+    mmio.write_u32(base, GICD_CTLR, 0)
     wait_for_distributor(base)
-    write[u32](base, GICD_CTLR, GICD_CTLR_ENABLE)
+    mmio.write_u32(base, GICD_CTLR, GICD_CTLR_ENABLE)
     wait_for_distributor(base)
 }
 
@@ -176,11 +177,11 @@ init_distributor :: fn(system : ptr[mut ArchSystem]) {
  *
  * @param base The distributor's registers, a virtual address.
  */
-wait_for_distributor :: fn(base : u64) {
+wait_for_distributor :: fn(base : uintptr) {
     loop {
         intrinsics.spin_hint()
     }
-    while read[u32](base, GICD_CTLR) & GICD_CTLR_WRITE_PENDING != 0
+    while mmio.read_u32(base, GICD_CTLR) & GICD_CTLR_WRITE_PENDING != 0
 }
 
 /**
@@ -197,19 +198,19 @@ init_cpu_interface :: fn(system : ptr[ArchSystem], cpu : ptr[mut ArchCpu]) {
     cpu.redistributor = find_redistributor(system, cpu.mpidr)
     base :: cpu.redistributor
     if base != 0 {
-        write[u32](base, GICR_WAKER, read[u32](base, GICR_WAKER) & ~WAKER_PROCESSOR_SLEEP)
+        mmio.write_u32(base, GICR_WAKER, mmio.read_u32(base, GICR_WAKER) & ~WAKER_PROCESSOR_SLEEP)
         loop {
             intrinsics.spin_hint()
         }
-        while read[u32](base, GICR_WAKER) & WAKER_CHILDREN_ASLEEP != 0
+        while mmio.read_u32(base, GICR_WAKER) & WAKER_CHILDREN_ASLEEP != 0
         sgi :: base + GICR_SGI_FRAME
-        write[u32](sgi, GICR_ICENABLER0, 0xffffffff)
-        write[u32](sgi, GICR_IGROUPR0, 0xffffffff)
+        mmio.write_u32(sgi, GICR_ICENABLER0, 0xffffffff)
+        mmio.write_u32(sgi, GICR_IGROUPR0, 0xffffffff)
         for i in 0..<32 {
-            write[u8](sgi, GICR_IPRIORITYR + cast[u64](i), INTERRUPT_PRIORITY)
+            mmio.write_u8(sgi, GICR_IPRIORITYR + cast[uintptr](i), INTERRUPT_PRIORITY)
         }
-        write[u8](sgi, GICR_IPRIORITYR + cast[u64](SGI_NMI), NMI_PRIORITY)
-        write[u32](
+        mmio.write_u8(sgi, GICR_IPRIORITYR + cast[uintptr](SGI_NMI), NMI_PRIORITY)
+        mmio.write_u32(
             sgi,
             GICR_ISENABLER0,
             0xffff | (cast[u32](1) << system.timer_interrupt) | (cast[u32](1) << system.test_timer_interrupt)
@@ -232,7 +233,7 @@ init_cpu_interface :: fn(system : ptr[ArchSystem], cpu : ptr[mut ArchCpu]) {
  * @return The redistributor's registers, a virtual address through the direct map; 0 without a region, or if no
  *     redistributor in it has that affinity.
  */
-find_redistributor :: fn(system : ptr[ArchSystem], mpidr : u64) -> u64 {
+find_redistributor :: fn(system : ptr[ArchSystem], mpidr : u64) -> uintptr {
     if system.redistributors == 0 {
         return 0
     }
@@ -243,7 +244,7 @@ find_redistributor :: fn(system : ptr[ArchSystem], mpidr : u64) -> u64 {
         if frame + REDISTRIBUTOR_STRIDE > end {
             return 0
         }
-        typer :: read[u64](frame, GICR_TYPER)
+        typer :: mmio.read_u64(frame, GICR_TYPER)
         if typer >> 32 == affinity {
             return frame
         }
@@ -467,22 +468,22 @@ init_interrupt_controller :: fn(
     if kind != .GicDistributor {
         return .Error(.UnsupportedKind)
     }
-    base :: cast[u64](registers)
+    base :: cast[uintptr](registers)
     // ITLinesNumber: 32 * (N + 1) interrupt IDs, of which the first 32 aren't SPIs
-    interrupts :: 32 * ((read[u32](base, GICD_TYPER) & 0x1f) + 1)
+    interrupts :: 32 * ((mmio.read_u32(base, GICD_TYPER) & 0x1f) + 1)
     if interrupts <= FIRST_SPI {
         return .Error(.NotFound)
     }
     controller.registers = base
     controller.lines = interrupts - FIRST_SPI
     for word in 1..<interrupts / 32 {
-        offset :: cast[u64](word) * 4
-        write[u32](base, GICD_ICENABLER + offset, 0xffffffff)
-        write[u32](base, GICD_ICPENDR + offset, 0xffffffff)
-        write[u32](base, GICD_IGROUPR + offset, 0xffffffff)
+        offset :: cast[uintptr](word) * 4
+        mmio.write_u32(base, GICD_ICENABLER + offset, 0xffffffff)
+        mmio.write_u32(base, GICD_ICPENDR + offset, 0xffffffff)
+        mmio.write_u32(base, GICD_IGROUPR + offset, 0xffffffff)
     }
     for interrupt in FIRST_SPI..<interrupts {
-        write[u8](base, GICD_IPRIORITYR + cast[u64](interrupt), INTERRUPT_PRIORITY)
+        mmio.write_u8(base, GICD_IPRIORITYR + cast[uintptr](interrupt), INTERRUPT_PRIORITY)
     }
     return .Ok(controller.lines)
 }
@@ -530,13 +531,13 @@ route_wired :: fn(
 ) {
     interrupt :: FIRST_SPI + line
     base :: controller.registers
-    write[u32](base, GICD_ICENABLER + cast[u64](interrupt / 32) * 4, cast[u32](1) << (interrupt % 32))
+    mmio.write_u32(base, GICD_ICENABLER + cast[uintptr](interrupt / 32) * 4, cast[u32](1) << (interrupt % 32))
     // Two bits an interrupt in ICFGR, the upper one set for edge-triggered
-    configuration :: GICD_ICFGR + cast[u64](interrupt / 16) * 4
+    configuration :: GICD_ICFGR + cast[uintptr](interrupt / 16) * 4
     shift :: (interrupt % 16) * 2 + 1
     edge :: if trigger == .Edge { cast[u32](1) } else { cast[u32](0) }
-    write[u32](base, configuration, (read[u32](base, configuration) & ~(cast[u32](1) << shift)) | (edge << shift))
-    write[u64](base, GICD_IROUTER + cast[u64](interrupt) * 8, cpu_hardware_id & 0xff00ffffff)
+    mmio.write_u32(base, configuration, (mmio.read_u32(base, configuration) & ~(cast[u32](1) << shift)) | (edge << shift))
+    mmio.write_u64(base, GICD_IROUTER + cast[uintptr](interrupt) * 8, cpu_hardware_id & 0xff00ffffff)
     record_route(current_system(), cpu_hardware_id, cast[u32](id), interrupt)
 }
 
@@ -590,7 +591,7 @@ forget_route :: fn(system : ptr[mut ArchSystem], interrupt : u32) {
  */
 mask_wired :: fn(controller : ptr[mut InterruptController], line : u32) {
     interrupt :: FIRST_SPI + line
-    write[u32](controller.registers, GICD_ICENABLER + cast[u64](interrupt / 32) * 4, cast[u32](1) << (interrupt % 32))
+    mmio.write_u32(controller.registers, GICD_ICENABLER + cast[uintptr](interrupt / 32) * 4, cast[u32](1) << (interrupt % 32))
 }
 
 /**
@@ -601,7 +602,7 @@ mask_wired :: fn(controller : ptr[mut InterruptController], line : u32) {
  */
 unmask_wired :: fn(controller : ptr[mut InterruptController], line : u32) {
     interrupt :: FIRST_SPI + line
-    write[u32](controller.registers, GICD_ISENABLER + cast[u64](interrupt / 32) * 4, cast[u32](1) << (interrupt % 32))
+    mmio.write_u32(controller.registers, GICD_ISENABLER + cast[uintptr](interrupt / 32) * 4, cast[u32](1) << (interrupt % 32))
 }
 
 /**
@@ -650,32 +651,7 @@ test_device_interrupts :: fn(on : bool) {
  */
 pend_test_line :: fn(system : ptr[ArchSystem]) {
     interrupt :: FIRST_SPI + TEST_LINE
-    write[u32](system.distributor, GICD_ISPENDR + cast[u64](interrupt / 32) * 4, cast[u32](1) << (interrupt % 32))
-}
-
-/**
- * Read a device register with one volatile access.
- *
- * @tparam T The register's width and byte order: u8, u16, u32 or u64 for the CPU's order.
- * @param base The register block's virtual address.
- * @param offset The register's offset in bytes from base, aligned to T's size.
- * @return What the register reads as now; each call loads afresh, never merged or skipped, so a polling loop sees
- *     changes.
- */
-read :: fn[T : intrinsics.Volatile](base : u64, offset : u64) -> T {
-    return intrinsics.volatile_load(cast[ptr[T]](base + offset))
-}
-
-/**
- * Write a device register with one volatile access.
- *
- * @tparam T The register's width and byte order: u8, u16, u32 or u64 for the CPU's order.
- * @param base The register block's virtual address.
- * @param offset The register's offset in bytes from base, aligned to T's size.
- * @param value What to write, whole, in one store.
- */
-write :: fn[T : intrinsics.Volatile](base : u64, offset : u64, value : T) {
-    intrinsics.volatile_store(cast[ptr[mut T]](base + offset), value)
+    mmio.write_u32(system.distributor, GICD_ISPENDR + cast[uintptr](interrupt / 32) * 4, cast[u32](1) << (interrupt % 32))
 }
 
 /**

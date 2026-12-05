@@ -3,6 +3,7 @@ package iommu_vtd
 import intrinsics from "base:intrinsics"
 import runtime from "base:runtime"
 import x86_64 from "base:intrinsics/x86_64"
+import mmio from "std:memory/mmio"
 import iommu_interface from "../../iommu_interface"
 
 /*
@@ -30,35 +31,35 @@ import iommu_interface from "../../iommu_interface"
 // ---- Registers: byte offsets from the unit's register base (VT-d §11.4)
 
 /** VER_REG: the architecture version, major in bits 7:4 and minor in 3:0. */
-VERSION : u64 : 0x000
+VERSION : uintptr : 0x000
 /** CAP_REG: the capabilities, like SAGAW, MGAW, ND, caching mode, RWBF, and where the fault recording registers are. */
-CAPABILITY : u64 : 0x008
+CAPABILITY : uintptr : 0x008
 /** ECAP_REG: the extended capabilities, like coherency, queued invalidation, interrupt remapping, and IRO. */
-EXTENDED_CAPABILITY : u64 : 0x010
+EXTENDED_CAPABILITY : uintptr : 0x010
 /** GCMD_REG: the global command register, which turns things on and off and sets table pointers. */
-GLOBAL_COMMAND : u64 : 0x018
+GLOBAL_COMMAND : uintptr : 0x018
 /** GSTS_REG: the global status register, each bit GCMD_REG's at the same place, saying it's taken effect. */
-GLOBAL_STATUS : u64 : 0x01c
+GLOBAL_STATUS : uintptr : 0x01c
 /** RTADDR_REG: the root table's physical address. */
-ROOT_TABLE : u64 : 0x020
+ROOT_TABLE : uintptr : 0x020
 /** FSTS_REG: the fault status register, like primary fault overflow and invalidation queue error. */
-FAULT_STATUS : u64 : 0x034
+FAULT_STATUS : uintptr : 0x034
 /** FECTL_REG: the fault event control register, whose bit 31 masks the fault event interrupt. */
-FAULT_CONTROL : u64 : 0x038
+FAULT_CONTROL : uintptr : 0x038
 /** FEDATA_REG: the fault event interrupt message's data. */
-FAULT_DATA : u64 : 0x03c
+FAULT_DATA : uintptr : 0x03c
 /** FEADDR_REG: the fault event interrupt message's address, low 32 bits. */
-FAULT_ADDRESS : u64 : 0x040
+FAULT_ADDRESS : uintptr : 0x040
 /** FEUADDR_REG: the fault event interrupt message's address, high 32 bits. */
-FAULT_UPPER_ADDRESS : u64 : 0x044
+FAULT_UPPER_ADDRESS : uintptr : 0x044
 /** IQH_REG: the invalidation queue's head, the next descriptor the unit reads. */
-QUEUE_HEAD : u64 : 0x080
+QUEUE_HEAD : uintptr : 0x080
 /** IQT_REG: the invalidation queue's tail, in bits 18:4, the descriptor after the last one written. */
-QUEUE_TAIL : u64 : 0x088
+QUEUE_TAIL : uintptr : 0x088
 /** IQA_REG: the invalidation queue's physical address and size; size 0 is one page of 256 descriptors. */
-QUEUE_ADDRESS : u64 : 0x090
+QUEUE_ADDRESS : uintptr : 0x090
 /** IRTA_REG: the interrupt remapping table's physical address, size and extended interrupt mode. */
-REMAPPING_TABLE : u64 : 0x0b8
+REMAPPING_TABLE : uintptr : 0x0b8
 /** The bytes of registers every unit has, from its version register to its last fixed one. */
 FIXED_REGISTERS : u64 : 0x100
 
@@ -175,7 +176,7 @@ SPINS : u64 : 1_000_000
 /** One VT-d unit (iommu_interface.Iommu). */
 Iommu :: struct {
     /** The virtual address of its registers, mapped by L2 as device memory. */
-    registers : u64,
+    registers : uintptr,
     /** Its domains' I/O virtual address width in bits: 39 to 48, the least of its MGAW and its widest table's. */
     address_bits : u32,
     /** Its domains' second-level tables' levels: 4 where SAGAW has 48-bit tables, otherwise 3. */
@@ -183,7 +184,7 @@ Iommu :: struct {
     /** The byte offset of its IOTLB's registers from its registers' start (ECAP_REG.IRO). */
     iotlb : u64,
     /** The byte offset of its fault recording registers from its registers' start (CAP_REG.FRO). */
-    faults : u64,
+    faults : uintptr,
     /** How many fault recording registers it has, 1 to 256 (CAP_REG.NFR plus 1). */
     fault_count : u32,
     /** The fault recording register to look at first, below fault_count. */
@@ -253,10 +254,10 @@ identify :: fn(
     if size < FIXED_REGISTERS {
         return .Error(.NotFound)
     }
-    base :: cast[u64](registers)
-    version :: intrinsics.volatile_load_u32(cast[ptr[u32]](base + VERSION))
-    capability :: intrinsics.volatile_load_u64(cast[ptr[u64]](base + CAPABILITY))
-    extended :: intrinsics.volatile_load_u64(cast[ptr[u64]](base + EXTENDED_CAPABILITY))
+    base :: cast[uintptr](registers)
+    version :: mmio.read_u32(base, VERSION)
+    capability :: mmio.read_u64(base, CAPABILITY)
+    extended :: mmio.read_u64(base, EXTENDED_CAPABILITY)
     major :: (version >> 4) & 0xf
     if version == 0xffffffff || major == 0 {
         return .Error(.NotFound)
@@ -278,7 +279,7 @@ identify :: fn(
     iommu.levels = if widest == 48 { 4 } else { 3 }
     iommu.address_bits = min(guest_width, widest)
     iommu.iotlb = iotlb
-    iommu.faults = faults
+    iommu.faults = cast[uintptr](faults)
     iommu.fault_count = fault_count
     iommu.flushes = extended & EXTENDED_COHERENT == 0
     iommu.caching_mode = capability & CAPABILITY_CACHING_MODE != 0
@@ -329,13 +330,13 @@ enable :: fn(
     iommu.status = cast[u64](memory) + 2 * PAGE
     iommu.remapping = cast[u64](memory) + 3 * PAGE
     flush_range(iommu, iommu.root, 4 * PAGE)
-    write[u64](iommu, QUEUE_TAIL, 0)
+    mmio.write_u64(iommu.registers, QUEUE_TAIL, 0)
     iommu.tail = 0
-    write(iommu, QUEUE_ADDRESS, iommu.queue)
+    mmio.write_u64(iommu.registers, QUEUE_ADDRESS, iommu.queue)
     if !command(iommu, COMMAND_QUEUED_INVALIDATION, true) {
         return .Error(.Timeout)
     }
-    write(iommu, ROOT_TABLE, iommu.root)
+    mmio.write_u64(iommu.registers, ROOT_TABLE, iommu.root)
     if !one_shot(iommu, COMMAND_ROOT_TABLE) {
         return .Error(.Timeout)
     }
@@ -344,15 +345,15 @@ enable :: fn(
     if !wait(iommu) {
         return .Error(.Timeout)
     }
-    write(iommu, FAULT_CONTROL, FAULT_CONTROL_MASKED)
+    mmio.write_u32(iommu.registers, FAULT_CONTROL, FAULT_CONTROL_MASKED)
     if !command(iommu, COMMAND_TRANSLATION, true) {
         return .Error(.Timeout)
     }
     if !iommu.remaps {
         return .Ok
     }
-    write(
-        iommu,
+    mmio.write_u64(
+        iommu.registers,
         REMAPPING_TABLE,
         iommu.remapping | TABLE_SIZE_FIELD | (if iommu.extended_mode { TABLE_EXTENDED_MODE } else { cast[u64](0) })
     )
@@ -448,10 +449,10 @@ invalidate_interrupt :: fn(iommu : ptr[mut Iommu], index : u32) {
  * @param message What the unit writes, and where, to raise the fault interrupt.
  */
 route_faults :: fn(iommu : ptr[mut Iommu], message : iommu_interface.MsiMessage) {
-    write(iommu, FAULT_DATA, message.data)
-    write(iommu, FAULT_ADDRESS, cast[u32](message.address))
-    write(iommu, FAULT_UPPER_ADDRESS, cast[u32](message.address >> 32))
-    write[u32](iommu, FAULT_CONTROL, 0)
+    mmio.write_u32(iommu.registers, FAULT_DATA, message.data)
+    mmio.write_u32(iommu.registers, FAULT_ADDRESS, cast[u32](message.address))
+    mmio.write_u32(iommu.registers, FAULT_UPPER_ADDRESS, cast[u32](message.address >> 32))
+    mmio.write_u32(iommu.registers, FAULT_CONTROL, 0)
 }
 
 /**
@@ -711,14 +712,14 @@ free_one :: fn(iommu : ptr[Iommu], table : u64, level : u32, freed : ptr[mut iom
 next_fault :: fn(iommu : ptr[mut Iommu]) -> iommu_interface.DmaFault? {
     for i in 0..<iommu.fault_count {
         index :: (iommu.next_fault + i) % iommu.fault_count
-        record :: iommu.registers + iommu.faults + cast[u64](index) * 16
-        upper :: intrinsics.volatile_load_u64(cast[ptr[u64]](record + 8))
+        record :: iommu.faults + cast[uintptr](index) * 16
+        upper :: mmio.read_u64(iommu.registers, record + 8)
         if upper & FAULT_RECORDED == 0 {
             continue
         }
-        lower :: intrinsics.volatile_load_u64(cast[ptr[u64]](record))
+        lower :: mmio.read_u64(iommu.registers, record)
         // Writing the fault bit clears it
-        intrinsics.volatile_store_u32(cast[ptr[mut u32]](record + 12), 1 << 31)
+        mmio.write_u32(iommu.registers, record + 12, 1 << 31)
         iommu.next_fault = (index + 1) % iommu.fault_count
         reason :: cast[u32]((upper >> 32) & 0xff)
         // Reasons 0x20 to 0x2f are interrupt remapping's, whose fault information is the interrupt's index
@@ -731,7 +732,7 @@ next_fault :: fn(iommu : ptr[mut Iommu]) -> iommu_interface.DmaFault? {
             reason = reason,
         }
     }
-    write(iommu, FAULT_STATUS, FAULT_STATUS_OVERFLOW)
+    mmio.write_u32(iommu.registers, FAULT_STATUS, FAULT_STATUS_OVERFLOW)
     return null
 }
 
@@ -833,7 +834,7 @@ submit :: fn(iommu : ptr[mut Iommu], lower : u64, upper : u64) {
     intrinsics.volatile_store_u64(cast[ptr[mut u64]](at + 8 + iommu.direct_map_offset), upper)
     flush_range(iommu, at, 16)
     iommu.tail = (iommu.tail + 1) % QUEUE_ENTRIES
-    write(iommu, QUEUE_TAIL, cast[u64](iommu.tail) << 4)
+    mmio.write_u64(iommu.registers, QUEUE_TAIL, cast[u64](iommu.tail) << 4)
 }
 
 /**
@@ -852,7 +853,7 @@ wait :: fn(iommu : ptr[mut Iommu]) -> bool {
         if intrinsics.volatile_load_u32(status) == expected {
             return true
         }
-        if read[u32](iommu, FAULT_STATUS) & FAULT_STATUS_QUEUE_ERROR != 0 {
+        if mmio.read_u32(iommu.registers, FAULT_STATUS) & FAULT_STATUS_QUEUE_ERROR != 0 {
             return false
         }
         intrinsics.spin_hint()
@@ -870,10 +871,10 @@ wait :: fn(iommu : ptr[mut Iommu]) -> bool {
  * @return True once its status bit matches on; false after SPINS spins.
  */
 command :: fn(iommu : ptr[mut Iommu], bit : u32, on : bool) -> bool {
-    status :: read[u32](iommu, GLOBAL_STATUS) & STATUS_PERSISTENT
-    write(iommu, GLOBAL_COMMAND, if on { status | bit } else { status & ~bit })
+    status :: mmio.read_u32(iommu.registers, GLOBAL_STATUS) & STATUS_PERSISTENT
+    mmio.write_u32(iommu.registers, GLOBAL_COMMAND, if on { status | bit } else { status & ~bit })
     for spin in 0..<SPINS {
-        if (read[u32](iommu, GLOBAL_STATUS) & bit != 0) == on {
+        if (mmio.read_u32(iommu.registers, GLOBAL_STATUS) & bit != 0) == on {
             return true
         }
         intrinsics.spin_hint()
@@ -890,11 +891,11 @@ command :: fn(iommu : ptr[mut Iommu], bit : u32, on : bool) -> bool {
  * @return True once it's done; false after SPINS spins.
  */
 one_shot :: fn(iommu : ptr[mut Iommu], bit : u32) -> bool {
-    status :: read[u32](iommu, GLOBAL_STATUS) & STATUS_PERSISTENT
-    write(iommu, GLOBAL_COMMAND, status | bit)
+    status :: mmio.read_u32(iommu.registers, GLOBAL_STATUS) & STATUS_PERSISTENT
+    mmio.write_u32(iommu.registers, GLOBAL_COMMAND, status | bit)
     done_when_set :: bit != COMMAND_WRITE_BUFFER_FLUSH
     for spin in 0..<SPINS {
-        if (read[u32](iommu, GLOBAL_STATUS) & bit != 0) == done_when_set {
+        if (mmio.read_u32(iommu.registers, GLOBAL_STATUS) & bit != 0) == done_when_set {
             return true
         }
         intrinsics.spin_hint()
@@ -902,26 +903,3 @@ one_shot :: fn(iommu : ptr[mut Iommu], bit : u32) -> bool {
     return false
 }
 
-/**
- * Read a register with one volatile access.
- *
- * @tparam T The register's width: u32 or u64.
- * @param iommu The IOMMU, whose registers are mapped, as identify records them.
- * @param offset The register's byte offset from the register base, aligned to T's size and below REGISTER_BYTES.
- * @return The register's bits, read with one volatile load; all ones if nothing answers there.
- */
-read :: fn[T : intrinsics.Volatile](iommu : ptr[Iommu], offset : u64) -> T {
-    return intrinsics.volatile_load(cast[ptr[T]](iommu.registers + offset))
-}
-
-/**
- * Write a register with one volatile access.
- *
- * @tparam T The register's width: u32 or u64.
- * @param iommu The IOMMU, whose registers are mapped, as identify records them.
- * @param offset The register's byte offset from the register base, aligned to T's size and below REGISTER_BYTES.
- * @param value The register's new bits, written whole with one volatile store.
- */
-write :: fn[T : intrinsics.Volatile](iommu : ptr[Iommu], offset : u64, value : T) {
-    intrinsics.volatile_store(cast[ptr[mut T]](iommu.registers + offset), value)
-}

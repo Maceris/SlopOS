@@ -1,7 +1,7 @@
 package arch_x86_64
 
-import intrinsics from "base:intrinsics"
 import x86_64 from "base:intrinsics/x86_64"
+import mmio from "std:memory/mmio"
 import arch_interface from "../../arch_interface"
 
 /*
@@ -15,9 +15,9 @@ import arch_interface from "../../arch_interface"
 // SPEC: Intel 82093AA I/O APIC datasheet, §3.1 (IOREGSEL, IOWIN), §3.2 (IOAPICVER, IOREDTBL)
 
 /** The byte offset of IOREGSEL, the register select, in an I/O APIC's memory-mapped registers. */
-IO_APIC_SELECT : u64 : 0x00
+IO_APIC_SELECT : uintptr : 0x00
 /** The byte offset of IOWIN, the window onto the selected register, in an I/O APIC's memory-mapped registers. */
-IO_APIC_WINDOW : u64 : 0x10
+IO_APIC_WINDOW : uintptr : 0x10
 /** The index of IOAPICVER: the version in bits 0-7 and the highest redirection entry in bits 16-23. */
 IO_APIC_VERSION_REGISTER : u32 : 0x01
 /** The index of the first redirection table register, IOREDTBL0's low half; each line takes two, low then high. */
@@ -45,7 +45,7 @@ PIC_SLAVE_DATA : u16 : 0xa1
 /** One wired interrupt controller (arch_interface.InterruptController), an I/O APIC. */
 InterruptController :: struct {
     /** The virtual address of its registers, mapped by L2 as device memory. */
-    registers : u64,
+    registers : uintptr,
     /** How many lines it has, 1 to MAX_IO_APIC_LINES, as its version register says. */
     lines : u32,
 }
@@ -70,7 +70,7 @@ init_interrupt_controller :: fn(
     if kind != .IoApic {
         return .Error(.UnsupportedKind)
     }
-    controller.registers = cast[u64](registers)
+    controller.registers = cast[uintptr](registers)
     version :: read_io_apic(controller, IO_APIC_VERSION_REGISTER)
     lines :: ((version >> 16) & 0xff) + 1
     if (version & 0xff) < 0x10 || (version & 0xff) > 0x2f || lines > MAX_IO_APIC_LINES {
@@ -207,8 +207,8 @@ redirection_high :: fn(line : u32) -> u32 {
  * @return The register's 32 bits.
  */
 read_io_apic :: fn(controller : ptr[InterruptController], register : u32) -> u32 {
-    intrinsics.volatile_store_u32(cast[ptr[mut u32]](controller.registers + IO_APIC_SELECT), register)
-    return intrinsics.volatile_load_u32(cast[ptr[u32]](controller.registers + IO_APIC_WINDOW))
+    mmio.write_u32(controller.registers, IO_APIC_SELECT, register)
+    return mmio.read_u32(controller.registers, IO_APIC_WINDOW)
 }
 
 /**
@@ -221,8 +221,8 @@ read_io_apic :: fn(controller : ptr[InterruptController], register : u32) -> u32
  * @param value The register's new 32 bits.
  */
 write_io_apic :: fn(controller : ptr[InterruptController], register : u32, value : u32) {
-    intrinsics.volatile_store_u32(cast[ptr[mut u32]](controller.registers + IO_APIC_SELECT), register)
-    intrinsics.volatile_store_u32(cast[ptr[mut u32]](controller.registers + IO_APIC_WINDOW), value)
+    mmio.write_u32(controller.registers, IO_APIC_SELECT, register)
+    mmio.write_u32(controller.registers, IO_APIC_WINDOW, value)
 }
 
 /** Mask every line of both 8259 PICs, which the I/O APICs replace. */
