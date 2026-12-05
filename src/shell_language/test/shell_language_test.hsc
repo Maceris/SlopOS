@@ -444,6 +444,64 @@ grouping_by_count_keeps_the_groups_own_fields #test :: fn(t : ptr[mut testing.T]
     return .Ok
 }
 
+/**
+ * Make the items the sort tests sort: sizes 2, 1, 2 and 3 with ids 0, 1, 2 and 4, an item without a size (id 3), one
+ * whose size is text (id 5), and one that isn't a record.
+ *
+ * @return The list, on the heap.
+ */
+items_to_sort :: fn() -> ptr[mut language.ValueList] {
+    items :: language.new_list()
+    sizes :: i64.[2, 1, 2, -1, 3]
+    for size, i in sizes {
+        made :: language.new_record()
+        if size >= 0 {
+            language.set_field(made, "size", .Int(size))
+        }
+        language.set_field(made, "id", .Int(cast[i64](i)))
+        runtime.array_add(&items.items, language.Value.Record(made))
+    }
+    odd :: language.new_record()
+    language.set_field(odd, "size", .Text("big"))
+    language.set_field(odd, "id", .Int(5))
+    runtime.array_add(&items.items, language.Value.Record(odd))
+    runtime.array_add(&items.items, language.Value.Int(6))
+    return items
+}
+
+/**
+ * Name sorted items by their ids, in order.
+ *
+ * @param sorted The items, as items_to_sort made them.
+ * @return The list of each item's id field, rendered: null for the item that isn't a record.
+ */
+ids_of :: fn(sorted : ptr[language.ValueList]) -> string {
+    ids :: language.new_list()
+    for item in sorted.items {
+        runtime.array_add(&ids.items, language.key_of(item, "id"))
+    }
+    return rendered(.List(ids))
+}
+
+/**
+ * Sorted by a field, the items whose keys are of the first key's kind come first in order, equal ones as they came,
+ * and the rest after them as they came: one without the field, one with text there, and one that isn't a record.
+ */
+sorting_puts_keys_of_another_kind_last #test :: fn(t : ptr[mut testing.T]) -> testing.Outcome {
+    items :: items_to_sort()
+    sorted :: language.sort_items(items.items[0..<items.items.count], "size", false)
+    testing.expect_eq(t, ids_of(sorted), "[1, 0, 2, 4, 3, 5, null]", "ascending: 1, the 2s as they came, 3, the rest")
+    return .Ok
+}
+
+/** Sorted the other way, the keys of the sort's kind are reversed, equal ones still as they came, and the rest last. */
+sorting_descending_still_puts_keys_of_another_kind_last #test :: fn(t : ptr[mut testing.T]) -> testing.Outcome {
+    items :: items_to_sort()
+    sorted :: language.sort_items(items.items[0..<items.items.count], "size", true)
+    testing.expect_eq(t, ids_of(sorted), "[4, 0, 2, 1, 3, 5, null]", "descending: 3, the 2s as they came, 1, the rest")
+    return .Ok
+}
+
 /** A table's columns line up by the columns their text takes, wide characters two and accents none. */
 tables_line_up_by_columns #test :: fn(t : ptr[mut testing.T]) -> testing.Outcome {
     rows :: language.new_list()

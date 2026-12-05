@@ -61,7 +61,7 @@ BUILTINS :: Builtin.[
     Builtin.{name = "map", summary = "Make each item an expression's value, in a pipeline: map name."},
     Builtin.{
         name = "sort",
-        summary = "Sort the items by a field, or by themselves, in a pipeline: sort size --descending.",
+        summary = "Sort the items by a field, or themselves, other kinds last, in a pipeline: sort size --descending.",
     },
     Builtin.{name = "take", summary = "Keep the first n items, in a pipeline: take 10."},
     Builtin.{name = "group", summary = "Group the items by a field, with their count, in a pipeline: group kind."},

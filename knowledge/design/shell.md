@@ -71,7 +71,10 @@ copy ~/notes/plan.md usb:/backup/ or { warn "no stick" }   # handling an error
   parameter named `input`), checked for the same `T` before either starts. A `Stream[T]` travels over a channel as
   batches of records in a shared buffer, with backpressure (`std`, 11a); `Stream[u8]` is a byte stream.
 - **Built-in stages** (`where`, `sort`, `take`, `map`, `group`) run in the shell on typed records, so a filter
-  doesn't need a process.
+  doesn't need a process. `sort field` (or `sort` alone, by the items themselves; `--descending` for the largest first)
+  sorts by the kind of the first key with an order (an integer, size, duration, instant, text, path or bool): keys of
+  that kind in order, then every other item (one without the field, a null there, a list, a record, another kind) in
+  the order it came, in either direction. Equal keys keep the order they came in too.
 - **Rendering** is the shell's: a record as fields, a stream of records as a table, any value through its schema
   (`protocols.md` §5), so a program returns data and never formats it for a terminal. A program that wants the
   terminal itself (an editor) takes a `Terminal` parameter.
