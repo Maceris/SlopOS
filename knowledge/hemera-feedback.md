@@ -35,14 +35,16 @@ Known limits, each an error rather than wrong code. Severity: nice.
   needed an `if` it can't reach. Severity: friction (2026-11-23).
 
 - `std:memory/mmio` takes `uintptr` bases and offsets; SlopOS's register addresses are `u64` throughout, and `u64`
-  doesn't cast implicitly to `uintptr`, so each call would need two casts: SlopOS keeps its own volatile helpers.
-  Severity: friction (2026-12-04).
-- `std:encoding/binary`'s `read_at` gives an optional and `write_at` a bool, so a format reader that treats past the
-  end as 0 writes `binary.read_at[u32le](b, at) or_else 0` and `_ = binary.write_at(b, at, cast[u32le](v))` at every
-  field. fat, gpt and slopfs's keys use them; net_stack's ~300 big-endian reads and writes keep their own `get_be16`
-  and the like. A clamped-to-zero reader beside them would fit. Severity: nice (2026-12-04).
-- No way to give a sort context: `slices.sort_by` takes a named function and Hemera has no closures, so the shell
-  language's sort on a field chosen at run time keeps its own sort. Severity: nice (2026-12-04).
+  doesn't cast implicitly to `uintptr`, so each call would need two casts: SlopOS keeps its own volatile helpers,
+  each package's now one generic `read[T]` and `write[T]` over `intrinsics.volatile_load` and `volatile_store`.
+  The `u64`s come from ABI v1, frozen with `u64` addresses (`memory_map`, `channel_map` and the rest), and the
+  kernel's direct-map arithmetic over physical addresses: switching SlopOS to `uintptr` would mean a cast at each of
+  those edges and in about 120 `base`, `registers` and `config` fields and parameters over 44 files (245 volatile
+  accesses). Better in Hemera: mmio taking `u64` on 64-bit targets, or generic over an 8-byte unsigned address
+  (Hemera's 7.1). Severity: friction (2026-12-04; 2026-12-05).
+- `testing.fixture[X](source, make, release)` warns W4000, "Redundant generic argument. F is given twice", where F is
+  given once and bound by the arguments too (Hemera 13e952f2; it wasn't there at 3d44c8d5): elf_loader's test, fat's
+  and slopfs's fuzz tests. A warning, so the build passes. Severity: nice (2026-12-05).
 - No `strings` function that joins or concatenates into the caller's fixed buffer (its `put` is private), so the
   fixed-buffer `joined` functions in the kernel and gui_kit stay. Severity: nice (2026-12-04).
 
@@ -115,7 +117,9 @@ Context for the open items, and choices SlopOS relies on.
   `x^ = T.{}` that becomes one, write a byte at a time in the freestanding kernel, whose `memset` is a byte loop; the
   docs promise nothing wider. A field another CPU reads without a lock then goes through values it never held: a
   binding's port, read as half an address, faulted the kernel. Code that remakes such memory stores those fields with
-  atomics and zeroes around them. Not a bug in Hemera, but easy to miss; a word-wide `memset` would also be faster.
+  atomics and zeroes around them. Not a bug in Hemera, but easy to miss. The freestanding `memset`, `memcpy` and
+  `memmove` have gone 8 aligned bytes at a time from 16 bytes up since Hemera's 3e32cf57 (2026-11-11; its 5.8,
+  resolved), which is faster but still promises no width, so the rule above stands.
 
 ## 3. Resolved
 
@@ -336,6 +340,20 @@ and `clamp` of integers (`docs/types.md`, What's Proven), which it didn't when t
 was E4031, a field `#at_most` set from `min(x, LIMIT)` E4048, where the `if` passed): the if forms kept for it, and
 the if-expression minimums and maximums left beside them, became 127 `min` or `max` calls and 3 `clamp`s, none of
 them failing the proof.
+Then four more (2026-12-05, Hemera 13e952f2). 5.2: the bounds proof follows a constant worked out from another
+package's, so crash_reports' `PC_REGISTER`, `FRAME_REGISTER` and `STACK_REGISTER` are casts of the ABI package's
+`REGISTER_PC`, `_FP` and `_SP`, the per-architecture numbers, their `#assert`s and an index check gone (the friction
+noted above). 5.6: atomics and volatile accesses generic over integers (and `rawptr` for atomics), the order
+a compile-time `LoadOrder`, `StoreOrder` or `MemoryOrder`; with it `#if` on a compile-time parameter in a generic body,
+a compile-time parameter's default naming the bound generic parameters, and `size_of` on a type value, so a
+`#constraint` can use `size_of(T)`. SlopOS's per-width register helpers collapsed onto `volatile_load` and
+`volatile_store`: AArch64's GIC, ITS and early UART, the i6300esb watchdog and the three IOMMUs, 22 helpers to 10 over
+120 calls; the rest of the named forms stay, as the switch is optional and none of them was a per-width wrapper.
+7.2: `binary.read_or_zero` and `write_if_fits` in fat, gpt and slopfs's keys, 39 reads and 67 writes; net_stack's
+big-endian readers and writers stay, as they read the bytes within the end and write the part that fits, where these
+are whole or nothing. 7.3: `slices.sort_stable_with` takes a context, so the shell language's `sort` sorts with it
+rather than inserting into a new list. Its order had to become a strict weak one: keys of the first ordered key's kind
+(null aside) sort, and every other item comes after them all, as it came (`design/shell.md`).
 
 ## 4. Features That Look Like a Strong Fit
 
