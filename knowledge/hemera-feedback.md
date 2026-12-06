@@ -47,11 +47,6 @@ From the survey of Hemera's docs against its compiler (2026-10-24):
   and the libc and file boot tests 33/33 passed on it, 2026-12-05). cc314ca6 added typed libraries (dylibs, loaded
   with dlopen), finishing 5.13; every build-package target now gets the command line's `--sysroot`, which SlopOS
   doesn't pass (unit tests 26/26, the library and libc boot tests 21/21, 2026-12-05).
-- **Variadic foreign functions**: Hemera has none, so `std/os/mac.hsc` declares `openat` and `fcntl` with padding
-  parameters, since Apple's AArch64 ABI passes variadic arguments on the stack. A possible language proposal: a
-  `#foreign` function declared variadic. SlopOS doesn't need it, as its libc's C calls Hemera, not the other way
-  (2026-12-05). Decided in principle: a `#variadic_after(n)` marker on a fixed `#foreign` prototype, to be proposed
-  for the owner's approval.
 - **Signals**: `multitasking.md` describes per-carrier alternate signal stacks, but the runtime installs no signal
   handlers on Linux. This doesn't affect SlopOS (section 2, *Fibers*).
 
@@ -383,6 +378,13 @@ the console word encodes, and the AHCI and xHCI `wait_for`s, which poll against 
 `wait_u32` count (2026-12-05).
 A generic function declared inside a function, once E4024 (a generic type there worked), is allowed since Hemera
 a8612465 (2026-12-05).
+Variadic foreign functions, which Hemera lacked (`std/os/mac.hsc` declared `openat` and `fcntl` with padding
+parameters, as Apple's AArch64 ABI passes variadic arguments on the stack), came in Hemera 7444e24f as
+`#variadic_after(n)` on a `#foreign` prototype: the parameters after the nth go as C's `...`, and must be promoted
+types (32/64-bit integers or enums, f64, pointers); such a function can only be called. n must be C's own count of
+fixed parameters, as Apple's arm64 puts a fixed one declared variadic on the stack, where the callee doesn't read it.
+SlopOS has no use for it yet, its libc's C calling Hemera and not the other way (unit tests 26/26, the libc and shell
+boot tests 39/39, 2026-12-06).
 
 ## 4. Features That Look Like a Strong Fit
 
