@@ -40,11 +40,13 @@ From the survey of Hemera's docs against its compiler (2026-10-24):
 
 - **macOS / Mach-O**: Hemera c1b30032 (5.13's first batch) links hosted macOS programs with `ld64.lld` against
   libSystem, and `base/runtime/mac.hsc` gives memory, output, the command line, exit, clocks and random numbers.
-  Threads, runtime faults, `std/os`'s files and processes, and typed libraries aren't there yet (2026-12-05). Its
+  Threads, runtime faults, `std/os`'s files and processes, and typed libraries came in the commits after. Its
   inline-assembly symbols now go through `assembly_name`, a rename only on Mach-O, so SlopOS's ELF output is unchanged.
   2c303653 added threads, callbacks from foreign code and fault reports through signals; abc10e90 put `std/os` over
   libSystem, with what Linux and macOS share moved to `std/os/unix.hsc` (SlopOS's branches untouched; unit tests 26/26
-  and the libc and file boot tests 33/33 passed on it, 2026-12-05).
+  and the libc and file boot tests 33/33 passed on it, 2026-12-05). cc314ca6 added typed libraries (dylibs, loaded
+  with dlopen), finishing 5.13; every build-package target now gets the command line's `--sysroot`, which SlopOS
+  doesn't pass (unit tests 26/26, the library and libc boot tests 21/21, 2026-12-05).
 - **Variadic foreign functions**: Hemera has none, so `std/os/mac.hsc` declares `openat` and `fcntl` with padding
   parameters, since Apple's AArch64 ABI passes variadic arguments on the stack. A possible language proposal: a
   `#foreign` function declared variadic. SlopOS doesn't need it, as its libc's C calls Hemera, not the other way
