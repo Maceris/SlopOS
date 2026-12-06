@@ -385,6 +385,14 @@ types (32/64-bit integers or enums, f64, pointers); such a function can only be 
 fixed parameters, as Apple's arm64 puts a fixed one declared variadic on the stack, where the callee doesn't read it.
 SlopOS has no use for it yet, its libc's C calling Hemera and not the other way (unit tests 26/26, the libc and shell
 boot tests 39/39, 2026-12-06).
+Hemera 66d4bd4b fixed tooling SlopOS meets (2026-12-06): a statement missing its last operand (`x =` alone on a line)
+no longer makes the parser loop forever, which had hung hemera-format; a comment inside a top-level `#if { }` stays in
+its braces; go-to-definition prefers a nested function's declaration to a local of the same name; LSP completion offers
+the builtin types, constants, keywords and builtin and runtime functions; and the VS Code grammar knows `char`,
+`vector`, `matrix` and `v128`/`v256`/`v512` as types and `name #directive(args) :: ...` declarations. New formatter
+rule B9 keeps a literal of unnamed items written several to a line over several lines (a matrix by rows, a byte table
+in groups) as it is written, so formatting SlopOS may now keep row-style literals it used to spread one item per
+line. No SlopOS change was needed (unit tests 26/26).
 
 ## 4. Features That Look Like a Strong Fit
 
