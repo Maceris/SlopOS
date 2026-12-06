@@ -288,7 +288,12 @@ session_started :: fn(service : ptr[mut Service], remote : ptr[mut Remote], numb
         if remote.starting_pipe {
             "for SFTP"
         }
-        else if remote.starting_command { "to run a command" } else { "with a shell" }
+        else if remote.starting_command {
+            "to run a command"
+        }
+        else {
+            "with a shell"
+        }
     )
     remote.starting_pipe = false
     ssh.answer_request(&remote.conn, true)
@@ -571,8 +576,7 @@ deliver :: fn(remote : ptr[mut Remote]) {
 
 /** Answer the Read waiting with the first count events decoded, all of them or none, and start again. */
 answer_read :: fn(remote : ptr[mut Remote], count : usize) {
-    if remote.terminal_end == NONE
-        || count > remote.decoded.events.count {
+    if remote.terminal_end == NONE || count > remote.decoded.events.count {
         return void
     }
     out := os.Outgoing.{}

@@ -9,8 +9,8 @@
  * A bundle's manifest is the program's <name>.manifest beside it, which the build writes (the schema of its entry's
  * type, decisions/0044), and its documentation <name>.docs (decisions/0174), each put as an object of its own; all
  * zeros if there's none. The memory it asks to run on is its <name>.memory, the decimal number the build writes
- * (decisions/0202), kept in the bundle itself; 0 without one. With --debug-files, its debug file <name>.debug too (decisions/0185), which is several times
- * the program's size, so a test system that doesn't debug leaves it out.
+ * (decisions/0202), kept in the bundle itself; 0 without one. With --debug-files, its debug file <name>.debug too
+ * (decisions/0185), which is several times the program's size, so a test system that doesn't debug leaves it out.
  *
  * A file that isn't a program, as a font GUI programs are given (decisions/0193, 16f), is put the same way: an object
  * with a bundle naming it as its program, under its file's name, without a manifest, so nothing launches it.
@@ -99,7 +99,11 @@ main :: fn() -> int {
     root_hash :: put(objects, root_record) or_return 4
     hex_storage : u8[64]
     root_storage : u8[1024]
-    if os.write_entire_file(strings.concat_into(root_storage, string.[store, "/root"]), bundle.hex(root_hash, &hex_storage)) != null {
+    if os.write_entire_file(
+        strings.concat_into(root_storage, string.[store, "/root"]),
+        bundle.hex(root_hash, &hex_storage)
+    )
+        != null {
         return 5
     }
     runtime.log_info("store_builder: % bundles, root %", entries.count, bundle.hex(root_hash, &hex_storage))

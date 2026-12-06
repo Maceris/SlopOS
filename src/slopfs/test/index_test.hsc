@@ -308,8 +308,7 @@ index_records :: fn(volume : ptr[mut slopfs.Volume], number : u64) -> Result[Ind
     value : u8[8]
     file := cast[u64](0)
     loop {
-        found :: slopfs.tree_next(volume.nodes, &volume.tree, slopfs.key_of(object, .IndexSpill, file), value)?
-            or_break
+        found :: slopfs.tree_next(volume.nodes, &volume.tree, slopfs.key_of(object, .IndexSpill, file), value)? or_break
         if found.key.object != object || found.key.kind != cast[u8](slopfs.RecordKind.IndexSpill) {
             break
         }
@@ -323,8 +322,7 @@ index_records :: fn(volume : ptr[mut slopfs.Volume], number : u64) -> Result[Ind
         if at >= slopfs.INDEX_OBJECT_BASE {
             break
         }
-        found :: slopfs.tree_next(volume.nodes, &volume.tree, slopfs.key_of(at, .IndexedBy, number), scratch)?
-            or_break
+        found :: slopfs.tree_next(volume.nodes, &volume.tree, slopfs.key_of(at, .IndexedBy, number), scratch)? or_break
         owner :: found.key.object
         if owner >= slopfs.INDEX_OBJECT_BASE {
             break
@@ -413,7 +411,13 @@ an_index_is_built_from_what_is_there_and_refuses_what_it_cant_hold #test :: fn(
         text : u8[16]
         length :: name_of_number(text, i)
         name :: string_of(&text[0], length)
-        writing :: write_task(volume, root, name, task.hash, task_value(cast[u64](i * 10), cast[i32](i) - 3, i % 2 == 0, name))
+        writing :: write_task(
+            volume,
+            root,
+            name,
+            task.hash,
+            task_value(cast[u64](i * 10), cast[i32](i) - 3, i % 2 == 0, name)
+        )
         require_done(t, writing, "a typed file is made and written")?
     }
     // An untyped file, and one of another type, aren't indexed
@@ -483,11 +487,7 @@ an_index_is_built_from_what_is_there_and_refuses_what_it_cant_hold #test :: fn(
         count_of(
             volume,
             root,
-            slopfs.Term.[
-                compare(level, .GreaterOrEqual, 0),
-                compare_text(name_index, .NotEqual, "file-4"),
-                join(.And)
-            ]
+            slopfs.Term.[compare(level, .GreaterOrEqual, 0), compare_text(name_index, .NotEqual, "file-4"), join(.And)]
         ),
         2,
         "level at least 0 and not named file-4: file-3 and file-5"
@@ -565,7 +565,12 @@ an_index_follows_writes_renames_removals_and_replacements_as_they_commit #test :
     replacement :: testing.require_ok(t, orphaning, "an orphan is made to replace it")?
     typing :: slopfs.set_schema(volume, replacement, task.hash)
     require_done(t, typing, "the replacement is typed")?
-    filling :: slopfs.write(volume, replacement, 0, slopfs.part(task_value(9, 0, false, "b").bytes, 0, size_of(Task) + 1))
+    filling :: slopfs.write(
+        volume,
+        replacement,
+        0,
+        slopfs.part(task_value(9, 0, false, "b").bytes, 0, size_of(Task) + 1)
+    )
     require_done(t, filling, "the replacement is written")?
     testing.require(t, commit_apart(kept.made), "the replacement, not yet installed, commits")?
     testing.expect_eq(t, count_of(volume, root, slopfs.Term.[compare(size, .Equal, 9)]), 0, "an orphan isn't found")
@@ -742,9 +747,7 @@ a_file_is_in_all_its_types_indexes_or_none_as_they_are_declared_and_dropped #tes
     return .Ok
 }
 
-a_bucket_full_of_one_value_spills_and_every_file_is_still_found #test :: fn(
-    t : ptr[mut testing.T]
-) -> testing.Outcome {
+a_bucket_full_of_one_value_spills_and_every_file_is_still_found #test :: fn(t : ptr[mut testing.T]) -> testing.Outcome {
     kept :: kept_volume(t)?
     defer free_kept(kept)
     volume :: kept.made.volume
@@ -949,13 +952,33 @@ a_long_text_is_compared_by_its_whole_value_past_what_an_index_keeps #test :: fn(
         require_done(t, writing, "a typed file with a long name is made")?
     }
     testing.require(t, commit_apart(kept.made), "the files commit")?
-    testing.expect_eq(t, count_long(volume, name, .Equal, apple) or_else 99, 1, "= finds only the text that's the same whole")
+    testing.expect_eq(
+        t,
+        count_long(volume, name, .Equal, apple) or_else 99,
+        1,
+        "= finds only the text that's the same whole"
+    )
     testing.expect_eq(t, count_long(volume, name, .NotEqual, apple) or_else 99, 3, "≠ finds the other three")
-    testing.expect_eq(t, count_long(volume, name, .Equal, longer) or_else 99, 1, "a longer text with the same start isn't the same")
+    testing.expect_eq(
+        t,
+        count_long(volume, name, .Equal, longer) or_else 99,
+        1,
+        "a longer text with the same start isn't the same"
+    )
     testing.expect_eq(t, count_long(volume, name, .Less, berry) or_else 99, 2, "< orders by what's past the kept bytes")
     testing.expect_eq(t, count_long(volume, name, .Greater, apple) or_else 99, 2, "> finds berry and the longer apple")
-    testing.expect_eq(t, count_long(volume, name, .GreaterOrEqual, longer) or_else 99, 1, ">= of the longest finds it alone")
-    testing.expect_eq(t, count_long(volume, name, .Equal, short) or_else 99, 1, "a text shorter than what's kept is exact as before")
+    testing.expect_eq(
+        t,
+        count_long(volume, name, .GreaterOrEqual, longer) or_else 99,
+        1,
+        ">= of the longest finds it alone"
+    )
+    testing.expect_eq(
+        t,
+        count_long(volume, name, .Equal, short) or_else 99,
+        1,
+        "a text shorter than what's kept is exact as before"
+    )
     // A constant past what's kept, but the plan not told it whole: compared by its first bytes, as all four start so
     cut :: count_of(volume, root, slopfs.Term.[compare_text(name, .Less, apple)])
     testing.expect_eq(t, cut, 1, "without the whole constant, only the short text is before its first bytes")
@@ -1021,9 +1044,24 @@ an_index_that_cant_be_made_at_commit_leaves_the_changes_to_be_forgotten_whole #t
         }
         memory.free_failing(none_left)
         testing.expect_eq(t, volume.nodes.dirty.count, 0, "no dirty node is left, its block given back already")
-        testing.expect_eq(t, count_of(volume, root, slopfs.Term.[compare(size, .Equal, 1)]), 1, "the file's committed value is found")
-        testing.expect_eq(t, count_of(volume, root, slopfs.Term.[compare(size, .Equal, 2)]), 0, "its forgotten write isn't")
-        testing.expect_eq(t, count_of(volume, root, slopfs.Term.[compare(size, .Equal, 3)]), 0, "nor the file made with it")
+        testing.expect_eq(
+            t,
+            count_of(volume, root, slopfs.Term.[compare(size, .Equal, 1)]),
+            1,
+            "the file's committed value is found"
+        )
+        testing.expect_eq(
+            t,
+            count_of(volume, root, slopfs.Term.[compare(size, .Equal, 2)]),
+            0,
+            "its forgotten write isn't"
+        )
+        testing.expect_eq(
+            t,
+            count_of(volume, root, slopfs.Term.[compare(size, .Equal, 3)]),
+            0,
+            "nor the file made with it"
+        )
         gone :: match slopfs.lookup(volume, root, "b") {
             case Ok(found) => found is_none
             case Error(error) => false
@@ -1032,7 +1070,12 @@ an_index_that_cant_be_made_at_commit_leaves_the_changes_to_be_forgotten_whole #t
     }
     testing.expect(t, failures > 0, "indexing asks for memory, so a failed allocation fails it")
     require_commit(t, container, "the volume commits after going back")?
-    testing.expect_eq(t, count_of(volume, root, slopfs.Term.[compare(size, .Equal, 1)]), 1, "the committed value is still found")
+    testing.expect_eq(
+        t,
+        count_of(volume, root, slopfs.Term.[compare(size, .Equal, 1)]),
+        1,
+        "the committed value is still found"
+    )
     // And the next change is indexed as it commits
     again :: write_task(volume, root, "a", task.hash, task_value(4, 0, false, "a"))
     require_done(t, again, "the file is written once more")?

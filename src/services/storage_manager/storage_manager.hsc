@@ -463,7 +463,9 @@ main :: fn(
             if i < cast[usize](taken) && packet.key >= DISK_RETRY_KEY && packet.key < DISK_RETRY_KEY + MAX_DISKS {
                 restart_disk(&state, cast[usize](packet.key - DISK_RETRY_KEY))
             }
-            if i < cast[usize](taken) && packet.kind == .Signal && packet.key >= DISK_GONE_KEY
+            if i < cast[usize](taken)
+                && packet.kind == .Signal
+                && packet.key >= DISK_GONE_KEY
                 && packet.key < DISK_GONE_KEY + MAX_DISKS {
                 disk_gone(&state, cast[usize](packet.key - DISK_GONE_KEY))
             }
@@ -500,8 +502,10 @@ add_disk :: fn(state : ptr[mut Manager], dialing : os.Channel[connector.Connecto
         }
     }
     state.connectors[index] = Disk.{end = dialing.end, port = dial_port}
-    state.disk_running[index] = Running.{process = cast[slop_os.Process](slop_os.NO_HANDLE),
-        budget = cast[slop_os.MemoryBudget](slop_os.NO_HANDLE)}
+    state.disk_running[index] = Running.{
+        process = cast[slop_os.Process](slop_os.NO_HANDLE),
+        budget = cast[slop_os.MemoryBudget](slop_os.NO_HANDLE),
+    }
     state.disk_retries[index] = 0
     if !start_partition_server(state, index) {
         close_disk(&state.connectors[index])
@@ -888,7 +892,10 @@ ended :: fn(state : ptr[mut Manager], key : u64) {
         for i in 0..<state.partition_count {
             if i < MAX_PARTITIONS && cast[usize](state.partitions[i].disk) == index && !state.partition_gone[i] {
                 state.partition_gone[i] = true
-                state.partitions[i] = storage.Partition.{disk = state.partitions[i].disk, index = state.partitions[i].index}
+                state.partitions[i] = storage.Partition.{
+                    disk = state.partitions[i].disk,
+                    index = state.partitions[i].index,
+                }
             }
         }
         return void
@@ -910,7 +917,8 @@ ended :: fn(state : ptr[mut Manager], key : u64) {
  * @param index Which disk; past MAX_DISKS, or one whose server is running, does nothing.
  */
 restart_disk :: fn(state : ptr[mut Manager], index : usize) {
-    if index >= MAX_DISKS || cast[slop_os.Handle](state.disk_running[index].process) != slop_os.NO_HANDLE
+    if index >= MAX_DISKS
+        || cast[slop_os.Handle](state.disk_running[index].process) != slop_os.NO_HANDLE
         || state.disk_gone[index] {
         return void
     }

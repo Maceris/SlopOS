@@ -333,7 +333,6 @@ walk :: fn(volume : ptr[mut fat.Volume], directory : u32, depth : int) {
     }
 }
 
-
 /**
  * Read a decimal number, as SLOPOS_FUZZ_ROUNDS gives one.
  *

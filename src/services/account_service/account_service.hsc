@@ -650,7 +650,11 @@ join_shares #constant_time :: fn(
         if !account_records.set_keys(record, home) || !write_record(service, record) {
             return void
         }
-        log_line.write(service.log, "account_service: % has a key pair now", string_of_bytes(account_records.name_of(record)))
+        log_line.write(
+            service.log,
+            "account_service: % has a key pair now",
+            string_of_bytes(account_records.name_of(record))
+        )
     }
     key := account_records.secret_key(record, home) or_return void
     defer zero_x25519(&key)
@@ -826,7 +830,12 @@ share :: fn(service : ptr[mut Service], owner : u8[], name : u8[], member : u8[]
                 return .Failed
             }
             keep_secret(service, name, &secret)
-            log_line.write(service.log, "account_service: made the shared volume %, %'s", string_of_bytes(name), string_of_bytes(owner))
+            log_line.write(
+                service.log,
+                "account_service: made the shared volume %, %'s",
+                string_of_bytes(name),
+                string_of_bytes(owner)
+            )
         }
     }
     if !add_member(&record, member, &member_record, &secret) || !write_share(service, &record) {

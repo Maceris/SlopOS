@@ -122,5 +122,13 @@ type_article :: fn(type : string) -> string {
     else if type == "Dir" {
         "a directory"
     }
-    else if type == "File" { "a file" } else if type == "ReadOnlyFile" { "a file to read" } else { "text" }
+    else if type == "File" {
+        "a file"
+    }
+    else if type == "ReadOnlyFile" {
+        "a file to read"
+    }
+    else {
+        "text"
+    }
 }

@@ -14,7 +14,9 @@ import usb_device from "../usb_device"
 /** The USB bus protocol, for the channels between a host controller's driver, which answers, and the supervisor. */
 UsbBus :: struct {}
 
-/** What the protocol says of itself: its name, its major version, and that the client's budget is lent per connection. */
+/**
+ * What the protocol says of itself: its name, its major version, and that the client's budget is lent per connection.
+ */
 PROTOCOL :: os.Protocol.{name = "usb_bus", major_version = 1, lending = .PerConnection}
 
 /** An interface found. */

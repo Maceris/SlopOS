@@ -69,9 +69,5 @@ save_history :: fn(shell : ptr[mut Shell], editor : ptr[terminal.LineEditor]) {
         }
         runtime.array_add(&contents, cast[u8](10))
     }
-    _ = os.write_entire_file_in(
-        directory,
-        HISTORY_FILE,
-        string_of_bytes(contents)
-    )
+    _ = os.write_entire_file_in(directory, HISTORY_FILE, string_of_bytes(contents))
 }

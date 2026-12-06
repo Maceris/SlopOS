@@ -451,7 +451,8 @@ scan_bus :: fn(state : ptr[mut Platform], bus : u8, parent : u32) {
     state.highest_bus = max(bus, state.highest_bus)
     for device in 0..<32 {
         for function in 0..<8 {
-            config :: state.ecam + cast[uintptr](pci.function_offset(&state.host, bus, cast[u8](device), cast[u8](function)))
+            config :: state.ecam
+                + cast[uintptr](pci.function_offset(&state.host, bus, cast[u8](device), cast[u8](function)))
             vendor :: mmio.read_u16_le(config, pci.VENDOR_ID)
             if vendor == pci.NO_VENDOR {
                 // A device without function 0 has none
@@ -628,7 +629,11 @@ place_bars :: fn(to : slop_os.DebugLog, state : ptr[mut Platform], index : usize
         }
     }
     if any && every {
-        mmio.write_u16_le(function.config, pci.COMMAND, mmio.read_u16_le(function.config, pci.COMMAND) | pci.COMMAND_MEMORY)
+        mmio.write_u16_le(
+            function.config,
+            pci.COMMAND,
+            mmio.read_u16_le(function.config, pci.COMMAND) | pci.COMMAND_MEMORY
+        )
     }
 }
 

@@ -30,10 +30,10 @@ O_TRUNC : i32 : 0o1000
 O_APPEND : i32 : 0o2000
 
 /** fcntl's commands, as fcntl.h has them, and F_SETFD's one flag. */
-F_GETFD : i32 : 1
-F_SETFD : i32 : 2
-F_GETFL : i32 : 3
-F_SETFL : i32 : 4
+F_GETFD    : i32 : 1
+F_SETFD    : i32 : 2
+F_GETFL    : i32 : 3
+F_SETFL    : i32 : 4
 FD_CLOEXEC : i64 : 1
 
 /** lseek's SEEK_SET: from the start. */
@@ -362,9 +362,18 @@ libc_fcntl #export #link_name("__libc_fcntl") #calling_convention(.c) :: fn(
         access :: match descriptor.kind {
             case .Input => cast[i32](0)
             case .Output => O_WRONLY
-            case _ => if descriptor.readable && descriptor.writable { O_RDWR } else if descriptor.writable { O_WRONLY } else { cast[i32](0) }
+            case _ => if descriptor.readable && descriptor.writable {
+                O_RDWR
+            }
+            else if descriptor.writable {
+                O_WRONLY
+            }
+            else {
+                cast[i32](0)
+            }
         }
-        return access | (if descriptor.append { O_APPEND } else { cast[i32](0) })
+        return access
+            | (if descriptor.append { O_APPEND } else { cast[i32](0) })
             | (if descriptor.nonblocking { O_NONBLOCK } else { cast[i32](0) })
     }
     if command == F_SETFL {

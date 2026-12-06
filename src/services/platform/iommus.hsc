@@ -237,7 +237,10 @@ register_scopes :: fn(
                     }
                 }
                 else if on_host(host, bus) {
-                    bus = mmio.read_u8(state.ecam + cast[uintptr](pci.function_offset(host, bus, device, function)), pci.SECONDARY_BUS)
+                    bus = mmio.read_u8(
+                        state.ecam + cast[uintptr](pci.function_offset(host, bus, device, function)),
+                        pci.SECONDARY_BUS
+                    )
                 }
                 else {
                     break
@@ -292,7 +295,9 @@ from_iommu_map :: fn(to : slop_os.DebugLog, platform : slop_os.Platform, state :
         region :: if devicetree.lists(compatible, "riscv,pci-iommu") {
             pci_iommu_registers(to, state, &tree, &iommu)
         }
-        else { devicetree.reg(&tree, &iommu, 0) or_else devicetree.Region.{} }
+        else {
+            devicetree.reg(&tree, &iommu, 0) or_else devicetree.Region.{}
+        }
         if region.size == 0 {
             continue
         }

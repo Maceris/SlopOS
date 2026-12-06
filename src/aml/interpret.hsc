@@ -198,12 +198,7 @@ package_end :: fn(cursor : ptr[mut Cursor]) -> Result[usize, Error] {
  * @return True for `\`, `^`, a dual or multiple name prefix, A to Z, or `_`.
  */
 starts_name :: fn(byte : u8) -> bool {
-    return byte == 0x5c
-        || byte == 0x5e
-        || byte == 0x2e
-        || byte == 0x2f
-        || (byte >= 'A' && byte <= 'Z')
-        || byte == '_'
+    return byte == 0x5c || byte == 0x5e || byte == 0x2e || byte == 0x2f || (byte >= 'A' && byte <= 'Z') || byte == '_'
 }
 
 /**
@@ -634,7 +629,18 @@ run_statement :: fn(
         bits : u64 = if opcode == 0x8a {
             32
         }
-        else if opcode == 0x8b { 16 } else if opcode == 0x8c { 8 } else if opcode == 0x8d { 1 } else { 64 }
+        else if opcode == 0x8b {
+            16
+        }
+        else if opcode == 0x8c {
+            8
+        }
+        else if opcode == 0x8d {
+            1
+        }
+        else {
+            64
+        }
         offset :: if opcode == 0x8d { index } else { index * 8 }
         return create_buffer_field(interpreter, frame, source, offset, bits, &name)
     }
@@ -823,10 +829,7 @@ run_extended_statement :: fn(
     if opcode == 0x22 {
         // Sleep, in milliseconds
         milliseconds :: evaluate_integer(interpreter, frame, cursor)?
-        interpreter.host.sleep(
-            interpreter.host.state,
-            min(milliseconds, interpreter.limits.sleep_milliseconds)
-        )
+        interpreter.host.sleep(interpreter.host.state, min(milliseconds, interpreter.limits.sleep_milliseconds))
         return .Ok(.Next)
     }
     if opcode == 0x21 {

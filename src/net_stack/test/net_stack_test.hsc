@@ -200,7 +200,12 @@ answer_dhcp :: fn(world : ptr[mut World], message : u8[]) {
     answer_kind :: if kind == net_stack.DHCP_DISCOVER {
         net_stack.DHCP_OFFER
     }
-    else if kind == net_stack.DHCP_REQUEST { net_stack.DHCP_ACK } else { cast[u8](0) }
+    else if kind == net_stack.DHCP_REQUEST {
+        net_stack.DHCP_ACK
+    }
+    else {
+        cast[u8](0)
+    }
     if answer_kind == 0 {
         return void
     }

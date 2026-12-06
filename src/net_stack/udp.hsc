@@ -260,14 +260,7 @@ take_datagram :: fn(stack : ptr[mut Stack], socket : u32, into : mut u8[]) -> Da
     for &datagram in stack.inbox {
         if datagram.socket == socket && socket != 0 {
             datagram.socket = 0
-            put_bytes(
-                into,
-                0,
-                view_of(
-                    &datagram.bytes[0],
-                    min(datagram.length, datagram.bytes.count)
-                )
-            )
+            put_bytes(into, 0, view_of(&datagram.bytes[0], min(datagram.length, datagram.bytes.count)))
             return DatagramFrom.{from = datagram.from, from_port = datagram.from_port, length = datagram.length}
         }
     }

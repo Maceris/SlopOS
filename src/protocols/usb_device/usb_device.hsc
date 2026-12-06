@@ -14,10 +14,15 @@ import slop_os from "std:os/slop_os"
  * endpoint's transfers run in order. Connections arrive on the interface's listener as Connects.
  */
 
-/** The USB device protocol, for the channels between a host controller's driver and the class driver of an interface. */
+/**
+ * The USB device protocol, for the channels between a host controller's driver and the class driver of an interface.
+ */
 UsbDevice :: struct {}
 
-/** What the protocol says of itself: its name, its major version, and that the client's budget is lent for each connection. */
+/**
+ * What the protocol says of itself: its name, its major version, and that the client's budget is lent for each
+ * connection.
+ */
 PROTOCOL :: os.Protocol.{name = "usb_device", major_version = 1, lending = .PerConnection}
 
 /** The most endpoints an interface's Info lists: 4, as the class drivers here use two at most. */
@@ -37,10 +42,10 @@ Speed :: enum #backed_by(u8) {
 
 /** What an endpoint moves, as its descriptor's bmAttributes bits 1:0 say. */
 EndpointKind :: enum #backed_by(u8) {
-    Control = 0,
+    Control     = 0,
     Isochronous = 1,
-    Bulk = 2,
-    Interrupt = 3,
+    Bulk        = 2,
+    Interrupt   = 3,
 }
 
 /** One of the interface's endpoints, from its descriptor. */
@@ -126,7 +131,9 @@ Status :: enum #backed_by(u32) {
     Stalled = 4,
     /** The transfer failed on the bus, or the controller said it failed. */
     DeviceError = 5,
-    /** The endpoint already has a request in flight, or every slot for one is taken: send it again once one's answered. */
+    /**
+     * The endpoint already has a request in flight, or every slot for one is taken: send it again once one's answered.
+     */
     Busy = 6,
     /** The device was unplugged; every request from now on is answered Gone. */
     Gone = 7,

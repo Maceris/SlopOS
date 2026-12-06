@@ -7,13 +7,13 @@ import dir from "std:os/slop_os/dir"
 import files from "std:os/slop_os/files"
 import lifecycle from "std:os/slop_os/lifecycle"
 import network from "std:os/slop_os/network"
-import sound from "../../protocols/sound"
 import process_manager from "std:os/slop_os/process_manager"
 import terminal as protocol from "std:os/slop_os/terminal"
 import schema from "std:schema"
 import strings from "std:strings"
 import text_buffer from "std:text_buffer"
 import programs from "../../protocols/programs"
+import sound from "../../protocols/sound"
 import shell_language as language from "../../shell_language"
 
 /*
@@ -792,8 +792,8 @@ is_text_list :: fn(manifest : ptr[schema.Schema], held : ptr[schema.Type]) -> bo
  * space between (--exit=-1), the list's first if it's where the list would begin. One argument alone whose value is a
  * list, a [list] or a $name holding one, is the list itself (unwrapped), so wc ["-l", "file"] still works; a text
  * alone, quoted or a name's, is the list's one item, as wc "my file.txt" gives ["my file.txt"]. The arguments
- * end where the call does, at | ; ) } ? & or `or`, which the shell's own syntax keeps; a word with one of those in it is
- * given as "text".
+ * end where the call does, at | ; ) } ? & or `or`, which the shell's own syntax keeps; a word with one of those in it
+ * is given as "text".
  *
  * It fails for a --name the program hasn't, but in a list of text, one given twice, one for the terminal or a
  * pipeline's input or output, one without a value after it, or more arguments than parameters to take them.
@@ -937,7 +937,8 @@ MAX_JOINED_WORD :: 512
  *
  * @param name The name, without its --.
  * @param after The word after it, which the parser took as one of its own.
- * @return "--", the name, then the word, on the heap, never freed; null past MAX_JOINED_WORD bytes or without the memory.
+ * @return "--", the name, then the word, on the heap, never freed; null past MAX_JOINED_WORD bytes or without the
+ *     memory.
  */
 joined_word :: fn(name : string, after : string) -> string? {
     if 2 + name.count + after.count > MAX_JOINED_WORD {

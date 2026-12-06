@@ -562,10 +562,7 @@ converted :: fn(
      * A buffer past the limit at 4 bytes a byte may still fit, as small bytes take fewer digits: what's written is
      * checked
      */
-    made :: temporary_bytes(
-        interpreter,
-        cast[u64](min(most, DECIMAL_STRING_BYTES))
-    )?
+    made :: temporary_bytes(interpreter, cast[u64](min(most, DECIMAL_STRING_BYTES)))?
     storage :: made.data
     count : usize = 0
     match value {

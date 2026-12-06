@@ -165,11 +165,20 @@ take_prompts :: fn(service : ptr[mut Service], into : ptr[mut os.Incoming]) {
                 }
                 kept := Asked.{kind = asked.kind, write = asked.write, keep = asked.keep, home = asked.home.end}
                 if asked.kind == .AddKey {
-                    kept.key_line_count = memory.copy(kept.key_line[0..<kept.key_line.count], os.items(into, asked.suggested))
+                    kept.key_line_count = memory.copy(
+                        kept.key_line[0..<kept.key_line.count],
+                        os.items(into, asked.suggested)
+                    )
                 }
-                kept.requester_count = memory.copy(kept.requester[0..<kept.requester.count], os.items(into, asked.requester))
+                kept.requester_count = memory.copy(
+                    kept.requester[0..<kept.requester.count],
+                    os.items(into, asked.requester)
+                )
                 kept.purpose_count = memory.copy(kept.purpose[0..<kept.purpose.count], os.items(into, asked.purpose))
-                kept.suggested_count = memory.copy(kept.suggested[0..<kept.suggested.count], os.items(into, asked.suggested))
+                kept.suggested_count = memory.copy(
+                    kept.suggested[0..<kept.suggested.count],
+                    os.items(into, asked.suggested)
+                )
                 each.ask = kept
                 each.asking = true
                 runtime.log_info(
@@ -202,7 +211,12 @@ take_prompts :: fn(service : ptr[mut Service], into : ptr[mut os.Incoming]) {
                     else if kept.kind == .AddKey {
                         "key added"
                     }
-                    else if kept.kind == .RemoveKey { "key removed" } else { "file" }
+                    else if kept.kind == .RemoveKey {
+                        "key removed"
+                    }
+                    else {
+                        "file"
+                    }
                 )
                 if i == service.active && !service.attention && service.setup == .Off {
                     use_active(service)
@@ -221,7 +235,10 @@ take_prompts :: fn(service : ptr[mut Service], into : ptr[mut os.Incoming]) {
  */
 append_asking :: fn(status : ptr[mut text_buffer.TextBuffer], asked : ptr[Asked]) {
     text_buffer.append(status, " │ ")
-    text_buffer.append(status, string_of_bytes(first_of(asked.requester[0..<asked.requester.count], asked.requester_count)))
+    text_buffer.append(
+        status,
+        string_of_bytes(first_of(asked.requester[0..<asked.requester.count], asked.requester_count))
+    )
     text_buffer.append(
         status,
         if asked.kind == .Directory {
@@ -254,7 +271,12 @@ append_asking :: fn(status : ptr[mut text_buffer.TextBuffer], asked : ptr[Asked]
         else if asked.kind == .AddKey {
             " asks to add a key that logs in as you"
         }
-        else if asked.kind == .RemoveKey { " asks to remove a key" } else { " asks for a file" }
+        else if asked.kind == .RemoveKey {
+            " asks to remove a key"
+        }
+        else {
+            " asks for a file"
+        }
     )
     text_buffer.append(status, ": Ctrl+Alt+Delete")
 }
@@ -271,7 +293,10 @@ enter_chooser :: fn(service : ptr[mut Service]) {
     asked :: &view(service).ask
     service.choosing = true
     service.chooser = Chooser.{}
-    service.chooser.filter_count = memory.copy(service.chooser.filter[0..<service.chooser.filter.count], first_of(asked.suggested[0..<asked.suggested.count], asked.suggested_count))
+    service.chooser.filter_count = memory.copy(
+        service.chooser.filter[0..<service.chooser.filter.count],
+        first_of(asked.suggested[0..<asked.suggested.count], asked.suggested_count)
+    )
     runtime.log_info(
         "choosing for %",
         string_of_bytes(first_of(asked.requester[0..<asked.requester.count], asked.requester_count))
@@ -616,7 +641,8 @@ items_of :: fn(service : ptr[mut Service], items : ptr[mut Item[CHOOSER_ENTRIES 
             break
         }
         name :: first_of(entry.name[0..<entry.name.count], entry.count)
-        if (asked.kind == .Directory && !entry.directory) || !strings.contains(string_of_bytes(name), string_of_bytes(filter)) {
+        if (asked.kind == .Directory && !entry.directory)
+            || !strings.contains(string_of_bytes(name), string_of_bytes(filter)) {
             continue
         }
         exact = exact || slices.equal(name, filter)
@@ -689,7 +715,10 @@ draw_chooser :: fn(service : ptr[mut Service]) {
     screen.write_at(panel, 1, 2, if asked.kind == .Directory { "Choose a directory" } else { "Choose a file" }, bold)
     storage : u8[256]
     line := text_buffer.make(storage)
-    text_buffer.append(&line, string_of_bytes(first_of(asked.requester[0..<asked.requester.count], asked.requester_count)))
+    text_buffer.append(
+        &line,
+        string_of_bytes(first_of(asked.requester[0..<asked.requester.count], asked.requester_count))
+    )
     text_buffer.append(&line, if asked.kind == .Directory { " asks for a directory" } else { " asks for a file" })
     text_buffer.append(&line, if asked.write { " it may write, " } else { " it may read, " })
     text_buffer.append(&line, string_of_bytes(first_of(asked.purpose[0..<asked.purpose.count], asked.purpose_count)))

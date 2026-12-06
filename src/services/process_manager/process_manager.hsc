@@ -2,10 +2,11 @@
  * The process manager (decisions/0012, 0058, 0067, 0071, 0195): makes a process for each program it loads, paid for by
  * the requester's budget, and gives the requester its owning handle, so a program is the requester's and outlives the
  * manager; but with the rights to watch it and end it, and to read it only where the Load asks, never to start
- * threads in it or give it handles, which only the manager does, as it builds it (18a). Its protocol is std's (std/os/slop_os/process_manager). It serves clients, the listener the
- * root task connects through, and each connection a client sends it in a Connect; each Load gets a Response.
- * The entropy service gives each program its seed, and the randomness that places its parts; it's reached through a
- * connector the root task serves, and dialed again if it's started again (decisions/0140).
+ * threads in it or give it handles, which only the manager does, as it builds it (18a). Its protocol is std's
+ * (std/os/slop_os/process_manager). It serves clients, the listener the root task connects through, and each connection
+ * a client sends it in a Connect; each Load gets a Response. The entropy service gives each program its seed, and the
+ * randomness that places its parts; it's reached through a connector the root task serves, and dialed again if it's
+ * started again (decisions/0140).
  */
 package process_manager
 
@@ -48,7 +49,9 @@ Manager :: struct {
     port : slop_os.Port,
     /** The clients: the listener, and each connection a Connect brought. */
     clients : service_kit.Clients,
-    /** Whether each client, by index, is a steering connection, or the steering listener, which Steer is answered on. */
+    /**
+     * Whether each client, by index, is a steering connection, or the steering listener, which Steer is answered on.
+     */
     steering : bool[service_kit.MAX_CLIENTS],
     /** The programs it loaded that may still run, each pruned once its process is gone. */
     records : Record[..],
@@ -414,8 +417,13 @@ load :: fn(manager : ptr[mut Manager], request : ptr[protocol.Load], into : ptr[
         return .NotLoaded(.NoCpuBudget)
     }
     if cast[slop_os.Handle](request.watch_port) != slop_os.NO_HANDLE
-        && (slop_os.port_bind(request.watch_port, request.watch_key, cast[slop_os.Handle](process),
-            slop_os.SIGNAL_TERMINATED, .Once) is_error) {
+        && (slop_os.port_bind(
+            request.watch_port,
+            request.watch_key,
+            cast[slop_os.Handle](process),
+            slop_os.SIGNAL_TERMINATED,
+            .Once
+        ) is_error) {
         return .NotLoaded(.NoWatch)
     }
     if cast[slop_os.Handle](request.intercept_port) != slop_os.NO_HANDLE {
@@ -426,8 +434,12 @@ load :: fn(manager : ptr[mut Manager], request : ptr[protocol.Load], into : ptr[
             request.intercept_key,
             calls,
             request.intercept_points
-        ) or_return .NotLoaded(.NoWatch)
-        made.space = cast[slop_os.AddressSpace](slop_os.handle_duplicate(cast[slop_os.Handle](space), slop_os.RIGHT_TRANSFER)
+        )
+            or_return .NotLoaded(.NoWatch)
+        made.space = cast[slop_os.AddressSpace](slop_os.handle_duplicate(
+            cast[slop_os.Handle](space),
+            slop_os.RIGHT_TRANSFER
+        )
             or_return .NotLoaded(.NoMemory))
     }
     // The space's handle goes to the program as it's built: the manager's own, kept for Steer
@@ -455,10 +467,11 @@ load :: fn(manager : ptr[mut Manager], request : ptr[protocol.Load], into : ptr[
                 && (any_call || (request.intercept_points & ~faults) != 0)
             keep(manager, process, kept_space, made.intercept, executable, stops)
             if cast[slop_os.Handle](made.intercept) != slop_os.NO_HANDLE {
-                made.intercept = cast[slop_os.Intercept](
-                    slop_os.handle_duplicate(cast[slop_os.Handle](made.intercept), cast[slop_os.Rights](INTERCEPT_GIVEN))
-                        or_else slop_os.NO_HANDLE
+                made.intercept = cast[slop_os.Intercept](slop_os.handle_duplicate(
+                    cast[slop_os.Handle](made.intercept),
+                    cast[slop_os.Rights](INTERCEPT_GIVEN)
                 )
+                    or_else slop_os.NO_HANDLE)
             }
             // The requester's from now on, to watch, end and read as it asked, never to start threads in
             kept :: cast[slop_os.Rights](GIVEN_RIGHTS | (cast[u32](request.rights) & ASKABLE_RIGHTS))
@@ -486,7 +499,12 @@ load :: fn(manager : ptr[mut Manager], request : ptr[protocol.Load], into : ptr[
                 if error == .NotAProgram {
                     protocol.LoadStatus.NotAProgram
                 }
-                else if error == .NoMemory { protocol.LoadStatus.NoMemory } else { protocol.LoadStatus.Failed }
+                else if error == .NoMemory {
+                    protocol.LoadStatus.NoMemory
+                }
+                else {
+                    protocol.LoadStatus.Failed
+                }
             )
         }
     }
@@ -562,11 +580,13 @@ identity_of :: fn(record : ptr[Record]) -> protocol.Response {
     process :: slop_os.handle_duplicate(
         cast[slop_os.Handle](record.process),
         cast[slop_os.Rights](cast[u32](slop_os.RIGHT_PROCESS_INSPECT) | cast[u32](slop_os.RIGHT_TRANSFER))
-    ) or_return protocol.Response.NotSteered(.Failed)
+    )
+        or_return protocol.Response.NotSteered(.Failed)
     executable :: slop_os.handle_duplicate(
         cast[slop_os.Handle](record.executable),
         cast[slop_os.Rights](cast[u32](slop_os.RIGHT_MEMORY_READ) | cast[u32](slop_os.RIGHT_TRANSFER))
-    ) or_else slop_os.NO_HANDLE
+    )
+        or_else slop_os.NO_HANDLE
     if executable == slop_os.NO_HANDLE {
         _ = slop_os.handle_close(process)
         return .NotSteered(.Failed)
@@ -667,7 +687,8 @@ steer :: fn(manager : ptr[mut Manager], asked : protocol.Steer) -> protocol.Resp
     }
     found := manager.records.count
     for record, i in manager.records {
-        if slop_os.handle_same(cast[slop_os.Handle](record.process), cast[slop_os.Handle](asked.process)) or_else false {
+        if slop_os.handle_same(cast[slop_os.Handle](record.process), cast[slop_os.Handle](asked.process))
+            or_else false {
             found = i
         }
     }
@@ -694,9 +715,11 @@ steer :: fn(manager : ptr[mut Manager], asked : protocol.Steer) -> protocol.Resp
     given := protocol.Steering.{
         intercept = cast[slop_os.Intercept](slop_os.NO_HANDLE),
         process = cast[slop_os.Process](slop_os.NO_HANDLE),
-        space = cast[slop_os.AddressSpace](
-            slop_os.handle_duplicate(cast[slop_os.Handle](record.space), slop_os.RIGHT_TRANSFER) or_else slop_os.NO_HANDLE
-        ),
+        space = cast[slop_os.AddressSpace](slop_os.handle_duplicate(
+            cast[slop_os.Handle](record.space),
+            slop_os.RIGHT_TRANSFER
+        )
+            or_else slop_os.NO_HANDLE),
     }
     match slop_os.handle_duplicate(cast[slop_os.Handle](record.process), cast[slop_os.Rights](STEERING_RIGHTS)) {
         case Ok(copy) => given.process = cast[slop_os.Process](copy)
@@ -709,10 +732,11 @@ steer :: fn(manager : ptr[mut Manager], asked : protocol.Steer) -> protocol.Resp
         given.intercept = attached
     }
     else if cast[slop_os.Handle](record.intercept) != slop_os.NO_HANDLE {
-        given.intercept = cast[slop_os.Intercept](
-            slop_os.handle_duplicate(cast[slop_os.Handle](record.intercept), cast[slop_os.Rights](STEERING_INTERCEPT))
-                or_else slop_os.NO_HANDLE
+        given.intercept = cast[slop_os.Intercept](slop_os.handle_duplicate(
+            cast[slop_os.Handle](record.intercept),
+            cast[slop_os.Rights](STEERING_INTERCEPT)
         )
+            or_else slop_os.NO_HANDLE)
     }
     record.steered = true
     log_line.write(manager.log, "process manager: a program steered, on the user's say")

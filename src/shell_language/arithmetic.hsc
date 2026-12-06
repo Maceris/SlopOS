@@ -191,7 +191,12 @@ calculate :: fn(operator : string, left : Value, right : Value) -> Result[Value,
                 else if operator == "-" {
                     subtracted(a, b)
                 }
-                else if operator == "*" { multiplied(a, b) } else { divided(a, b) }
+                else if operator == "*" {
+                    multiplied(a, b)
+                }
+                else {
+                    divided(a, b)
+                }
                 return .Ok(.Int(result or_return .Error(TOO_BIG)))
             }
             case Size(b) => if operator == "*" && a >= 0 {

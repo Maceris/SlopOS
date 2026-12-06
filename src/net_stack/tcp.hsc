@@ -318,15 +318,15 @@ Segment :: struct {
     flags            : u8,
     window           : u32,
     /** Where its data is in the segment, and how long. */
-    data_at        : usize,
-    data_length    : usize,
-    mss            : u32,
-    window_scale   : i32,
-    sack_permitted : bool,
-    has_timestamps : bool,
-    ts_value       : u32,
-    ts_echo        : u32,
-    sacks          : SackBlock[SACK_BLOCKS],
+    data_at                          : usize,
+    data_length                      : usize,
+    mss                              : u32,
+    window_scale                     : i32,
+    sack_permitted                   : bool,
+    has_timestamps                   : bool,
+    ts_value                         : u32,
+    ts_echo                          : u32,
+    sacks                            : SackBlock[SACK_BLOCKS],
     sack_count #at_most(sacks.count) : usize,
 }
 
@@ -2329,7 +2329,12 @@ retransmit :: fn(stack : ptr[mut Stack], tcb : ptr[mut Tcb]) {
     tries :: if tcb.state == .SynReceived {
         cast[u32](PASSIVE_SYN_TRIES)
     }
-    else if syn { cast[u32](SYN_TRIES) } else { cast[u32](DATA_TRIES) }
+    else if syn {
+        cast[u32](SYN_TRIES)
+    }
+    else {
+        cast[u32](DATA_TRIES)
+    }
     if tcb.retries > tries {
         send_reset(stack, tcb.remote, tcb.local_port, tcb.remote_port, tcb.snd_nxt)
         end_tcb(stack, tcb, .TimedOut)

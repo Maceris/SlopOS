@@ -393,6 +393,12 @@ the builtin types, constants, keywords and builtin and runtime functions; and th
 rule B9 keeps a literal of unnamed items written several to a line over several lines (a matrix by rows, a byte table
 in groups) as it is written, so formatting SlopOS may now keep row-style literals it used to spread one item per
 line. No SlopOS change was needed (unit tests 26/26).
+A dry run of that hemera-format over SlopOS found two layout bugs, fixed in Hemera 4c3e28fb (2026-12-06): an
+`if`/`else if` chain that had to break put its last `else if … else` on one line while the branches above stayed
+broken (vt's `ss3_key`, xhci's speed field), and a comment line past 120 columns was broken alone, leaving a lone word
+like ` * is` before the paragraph's next line. A chain now breaks as a whole, and a comment's overflow joins the rest of
+its paragraph. SlopOS was then formatted with it (154 files): lines past 120 broken, runs of declarations aligned at
+their `:`, imports sorted, and lines that fit since the cast and min/max cleanups joined.
 
 ## 4. Features That Look Like a Strong Fit
 

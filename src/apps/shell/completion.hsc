@@ -98,11 +98,7 @@ ends_word :: fn(byte : u8) -> bool {
  * @return True for | ; ( { and a line break.
  */
 ends_command :: fn(byte : u8) -> bool {
-    return byte == '|'
-        || byte == ';'
-        || byte == '('
-        || byte == '{'
-        || byte == 10
+    return byte == '|' || byte == ';' || byte == '(' || byte == '{' || byte == 10
 }
 
 /**
@@ -427,7 +423,9 @@ complete_paths :: fn(shell : ptr[mut Shell], prefix : string, into : ptr[mut ter
             case Listed(entry) => {
                 bytes :: os.items(&listed, entry.name)
                 name :: string_of_bytes(bytes)
-                if name.count > 0 && strings.starts_with(name, typed) && (typed.count > 0 || slice_of(name, 0, 1) != ".") {
+                if name.count > 0
+                    && strings.starts_with(name, typed)
+                    && (typed.count > 0 || slice_of(name, 0, 1) != ".") {
                     folder :: entry.kind == .Directory
                     offer(
                         into,

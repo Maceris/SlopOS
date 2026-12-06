@@ -293,10 +293,20 @@ name_of :: fn(info : ptr[compiler.TypeInfo]) -> string {
         case .ENUM => cast[ptr[compiler.TypeInfoEnum]](info).name
         case .UNION => union_name(cast[ptr[compiler.TypeInfoUnion]](info))
         case .INTEGER => integer_name(cast[ptr[compiler.TypeInfoInteger]](info))
-        case .BOOLEAN => if info.size == 1 { "bool" } else { line("b%", info.size * 8) }
+        case .BOOLEAN => if info.size == 1 {
+            "bool"
+        }
+        else {
+            line("b%", info.size * 8)
+        }
         case .CHAR => "char"
         case .FLOAT => line("f%", info.size * 8)
-        case .STRING => if cast[ptr[compiler.TypeInfoString]](info).is_raw { "cstring" } else { "string" }
+        case .STRING => if cast[ptr[compiler.TypeInfoString]](info).is_raw {
+            "cstring"
+        }
+        else {
+            "string"
+        }
         case .POINTER => pointer_name(cast[ptr[compiler.TypeInfoPointer]](info))
         case .ARRAY => array_name(cast[ptr[compiler.TypeInfoArray]](info))
         case .FUNCTION => function_name(cast[ptr[compiler.TypeInfoFunction]](info))
@@ -473,10 +483,18 @@ define :: fn(lines : ptr[mut string[..]], info : ptr[compiler.TypeInfo]) {
             add(lines, line("type %1 : struct size %2 align %3%4", layout.name, info.size, layout.alignment, packed))
             for member, i in layout.members {
                 bounded :: if member.has_at_most { line(" at_most %", member.at_most) } else { "" }
-                add(lines, line(
-                    "type %1 field %2{04} %3 offset %4 : %5%6", layout.name, i, member.name, member.offset,
-                    name_of(member.member_type), bounded
-                ))
+                add(
+                    lines,
+                    line(
+                        "type %1 field %2{04} %3 offset %4 : %5%6",
+                        layout.name,
+                        i,
+                        member.name,
+                        member.offset,
+                        name_of(member.member_type),
+                        bounded
+                    )
+                )
             }
         }
         case .ENUM => {

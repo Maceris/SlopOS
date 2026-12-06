@@ -8,10 +8,10 @@
 package play
 
 import runtime from "base:runtime"
+import audio as pcm from "std:audio"
 import os from "std:os"
 import slop_os from "std:os/slop_os"
 import dir from "std:os/slop_os/dir"
-import audio as pcm from "std:audio"
 import sound as sound_protocol from "../../protocols/sound"
 
 /** What was played. */
@@ -41,10 +41,10 @@ PlayError :: union {
 
 /** The stream being played: its connection and port, its ring's layout, and where the ring's mapped. */
 Stream :: struct {
-    end : slop_os.Channel,
-    port : slop_os.Port,
+    end    : slop_os.Channel,
+    port   : slop_os.Port,
     opened : sound_protocol.Opened,
-    ring : u64,
+    ring   : u64,
 }
 
 /**
@@ -58,7 +58,11 @@ Stream :: struct {
  * @error NotWav The file isn't a WAV file, or is one of a format it doesn't play.
  * @error Failed The audio service refused the stream, as without a sound device, or its connection failed.
  */
-main :: fn(file : string, here : os.Channel[dir.Dir], sound : os.Channel[sound_protocol.Sound]) -> Result[Played, PlayError] {
+main :: fn(
+    file : string,
+    here : os.Channel[dir.Dir],
+    sound : os.Channel[sound_protocol.Sound]
+) -> Result[Played, PlayError] {
     problem :: Problem.{parameter = os.ParameterName.{name = "file"}}
     directory, opened :: os.directory_on(here.end)
     if opened != null {
@@ -72,8 +76,14 @@ main :: fn(file : string, here : os.Channel[dir.Dir], sound : os.Channel[sound_p
         case Ok(read) => read
         case Error(error) => return .Error(.NotWav(problem))
     }
-    format :: sound_protocol.Format.{sample = cast[u8](wav.format.sample), rate = wav.format.rate, channels = wav.format.channels}
-    if format.rate < sound_protocol.MIN_RATE || format.rate > sound_protocol.MAX_RATE || format.channels > sound_protocol.MAX_CHANNELS {
+    format :: sound_protocol.Format.{
+        sample = cast[u8](wav.format.sample),
+        rate = wav.format.rate,
+        channels = wav.format.channels,
+    }
+    if format.rate < sound_protocol.MIN_RATE
+        || format.rate > sound_protocol.MAX_RATE
+        || format.channels > sound_protocol.MAX_CHANNELS {
         return .Error(.NotWav(problem))
     }
     stream := open(sound.end, format) or_return .Error(.Failed)
@@ -87,7 +97,12 @@ main :: fn(file : string, here : os.Channel[dir.Dir], sound : os.Channel[sound_p
  *
  * @return Whether it came, in into.
  */
-call :: fn(end : slop_os.Channel, port : slop_os.Port, out : ptr[mut os.Outgoing], into : ptr[mut os.Incoming]) -> bool {
+call :: fn(
+    end : slop_os.Channel,
+    port : slop_os.Port,
+    out : ptr[mut os.Outgoing],
+    into : ptr[mut os.Incoming]
+) -> bool {
     if sound_protocol.send_request(end, port, out) is_some {
         return false
     }

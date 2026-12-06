@@ -47,10 +47,10 @@ root_refusal :: fn(server : ptr[Server], index : usize) -> files.FileError? {
  * @param index The asking connection's slot; one that may not (root_refusal) is refused.
  * @param schema The schema's bytes, from the request; only read.
  * @param field The field's name's bytes, from the request; only read.
- * @return Declared with its number; Failed with NotVolumeRoot or ReadOnly from a connection that may not (root_refusal),
- *     WrongType for a schema or field it can't be of, NoSpace when the volume keeps as many as it can, NoMemory
- *     without the memory to read the schema, work out its hash or make a node, or why the volume couldn't be read or
- *     changed.
+ * @return Declared with its number; Failed with NotVolumeRoot or ReadOnly from a connection that may not
+ *     (root_refusal), WrongType for a schema or field it can't be of, NoSpace when the volume keeps as many as it can,
+ *     NoMemory without the memory to read the schema, work out its hash or make a node, or why the volume couldn't be
+ *     read or changed.
  */
 declared :: fn(server : ptr[mut Server], index : usize, schema : u8[], field : u8[]) -> dir.Response {
     match root_refusal(server, index) {

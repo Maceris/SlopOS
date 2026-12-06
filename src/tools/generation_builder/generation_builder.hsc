@@ -87,7 +87,8 @@ main :: fn() -> int {
     }
     // The store's root, which the store builder wrote as hex
     root_storage : u8[1024]
-    root_text :: os.read_entire_file(strings.concat_into(root_storage, string.[argument(arguments, base + 1), "/root"])) or_else ""
+    root_text :: os.read_entire_file(strings.concat_into(root_storage, string.[argument(arguments, base + 1), "/root"]))
+        or_else ""
     made.store_root = bundle.from_hex(root_text) or_else bundle.Hash.{}
     made.kernel = put(esp, argument(arguments, base + 5)) or_return 4
     for i in base + 6..<arguments.count {
@@ -135,7 +136,10 @@ main :: fn() -> int {
         rescue.state = generations.STATE_RECOVERY
         rescue.number = generations.RECOVERY_NUMBER
         if os.write_entire_file(
-            strings.concat_into(path_storage, string.[esp, "/", generations.record_path(rescue.number, &record_storage)]),
+            strings.concat_into(
+                path_storage,
+                string.[esp, "/", generations.record_path(rescue.number, &record_storage)]
+            ),
             bit_cast[string](generations.bytes_of(&rescue))
         )
             != null {
@@ -176,7 +180,9 @@ stage :: fn(arguments : string[]) -> int {
         return 3
     }
     root_storage : u8[1024]
-    made.store_root = bundle.from_hex(os.read_entire_file(strings.concat_into(root_storage, string.[store, "/root"])) or_else "")
+    made.store_root = bundle.from_hex(
+        os.read_entire_file(strings.concat_into(root_storage, string.[store, "/root"])) or_else ""
+    )
         or_else bundle.Hash.{}
     // The store keeps objects as objects/<hex>, as the ESP does under boot/
     made.kernel = put_in(store, "/objects/", argument(arguments, 7)) or_return 4
@@ -225,7 +231,10 @@ put_in :: fn(folder : string, objects : string, path : string) -> bundle.Hash? {
     folder_storage : u8[1024]
     path_storage : u8[1024]
     if os.write_entire_file(
-        strings.concat_into(path_storage, string.[strings.concat_into(folder_storage, string.[folder, objects]), bundle.hex(hash, &hex_storage)]),
+        strings.concat_into(
+            path_storage,
+            string.[strings.concat_into(folder_storage, string.[folder, objects]), bundle.hex(hash, &hex_storage)]
+        ),
         contents
     )
         != null {
@@ -252,7 +261,10 @@ pin_library :: fn(store : string, path : string) -> bool {
     name :: file_name(path)
     stem :: name.count - ".library".count
     pin_storage : u8[1024]
-    pin :: strings.concat_into(pin_storage, string.[pins, "/library_", if stem <= name.count { name[0..<stem] } else { name }])
+    pin :: strings.concat_into(
+        pin_storage,
+        string.[pins, "/library_", if stem <= name.count { name[0..<stem] } else { name }]
+    )
     hex_storage : u8[64]
     return os.write_entire_file(pin, bundle.hex(hash, &hex_storage)) == null
 }
@@ -275,7 +287,10 @@ put :: fn(esp : string, path : string) -> bundle.Hash? {
     hash :: bundle.hash_of(bit_cast[u8[]](contents))
     object_storage : u8[128]
     path_storage : u8[1024]
-    if os.write_entire_file(strings.concat_into(path_storage, string.[esp, "/", generations.object_path(hash, &object_storage)]), contents)
+    if os.write_entire_file(
+        strings.concat_into(path_storage, string.[esp, "/", generations.object_path(hash, &object_storage)]),
+        contents
+    )
         != null {
         runtime.log_error("generation_builder: can't write %'s object", path)
         return null

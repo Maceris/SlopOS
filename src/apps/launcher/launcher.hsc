@@ -20,8 +20,8 @@ import forms from "../../forms"
 import gui_kit from "../../gui_kit"
 import gui_programs from "../../gui_programs"
 import programs from "../../protocols/programs"
-import surface from "../../protocols/surface"
 import sound as sound_protocol from "../../protocols/sound"
+import surface from "../../protocols/surface"
 
 /** The most programs and commands it lists, together. */
 MAX_LISTED :: 128

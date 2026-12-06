@@ -245,8 +245,7 @@ device_memory_reads_its_device_and_false_iommus_are_refused #test :: fn(t : ptr[
     mapped :: slop_os.memory_map(registers, space, device_at, 0, PAGE, slop_os.PROTECTION_READ)
     testing.expect_ok(t, mapped, "device memory maps")
     if mapped is_ok {
-        found :: cast[u64](mmio.read_u32(cast[uintptr](device_at), DEVICE_ID_OFFSET)
-            >> DEVICE_ID_SHIFT)
+        found :: cast[u64](mmio.read_u32(cast[uintptr](device_at), DEVICE_ID_OFFSET) >> DEVICE_ID_SHIFT)
         testing.expect_eq(
             t,
             found,

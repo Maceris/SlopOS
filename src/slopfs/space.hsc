@@ -191,7 +191,12 @@ charge :: fn(space : ptr[mut Space], owner : u64, blocks : u64, adding : bool) {
             account.used = if adding {
                 account.used + blocks
             }
-            else if account.used > blocks { account.used - blocks } else { 0 }
+            else if account.used > blocks {
+                account.used - blocks
+            }
+            else {
+                0
+            }
             return void
         }
     }

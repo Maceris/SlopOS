@@ -339,7 +339,12 @@ help_script :: fn(shell : ptr[mut Shell], name : string, parameters : ptr[Node][
         else if type == "bool" {
             ", false if not given"
         }
-        else if parameter.text == "here" && type == "Dir" { ", the shell's directory if not given" } else { "" }
+        else if parameter.text == "here" && type == "Dir" {
+            ", the shell's directory if not given"
+        }
+        else {
+            ""
+        }
         say(shell, message("  --%1 (%2%3)", parameter.text, if type.count > 0 { type } else { "any type" }, default))
     }
     if parameters.count == 0 {
@@ -385,7 +390,12 @@ help_function :: fn(shell : ptr[mut Shell], function : ptr[Node]) {
         default :: if parameter.children.count > 0 {
             ", with a default"
         }
-        else if type == "bool" { ", false if not given" } else { "" }
+        else if type == "bool" {
+            ", false if not given"
+        }
+        else {
+            ""
+        }
         say(shell, message("  --%1 (%2%3)", parameter.text, if type.count > 0 { type } else { "any type" }, default))
     }
     if !taken {

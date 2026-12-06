@@ -81,12 +81,7 @@ attach_debugged :: fn(shell : ptr[mut Shell], tree #escaping : ptr[Node]) -> Res
         case _ => return error_at(tree.at, message("debugging % was refused, or it isn't running", name))
     }
     program_bytes :: os.items(&into, attached.program)
-    program :: if program_bytes.count > 0 {
-        message("%", string_of_bytes(program_bytes))
-    }
-    else {
-        name
-    }
+    program :: if program_bytes.count > 0 { message("%", string_of_bytes(program_bytes)) } else { name }
     // The call it's debugged through: its program's file for the symbols program, and what it was given
     named := runtime.new(Node)
     named^ = Node.{kind = .Call, at = tree.at, text = program}

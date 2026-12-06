@@ -84,8 +84,16 @@ indexes_answer_queries_and_live_queries_follow_commits #test :: fn(t : ptr[mut t
     testing.expect_eq(t, (found_beneath or_else os.IndexFound.{}).number, level, "an index is found beneath the root")
     either := os.Predicate.{}
     defer os.free_predicate(&either)
-    testing.require_none(t, os.where_number[QueryNote](notes, &either, "level", .Equal, 1), "a comparison is made beneath the root")?
-    testing.require_none(t, os.where_number[QueryNote](notes, &either, "level", .Less, 3), "a second comparison is made")?
+    testing.require_none(
+        t,
+        os.where_number[QueryNote](notes, &either, "level", .Equal, 1),
+        "a comparison is made beneath the root"
+    )?
+    testing.require_none(
+        t,
+        os.where_number[QueryNote](notes, &either, "level", .Less, 3),
+        "a second comparison is made"
+    )?
     os.negate(&either)
     os.either(&either)
     asking_either :: os.query_in(notes, &either)
@@ -99,7 +107,11 @@ indexes_answer_queries_and_live_queries_follow_commits #test :: fn(t : ptr[mut t
     testing.require(t, synced(system.end, port), "the long notes commit")?
     long := os.Predicate.{}
     defer os.free_predicate(&long)
-    testing.require_none(t, os.where_text[QueryNote](notes, &long, "title", .Equal, LONG_TWO), "a long text is compared")?
+    testing.require_none(
+        t,
+        os.where_text[QueryNote](notes, &long, "title", .Equal, LONG_TWO),
+        "a long text is compared"
+    )?
     asking_long :: os.query_in(notes, &long)
     found_long := testing.require_ok(t, asking_long, "a query of a long text is answered")?
     defer os.free_matches(&found_long)

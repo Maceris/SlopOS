@@ -768,7 +768,11 @@ mask_wired :: fn(controller : ptr[mut InterruptController], line : u32) {
             break
         }
         enable :: PLIC_ENABLE + cast[uintptr](system.harts[i].plic_context) * 0x80 + cast[uintptr](line / 32) * 4
-        mmio.write_u32(controller.registers, enable, mmio.read_u32(controller.registers, enable) & ~(cast[u32](1) << (line % 32)))
+        mmio.write_u32(
+            controller.registers,
+            enable,
+            mmio.read_u32(controller.registers, enable) & ~(cast[u32](1) << (line % 32))
+        )
     }
 }
 
@@ -801,7 +805,11 @@ unmask_wired :: fn(controller : ptr[mut InterruptController], line : u32) {
     }
     hart :: hart_of(system, hart_id) or_return void
     enable :: PLIC_ENABLE + cast[uintptr](hart.plic_context) * 0x80 + cast[uintptr](line / 32) * 4
-    mmio.write_u32(controller.registers, enable, mmio.read_u32(controller.registers, enable) | (cast[u32](1) << (line % 32)))
+    mmio.write_u32(
+        controller.registers,
+        enable,
+        mmio.read_u32(controller.registers, enable) | (cast[u32](1) << (line % 32))
+    )
 }
 
 /** A hart ID no hart has, for a line with no route. */
@@ -915,7 +923,12 @@ msi_doorbell :: fn() -> arch_interface.MsiDoorbell? {
         lowest = min(file, lowest)
     }
     // With groups, each group's files are as far past the lowest group's as its number says, group_stride each
-    group_stride :: if system.imsic_group_bits == 0 { cast[u64](0) } else { cast[u64](1) << cast[u64](system.imsic_group_shift) }
+    group_stride :: if system.imsic_group_bits == 0 {
+        cast[u64](0)
+    }
+    else {
+        cast[u64](1) << cast[u64](system.imsic_group_shift)
+    }
     pages := cast[u64](1)
     groups := cast[u64](1)
     for i in 0..<cast[usize](system.hart_count) {
@@ -1008,4 +1021,3 @@ pend_test_line :: fn(system : ptr[ArchSystem]) {
     write_register(system.console, UART_INTERRUPT_ENABLE, 0)
     write_register(system.console, UART_INTERRUPT_ENABLE, UART_TRANSMIT_INTERRUPT)
 }
-

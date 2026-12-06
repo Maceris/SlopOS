@@ -3,8 +3,8 @@
  * test runs too: stdio's streams, file descriptors, stat, rename, a directory listed and removed, all beneath it. It
  * leaves libc_words.txt there, for wc's part of the boot test. Its stdout is the shell's terminal, and its logger's
  * records reach the log service under its name, as every program the shell runs has its own (decisions/0202, 21f),
- * so it logs how the C ended too (but for exit's, which ends the process there); it links test_libc's C library, which tools/c_libraries.py builds from
- * src/tests/test_libc/c.
+ * so it logs how the C ended too (but for exit's, which ends the process there); it links test_libc's C library, which
+ * tools/c_libraries.py builds from src/tests/test_libc/c.
  */
 package test_libc_files
 

@@ -541,9 +541,7 @@ explicit_integer :: fn(text : u8[]) -> u64 {
         }
         start += 1
     }
-    if start + 1 < text.count
-        && text[start] == '0'
-        && (text[start + 1] == 'x' || text[start + 1] == 'X') {
+    if start + 1 < text.count && text[start] == '0' && (text[start + 1] == 'x' || text[start + 1] == 'X') {
         return hexadecimal(text[start..<text.count])
     }
     number : u64 = 0

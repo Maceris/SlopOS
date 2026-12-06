@@ -100,7 +100,9 @@ ArchCpu :: struct #align(64) {
     loaded : DebugRegisters,
 }
 
-/** How many triggers a thread may have at once: one for each of slop_os.DEBUG_SLOTS, and its step's two (a branch's). */
+/**
+ * How many triggers a thread may have at once: one for each of slop_os.DEBUG_SLOTS, and its step's two (a branch's).
+ */
 TRIGGER_ENTRIES :: 6
 
 /**

@@ -239,7 +239,12 @@ map_image :: fn(kernel : ptr[mut Kernel], image : ptr[boot_info.KernelImage], ma
         protection :: if segment.writable {
             arch_interface.Protection.ReadWrite
         }
-        else if segment.executable { arch_interface.Protection.ReadExecute } else { arch_interface.Protection.Read }
+        else if segment.executable {
+            arch_interface.Protection.ReadExecute
+        }
+        else {
+            arch_interface.Protection.Read
+        }
         // Its code guarded, as it's built with landing pads (decisions/0186, Hd)
         mapping :: arch_interface.Mapping.{
             protection = protection,

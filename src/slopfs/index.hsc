@@ -535,7 +535,8 @@ next_index :: fn(volume : ptr[mut Volume], from : u64) -> Result[NumberedIndex?,
         &volume.tree,
         key_of(0, .IndexDecl, from),
         view_of(cast[ptr[mut u8]](&found.record), size_of(IndexRecord))
-    )? or_return .Ok(null)
+    )?
+        or_return .Ok(null)
     if at.key.object != 0 || at.key.kind != cast[u8](RecordKind.IndexDecl) {
         return .Ok(null)
     }
@@ -562,7 +563,8 @@ index_record :: fn(volume : ptr[mut Volume], number : u64) -> Result[IndexRecord
         &volume.tree,
         key_of(0, .IndexDecl, number),
         view_of(cast[ptr[mut u8]](&record), size_of(IndexRecord))
-    )? or_return .Ok(null)
+    )?
+        or_return .Ok(null)
     if bytes != size_of(IndexRecord) {
         return .Error(.Corrupt)
     }

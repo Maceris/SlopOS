@@ -69,12 +69,12 @@ LINK_WAIT : u64 : 200_000_000
 HUB_POLL : u64 : 5_000_000
 
 // Capability registers (§5.3)
-CAPLENGTH : uintptr : 0x00
+CAPLENGTH  : uintptr : 0x00
 HCSPARAMS1 : uintptr : 0x04
 HCSPARAMS2 : uintptr : 0x08
 HCCPARAMS1 : uintptr : 0x10
-DBOFF : uintptr : 0x14
-RTSOFF : uintptr : 0x18
+DBOFF      : uintptr : 0x14
+RTSOFF     : uintptr : 0x18
 /** HCCPARAMS1's AC64 (bit 0), 64-bit addresses; PPC (bit 3), port power control; CSZ (bit 2), 64-byte contexts. */
 HCC_64_BIT : u32 : 1
 HCC_CONTEXT_64 : u32 : 1 << 2
@@ -83,7 +83,7 @@ HCC_PORT_POWER : u32 : 1 << 3
 // Operational registers, from CAPLENGTH (§5.4)
 USBCMD : uintptr : 0x00
 USBSTS : uintptr : 0x04
-CRCR : uintptr : 0x18
+CRCR   : uintptr : 0x18
 DCBAAP : uintptr : 0x30
 CONFIG : uintptr : 0x38
 /** USBCMD's R/S (bit 0), HCRST (1) and INTE (2). */
@@ -97,10 +97,10 @@ STS_NOT_READY : u32 : 1 << 11
 /** Where the ports' registers are, 16 bytes each from port 1. */
 PORT_REGISTERS : uintptr : 0x400
 /** PORTSC's CCS (0), PED (1), PR (4), PP (9), its speed (13:10), and its change bits (23:17), PRC among them (21). */
-PORT_CONNECTED : u32 : 1
-PORT_ENABLED : u32 : 1 << 1
-PORT_RESET : u32 : 1 << 4
-PORT_POWER : u32 : 1 << 9
+PORT_CONNECTED    : u32 : 1
+PORT_ENABLED      : u32 : 1 << 1
+PORT_RESET        : u32 : 1 << 4
+PORT_POWER        : u32 : 1 << 9
 PORT_RESET_CHANGE : u32 : 1 << 21
 /** PORTSC's CSC (17): the port's connection changed since it was last cleared. */
 PORT_CONNECT_CHANGE : u32 : 1 << 17
@@ -109,41 +109,41 @@ PORT_CHANGES : u32 : 0x7f << 17
 PORT_KEEP : u32 : 1 | (1 << 3) | (0xf << 10) | (1 << 30) | (0xf << 5) | (1 << 9) | (3 << 14) | (7 << 25)
 
 // Runtime registers, interrupter 0's (§5.5)
-IMAN : uintptr : 0x20
-IMOD : uintptr : 0x24
+IMAN   : uintptr : 0x20
+IMOD   : uintptr : 0x24
 ERSTSZ : uintptr : 0x28
 ERSTBA : uintptr : 0x30
-ERDP : uintptr : 0x38
+ERDP   : uintptr : 0x38
 /** IMAN's IP (bit 0) and IE (1); ERDP's EHB (bit 3). */
 IMAN_PENDING : u32 : 1
 IMAN_ENABLE : u32 : 1 << 1
 ERDP_BUSY : u64 : 1 << 3
 
 // TRB types (§6.4.6) and bits
-TRB_NORMAL : u32 : 1
-TRB_SETUP : u32 : 2
-TRB_DATA : u32 : 3
-TRB_STATUS : u32 : 4
-TRB_LINK : u32 : 6
-TRB_ENABLE_SLOT : u32 : 9
-TRB_DISABLE_SLOT : u32 : 10
-TRB_ADDRESS_DEVICE : u32 : 11
+TRB_NORMAL             : u32 : 1
+TRB_SETUP              : u32 : 2
+TRB_DATA               : u32 : 3
+TRB_STATUS             : u32 : 4
+TRB_LINK               : u32 : 6
+TRB_ENABLE_SLOT        : u32 : 9
+TRB_DISABLE_SLOT       : u32 : 10
+TRB_ADDRESS_DEVICE     : u32 : 11
 TRB_CONFIGURE_ENDPOINT : u32 : 12
-TRB_EVALUATE_CONTEXT : u32 : 13
-TRB_RESET_ENDPOINT : u32 : 14
-TRB_STOP_ENDPOINT : u32 : 15
-TRB_SET_DEQUEUE : u32 : 16
-TRB_TRANSFER_EVENT : u32 : 32
+TRB_EVALUATE_CONTEXT   : u32 : 13
+TRB_RESET_ENDPOINT     : u32 : 14
+TRB_STOP_ENDPOINT      : u32 : 15
+TRB_SET_DEQUEUE        : u32 : 16
+TRB_TRANSFER_EVENT     : u32 : 32
 TRB_COMMAND_COMPLETION : u32 : 33
 TRB_PORT_STATUS_CHANGE : u32 : 34
 /** A TRB's cycle bit (0), a link's toggle cycle (1), ISP (2), CH (4), IOC (5), IDT (6), and a stage's DIR (16). */
-TRB_CYCLE : u32 : 1
-TRB_TOGGLE : u32 : 1 << 1
-TRB_SHORT : u32 : 1 << 2
-TRB_CHAIN : u32 : 1 << 4
+TRB_CYCLE     : u32 : 1
+TRB_TOGGLE    : u32 : 1 << 1
+TRB_SHORT     : u32 : 1 << 2
+TRB_CHAIN     : u32 : 1 << 4
 TRB_INTERRUPT : u32 : 1 << 5
 TRB_IMMEDIATE : u32 : 1 << 6
-TRB_IN : u32 : 1 << 16
+TRB_IN        : u32 : 1 << 16
 /** Completion codes (§6.4.5): success, stall, short packet. */
 CODE_SUCCESS : u32 : 1
 CODE_STALL : u32 : 6
@@ -158,50 +158,52 @@ LEGACY_OS : u32 : 1 << 24
 EXTENDED_PROTOCOL : u32 : 2
 
 // Standard requests and descriptors (USB 2.0 §9.4, §9.6), and the hub class's (§11.24)
-REQUEST_GET_STATUS : u8 : 0
-REQUEST_CLEAR_FEATURE : u8 : 1
-REQUEST_SET_FEATURE : u8 : 3
-REQUEST_SET_ADDRESS : u8 : 5
-REQUEST_GET_DESCRIPTOR : u8 : 6
-REQUEST_SET_CONFIGURATION : u8 : 9
-REQUEST_SET_INTERFACE : u8 : 11
-DESCRIPTOR_DEVICE : u16 : 1
-DESCRIPTOR_CONFIGURATION : u16 : 2
-DESCRIPTOR_INTERFACE : u8 : 4
-DESCRIPTOR_ENDPOINT : u8 : 5
-DESCRIPTOR_HUB : u16 : 0x29
-CLASS_HUB : u8 : 9
+REQUEST_GET_STATUS        : u8  : 0
+REQUEST_CLEAR_FEATURE     : u8  : 1
+REQUEST_SET_FEATURE       : u8  : 3
+REQUEST_SET_ADDRESS       : u8  : 5
+REQUEST_GET_DESCRIPTOR    : u8  : 6
+REQUEST_SET_CONFIGURATION : u8  : 9
+REQUEST_SET_INTERFACE     : u8  : 11
+DESCRIPTOR_DEVICE         : u16 : 1
+DESCRIPTOR_CONFIGURATION  : u16 : 2
+DESCRIPTOR_INTERFACE      : u8  : 4
+DESCRIPTOR_ENDPOINT       : u8  : 5
+DESCRIPTOR_HUB            : u16 : 0x29
+CLASS_HUB                 : u8  : 9
 /** A hub port's features: its reset and power, and its change bits' clearing, from C_PORT_CONNECTION (16). */
 HUB_PORT_RESET : u16 : 4
 HUB_PORT_POWER : u16 : 8
 HUB_CHANGE_FEATURES : u16 : 16
 /** A hub port's status bits: connected, enabled, low speed (9), high speed (10); its reset's change bit, 4. */
-HUB_CONNECTED : u32 : 1
-HUB_ENABLED : u32 : 1 << 1
-HUB_LOW_SPEED : u32 : 1 << 9
-HUB_HIGH_SPEED : u32 : 1 << 10
+HUB_CONNECTED    : u32 : 1
+HUB_ENABLED      : u32 : 1 << 1
+HUB_LOW_SPEED    : u32 : 1 << 9
+HUB_HIGH_SPEED   : u32 : 1 << 10
 HUB_RESET_CHANGE : u32 : 1 << 4
 
 /** xHCI's speed IDs (PORTSC, the slot context): full, low, high, and SuperSpeed and above from 4. */
-SPEED_FULL : u32 : 1
-SPEED_LOW : u32 : 2
-SPEED_HIGH : u32 : 3
+SPEED_FULL  : u32 : 1
+SPEED_LOW   : u32 : 2
+SPEED_HIGH  : u32 : 3
 SPEED_SUPER : u32 : 4
 
 // The driver's memory: the device context base address array, the command ring, the event ring, and its segment table
-DCBAA_PAGE : u64 : 0
+DCBAA_PAGE   : u64 : 0
 COMMAND_PAGE : u64 : 1
-EVENT_PAGE : u64 : 2
-ERST_PAGE : u64 : 3
+EVENT_PAGE   : u64 : 2
+ERST_PAGE    : u64 : 3
 MEMORY_PAGES : u64 : 4
-// Each device's memory: its output context, its input context, its default endpoint's ring, a page for the driver's
-// own control transfers' data (a hub's status changes from its middle), and a ring for each endpoint
-OUTPUT_PAGE : u64 : 0
-INPUT_PAGE : u64 : 1
+/*
+ * Each device's memory: its output context, its input context, its default endpoint's ring, a page for the driver's
+ * own control transfers' data (a hub's status changes from its middle), and a ring for each endpoint
+ */
+OUTPUT_PAGE       : u64 : 0
+INPUT_PAGE        : u64 : 1
 CONTROL_RING_PAGE : u64 : 2
-DATA_PAGE : u64 : 3
-RINGS_PAGE : u64 : 4
-DEVICE_PAGES : u64 : RINGS_PAGE + cast[u64](MAX_ENDPOINTS)
+DATA_PAGE         : u64 : 3
+RINGS_PAGE        : u64 : 4
+DEVICE_PAGES      : u64 : RINGS_PAGE + cast[u64](MAX_ENDPOINTS)
 /** Where in the data page a hub's status change endpoint writes. */
 HUB_STATUS_OFFSET : u64 : 2048
 
@@ -230,11 +232,11 @@ Endpoint :: struct {
     /** Its device context index: 1 for the default control endpoint, 2 times the number plus 1 for IN. */
     dci : u32,
     /** Its descriptor's address, kind, packet size and interval, and which of the device's interfaces it's of. */
-    address : u8,
-    kind : usb_device.EndpointKind,
+    address    : u8,
+    kind       : usb_device.EndpointKind,
     max_packet : u16,
-    interval : u8,
-    interface : usize,
+    interval   : u8,
+    interface  : usize,
     /** Its transfer ring. */
     ring : Ring,
     /** Whether a transfer's in flight, and whether it's the driver's own, a client's otherwise. */
@@ -244,10 +246,10 @@ Endpoint :: struct {
     own_done : bool,
     own_code : u32,
     /** A client's transfer's client, by index, tag, the client's generation then, and its buffer's memory. */
-    client : usize,
-    tag : u64,
+    client     : usize,
+    tag        : u64,
     generation : u32,
-    memory : slop_os.Memory,
+    memory     : slop_os.Memory,
     /** The transfer's first data TRB, its bytes, and the bytes of the whole: what an event's residue is taken from. */
     first_trb : u64,
     first_bytes : u32,
@@ -264,8 +266,8 @@ Endpoint :: struct {
 /** An interface the driver serves. */
 Interface :: struct {
     /** Its number, class, subclass and protocol. */
-    number : u8,
-    class : u8,
+    number   : u8,
+    class    : u8,
     subclass : u8,
     protocol : u8,
     /** The supervisor's end of its connection, until it's Attached; NO_HANDLE after. */
@@ -294,7 +296,9 @@ Device :: struct {
     /** Its transaction translator, for a full or low speed device behind a high-speed hub: the hub's slot and port. */
     tt_slot : u32,
     tt_port : u32,
-    /** Whether it's a hub, its ports, and the status changes its endpoint reported, a bit per port, not yet looked at. */
+    /**
+     * Whether it's a hub, its ports, and the status changes its endpoint reported, a bit per port, not yet looked at.
+     */
     hub : bool,
     hub_ports : u32,
     hub_changes : u32,
@@ -306,10 +310,10 @@ Device :: struct {
     vendor : u16,
     product : u16,
     /** The default control endpoint, and its others. */
-    control : Endpoint,
-    endpoints : Endpoint[MAX_ENDPOINTS],
-    endpoint_count : usize,
-    interfaces : Interface[MAX_INTERFACES],
+    control         : Endpoint,
+    endpoints       : Endpoint[MAX_ENDPOINTS],
+    endpoint_count  : usize,
+    interfaces      : Interface[MAX_INTERFACES],
     interface_count : usize,
 }
 
@@ -348,10 +352,10 @@ CommandResult :: struct {
 Driver :: struct {
     domain : slop_os.DmaDomain,
     /** Where BAR 0 is mapped, and its operational, runtime and doorbell registers. */
-    registers : uintptr,
-    operational : uintptr,
+    registers         : uintptr,
+    operational       : uintptr,
     runtime_registers : uintptr,
-    doorbells : uintptr,
+    doorbells         : uintptr,
     /** Whether the controller takes 64-bit addresses, and its contexts' bytes, 32 or 64. */
     wide : bool,
     context_bytes : u64,
@@ -361,19 +365,22 @@ Driver :: struct {
     /** Ports a status change event came for, a bit each from port 1's, not yet looked at. */
     port_changes : u64,
     /** The driver's memory, through its mapping and to the controller. */
-    memory_at : u64,
+    memory_at     : u64,
     memory_device : u64,
-    commands : Ring,
-    events : Ring,
-    /** The command waited for: its TRB, to the controller, whose completion alone answers it; whether it's answered, and how. */
-    command_trb : u64,
-    command_done : bool,
+    commands      : Ring,
+    events        : Ring,
+    /**
+     * The command waited for: its TRB, to the controller, whose completion alone answers it; whether it's answered, and
+     * how.
+     */
+    command_trb    : u64,
+    command_done   : bool,
     command_result : CommandResult,
-    devices : Device[MAX_DEVICES],
+    devices        : Device[MAX_DEVICES],
     /** Whether what was on the ports at start has all been found. */
-    settled : bool,
-    port : slop_os.Port,
-    clients : service_kit.Clients,
+    settled      : bool,
+    port         : slop_os.Port,
+    clients      : service_kit.Clients,
     client_state : Client[service_kit.MAX_CLIENTS],
 }
 
@@ -426,12 +433,17 @@ main :: fn(
         return 2
     }
     driver.registers = bars[0]
-    mmio.write_u16_le(config_at, pci.COMMAND, mmio.read_u16_le(config_at, pci.COMMAND) | pci.COMMAND_MEMORY | pci.COMMAND_BUS_MASTER)
+    mmio.write_u16_le(
+        config_at,
+        pci.COMMAND,
+        mmio.read_u16_le(config_at, pci.COMMAND) | pci.COMMAND_MEMORY | pci.COMMAND_BUS_MASTER
+    )
 
     capabilities :: mmio.read_u32(driver.registers, HCCPARAMS1)
     structure :: mmio.read_u32(driver.registers, HCSPARAMS1)
     driver.operational = driver.registers + cast[uintptr](mmio.read_u32(driver.registers, CAPLENGTH) & 0xff)
-    driver.runtime_registers = driver.registers + cast[uintptr](mmio.read_u32(driver.registers, RTSOFF) & ~cast[u32](0x1f))
+    driver.runtime_registers = driver.registers
+        + cast[uintptr](mmio.read_u32(driver.registers, RTSOFF) & ~cast[u32](0x1f))
     driver.doorbells = driver.registers + cast[uintptr](mmio.read_u32(driver.registers, DBOFF) & ~cast[u32](3))
     driver.wide = capabilities & HCC_64_BIT != 0
     driver.context_bytes = if capabilities & HCC_CONTEXT_64 != 0 { cast[u64](64) } else { cast[u64](32) }
@@ -675,7 +687,12 @@ enqueue :: fn(ring : ptr[mut Ring], parameter : u64, status : u32, control : u32
     if ring.index >= RING_TRBS - 1 {
         // Inside a TD (the TRB before had CH), the link has CH too, as §4.11.5.1 has it
         chain :: if chained { TRB_CHAIN } else { cast[u32](0) }
-        write_trb(ring.entries + cast[u64](ring.index) * TRB_BYTES, ring.device, 0, (TRB_LINK << 10) | TRB_TOGGLE | chain | ring.cycle)
+        write_trb(
+            ring.entries + cast[u64](ring.index) * TRB_BYTES,
+            ring.device,
+            0,
+            (TRB_LINK << 10) | TRB_TOGGLE | chain | ring.cycle
+        )
         ring.index = 0
         ring.cycle = ring.cycle ~ 1
     }
@@ -872,7 +889,13 @@ status_of :: fn(code : u32) -> usb_device.Status {
  * @param status How it went.
  * @param moved The bytes moved.
  */
-end_transfer :: fn(driver : ptr[mut Driver], device : usize, endpoint : ptr[mut Endpoint], status : usb_device.Status, moved : u32) {
+end_transfer :: fn(
+    driver : ptr[mut Driver],
+    device : usize,
+    endpoint : ptr[mut Endpoint],
+    status : usb_device.Status,
+    moved : u32
+) {
     endpoint.busy = false
     if endpoint.own {
         endpoint.own_done = true
@@ -891,7 +914,8 @@ end_transfer :: fn(driver : ptr[mut Driver], device : usize, endpoint : ptr[mut 
 }
 
 /**
- * Answer a client's transfer, if it's the same client still; one that's left lets its buffer go once nothing else has it.
+ * Answer a client's transfer, if it's the same client still; one that's left lets its buffer go once nothing else has
+ * it.
  *
  * @param driver The driver.
  * @param client The client's index.
@@ -910,7 +934,8 @@ answer_client :: fn(
     status : usb_device.Status,
     moved : u32
 ) {
-    if client < driver.client_state.count && driver.client_state[client].generation == generation
+    if client < driver.client_state.count
+        && driver.client_state[client].generation == generation
         && client < driver.clients.ends.count {
         end :: driver.clients.ends[client]
         if cast[slop_os.Handle](end) != slop_os.NO_HANDLE {
@@ -952,12 +977,24 @@ check_port :: fn(driver : ptr[mut Driver], port : u32) {
     }
     usb3 :: port <= MAX_PORTS && (driver.usb3 >> cast[u64](port - 1)) & 1 != 0
     if usb3 {
-        _ = wait_for(driver.operational, PORT_REGISTERS + cast[uintptr](port - 1) * 16, PORT_ENABLED, PORT_ENABLED, LINK_WAIT)
+        _ = wait_for(
+            driver.operational,
+            PORT_REGISTERS + cast[uintptr](port - 1) * 16,
+            PORT_ENABLED,
+            PORT_ENABLED,
+            LINK_WAIT
+        )
     }
     if read_port(driver, port) & PORT_ENABLED == 0 {
         now :: read_port(driver, port)
         write_port(driver, port, (now & PORT_KEEP) | PORT_RESET)
-        if !wait_for(driver.operational, PORT_REGISTERS + cast[uintptr](port - 1) * 16, PORT_RESET_CHANGE, PORT_RESET_CHANGE, RESET_WAIT) {
+        if !wait_for(
+            driver.operational,
+            PORT_REGISTERS + cast[uintptr](port - 1) * 16,
+            PORT_RESET_CHANGE,
+            PORT_RESET_CHANGE,
+            RESET_WAIT
+        ) {
             return void
         }
         after :: read_port(driver, port)
@@ -1006,7 +1043,9 @@ watch_ports :: fn(driver : ptr[mut Driver]) {
     }
     // The default endpoints a stall halted, reset for the next control transfer
     for i in 0..<driver.devices.count {
-        if driver.devices[i].used && !driver.devices[i].gone && driver.devices[i].control.halted
+        if driver.devices[i].used
+            && !driver.devices[i].gone
+            && driver.devices[i].control.halted
             && !driver.devices[i].control.busy {
             _ = reset_ring(driver, i, &driver.devices[i].control)
         }
@@ -1023,7 +1062,10 @@ watch_ports :: fn(driver : ptr[mut Driver]) {
  */
 device_on :: fn(driver : ptr[Driver], parent : usize, port : u32) -> usize? {
     for each, i in driver.devices {
-        if each.used && !each.gone && each.parent == parent && (if parent == NONE { each.depth == 0 && each.root_port == port } else { each.parent_port == port }) {
+        if each.used
+            && !each.gone
+            && each.parent == parent
+            && (if parent == NONE { each.depth == 0 && each.root_port == port } else { each.parent_port == port }) {
             return i
         }
     }
@@ -1174,9 +1216,20 @@ set_up :: fn(driver : ptr[mut Driver], index : usize) -> bool {
         return false
     }
     device :: &driver.devices[index]
-    intrinsics.volatile_store_u64(cast[ptr[mut u64]](driver.memory_at + DCBAA_PAGE * PAGE + cast[u64](device.slot) * 8), device.memory_device + OUTPUT_PAGE * PAGE)
+    intrinsics.volatile_store_u64(
+        cast[ptr[mut u64]](driver.memory_at + DCBAA_PAGE * PAGE + cast[u64](device.slot) * 8),
+        device.memory_device + OUTPUT_PAGE * PAGE
+    )
     // The default endpoint's first packet size, until the device's descriptor says
-    packet := if device.speed >= SPEED_SUPER { cast[u32](512) } else if device.speed == SPEED_LOW { cast[u32](8) } else { cast[u32](64) }
+    packet := if device.speed >= SPEED_SUPER {
+        cast[u32](512)
+    }
+    else if device.speed == SPEED_LOW {
+        cast[u32](8)
+    }
+    else {
+        cast[u32](64)
+    }
     clear_input(driver, device)
     set_input(driver, device, 0, 0, 0b11)
     write_slot_context(driver, device, 1)
@@ -1193,7 +1246,11 @@ set_up :: fn(driver : ptr[mut Driver], index : usize) -> bool {
         clear_input(driver, device)
         set_input(driver, device, 0, 0, 0b10)
         write_control_context(driver, device, packet)
-        if !succeeds(driver, device.memory_device + INPUT_PAGE * PAGE, (TRB_EVALUATE_CONTEXT << 10) | (device.slot << 24)) {
+        if !succeeds(
+            driver,
+            device.memory_device + INPUT_PAGE * PAGE,
+            (TRB_EVALUATE_CONTEXT << 10) | (device.slot << 24)
+        ) {
             return false
         }
     }
@@ -1210,8 +1267,7 @@ set_up :: fn(driver : ptr[mut Driver], index : usize) -> bool {
     configuration :: byte_at(data, 5)
     got :: get_descriptor(driver, index, DESCRIPTOR_CONFIGURATION << 8, cast[u16](total)) or_return false
     parse_configuration(device, data, got)
-    device.hub = device_class == CLASS_HUB
-        || (device.interface_count > 0 && device.interfaces[0].class == CLASS_HUB)
+    device.hub = device_class == CLASS_HUB || (device.interface_count > 0 && device.interfaces[0].class == CLASS_HUB)
     good_after := cast[u64](0)
     if device.hub {
         // The hub descriptor (§11.23.2.1): its ports (byte 2), its power-on-to-good time in 2 ms (byte 5)
@@ -1316,7 +1372,9 @@ parse_configuration :: fn(device : ptr[mut Device], data : u64, bytes : u32) {
                 device.interface_count += 1
             }
         }
-        else if kind == DESCRIPTOR_ENDPOINT && length >= 7 && current != NONE
+        else if kind == DESCRIPTOR_ENDPOINT
+            && length >= 7
+            && current != NONE
             && device.endpoint_count < device.endpoints.count {
             address :: byte_at(data, here + 2)
             slot :: device.endpoint_count
@@ -1374,7 +1432,11 @@ configure_endpoints :: fn(driver : ptr[mut Driver], index : usize) -> bool {
     }
     set_input(driver, device, 0, 0, adds)
     write_slot_context(driver, device, last)
-    return succeeds(driver, device.memory_device + INPUT_PAGE * PAGE, (TRB_CONFIGURE_ENDPOINT << 10) | (device.slot << 24))
+    return succeeds(
+        driver,
+        device.memory_device + INPUT_PAGE * PAGE,
+        (TRB_CONFIGURE_ENDPOINT << 10) | (device.slot << 24)
+    )
 }
 
 /**
@@ -1425,7 +1487,15 @@ check_hub_port :: fn(driver : ptr[mut Driver], hub : usize, port : u32) {
         return void
     }
     pause(RESET_RECOVERY)
-    speed :: if status & HUB_LOW_SPEED != 0 { SPEED_LOW } else if status & HUB_HIGH_SPEED != 0 { SPEED_HIGH } else { SPEED_FULL }
+    speed :: if status & HUB_LOW_SPEED != 0 {
+        SPEED_LOW
+    }
+    else if status & HUB_HIGH_SPEED != 0 {
+        SPEED_HIGH
+    }
+    else {
+        SPEED_FULL
+    }
     parent :: driver.devices[hub]
     route :: parent.route | (min(port, 15) << (4 * parent.depth))
     _ = enumerate(driver, speed, parent.root_port, route, parent.depth + 1, hub, port)
@@ -1461,7 +1531,15 @@ hub_port_status :: fn(driver : ptr[mut Driver], hub : usize, port : u32) -> u32?
 clear_hub_changes :: fn(driver : ptr[mut Driver], hub : usize, port : u32, status : u32) {
     for bit in 0..<5 {
         if (status >> (16 + cast[u32](bit))) & 1 != 0 {
-            _ = own_control(driver, hub, 0x23, REQUEST_CLEAR_FEATURE, HUB_CHANGE_FEATURES + cast[u16](bit), cast[u16](port), 0)
+            _ = own_control(
+                driver,
+                hub,
+                0x23,
+                REQUEST_CLEAR_FEATURE,
+                HUB_CHANGE_FEATURES + cast[u16](bit),
+                cast[u16](port),
+                0
+            )
         }
     }
 }
@@ -1514,7 +1592,13 @@ detach :: fn(driver : ptr[mut Driver], index : usize) {
         }
     }
     device :: &driver.devices[index]
-    runtime.log_info("%1:%2 on port %3%4 is gone", device.vendor, device.product, device.root_port, tier_text(device.depth))
+    runtime.log_info(
+        "%1:%2 on port %3%4 is gone",
+        device.vendor,
+        device.product,
+        device.root_port,
+        tier_text(device.depth)
+    )
     _ = command(driver, 0, (TRB_DISABLE_SLOT << 10) | (device.slot << 24))
     device.gone = true
     if device.control.busy {
@@ -1549,7 +1633,10 @@ release_device :: fn(driver : ptr[mut Driver], index : usize) {
         _ = command(driver, 0, (TRB_DISABLE_SLOT << 10) | (device.slot << 24))
         device.gone = true
     }
-    intrinsics.volatile_store_u64(cast[ptr[mut u64]](driver.memory_at + DCBAA_PAGE * PAGE + cast[u64](device.slot) * 8), 0)
+    intrinsics.volatile_store_u64(
+        cast[ptr[mut u64]](driver.memory_at + DCBAA_PAGE * PAGE + cast[u64](device.slot) * 8),
+        0
+    )
     for i in 0..<device.interfaces.count {
         each :: &device.interfaces[i]
         if cast[slop_os.Handle](each.peer) != slop_os.NO_HANDLE {
@@ -1765,7 +1852,10 @@ put_data :: fn(endpoint : ptr[mut Endpoint], first_kind : u32, first_flags : u32
     endpoint.first_bytes = first
     if first == bytes {
         endpoint.first_trb = enqueue(
-            &endpoint.ring, data, bytes, (first_kind << 10) | first_flags | TRB_INTERRUPT | TRB_SHORT
+            &endpoint.ring,
+            data,
+            bytes,
+            (first_kind << 10) | first_flags | TRB_INTERRUPT | TRB_SHORT
         )
         return void
     }
@@ -1800,7 +1890,10 @@ start_control :: fn(driver : ptr[Driver], device : ptr[mut Device], setup : usb_
     }
     status_in :: setup.length == 0 || !into
     endpoint.status_trb = enqueue(
-        &endpoint.ring, 0, 0, (TRB_STATUS << 10) | TRB_INTERRUPT | (if status_in { TRB_IN } else { cast[u32](0) })
+        &endpoint.ring,
+        0,
+        0,
+        (TRB_STATUS << 10) | TRB_INTERRUPT | (if status_in { TRB_IN } else { cast[u32](0) })
     )
     ring_doorbell(driver, device.slot, 1)
 }
@@ -1854,7 +1947,13 @@ own_control :: fn(
     }
     device.control.own = true
     device.control.own_done = false
-    setup :: usb_device.Setup.{request_type = request_type, request = request, value = value, index = where, length = length}
+    setup :: usb_device.Setup.{
+        request_type = request_type,
+        request = request,
+        value = value,
+        index = where,
+        length = length,
+    }
     start_control(driver, device, setup, device.memory_device + DATA_PAGE * PAGE)
     deadline :: (slop_os.clock_monotonic() or_else 0) + COMMAND_WAIT
     loop {
@@ -1933,12 +2032,14 @@ drop :: fn(driver : ptr[mut Driver], index : usize) {
         if !driver.devices[device].used || driver.devices[device].gone {
             continue
         }
-        if driver.devices[device].control.busy && !driver.devices[device].control.own
+        if driver.devices[device].control.busy
+            && !driver.devices[device].control.own
             && driver.devices[device].control.client == index {
             abort_transfer(driver, device, &driver.devices[device].control)
         }
         for i in 0..<driver.devices[device].endpoints.count {
-            if driver.devices[device].endpoints[i].busy && !driver.devices[device].endpoints[i].own
+            if driver.devices[device].endpoints[i].busy
+                && !driver.devices[device].endpoints[i].own
                 && driver.devices[device].endpoints[i].client == index {
                 abort_transfer(driver, device, &driver.devices[device].endpoints[i])
             }
@@ -2039,7 +2140,8 @@ serve_bus :: fn(driver : ptr[mut Driver], index : usize, end : slop_os.Channel) 
  */
 tell_bus :: fn(driver : ptr[mut Driver]) {
     for client in 0..<driver.client_state.count {
-        if driver.client_state[client].kind != .Bus || !driver.client_state[client].waiting
+        if driver.client_state[client].kind != .Bus
+            || !driver.client_state[client].waiting
             || client >= driver.clients.ends.count {
             continue
         }
@@ -2074,7 +2176,9 @@ next_news :: fn(driver : ptr[mut Driver], client : usize) -> usb_bus.Response? {
                 break
             }
             each :: &device.interfaces[j]
-            key :: cast[u64](device.route & 0xf_ffff) | (cast[u64](device.root_port) << 20) | (cast[u64](each.number) << 28)
+            key :: cast[u64](device.route & 0xf_ffff)
+                | (cast[u64](device.root_port) << 20)
+                | (cast[u64](each.number) << 28)
             if !each.announced && !device.gone && cast[slop_os.Handle](each.peer) != slop_os.NO_HANDLE {
                 each.announced = true
                 peer :: each.peer
@@ -2131,7 +2235,8 @@ serve_interface :: fn(driver : ptr[mut Driver], index : usize, end : slop_os.Cha
             }
         }
         state :: driver.client_state[index]
-        if state.device >= driver.devices.count || driver.devices[state.device].gone
+        if state.device >= driver.devices.count
+            || driver.devices[state.device].gone
             || state.interface >= driver.devices[state.device].interface_count {
             gone :: match os.message_of[usb_device.Request](&into)^ {
                 case Control(asked) => finished(asked.tag, .Gone, 0)
@@ -2238,8 +2343,10 @@ client_control :: fn(driver : ptr[mut Driver], index : usize, asked : usb_device
     setup :: asked.setup
     standard :: setup.request_type & 0x60 == 0
     recipient :: setup.request_type & 0x1f
-    if standard && (setup.request == REQUEST_SET_ADDRESS || setup.request == REQUEST_SET_CONFIGURATION
-        || setup.request == REQUEST_SET_INTERFACE) {
+    if standard
+        && (setup.request == REQUEST_SET_ADDRESS
+            || setup.request == REQUEST_SET_CONFIGURATION
+            || setup.request == REQUEST_SET_INTERFACE) {
         return finished(asked.tag, .Refused, 0)
     }
     allowed :: if recipient == 0 {
@@ -2257,8 +2364,9 @@ client_control :: fn(driver : ptr[mut Driver], index : usize, asked : usb_device
     if !allowed {
         return finished(asked.tag, .Refused, 0)
     }
-    if setup.length > 0 && (cast[slop_os.Handle](state.buffer) == slop_os.NO_HANDLE
-        || cast[u64](asked.offset) + cast[u64](setup.length) > BUFFER_BYTES) {
+    if setup.length > 0
+        && (cast[slop_os.Handle](state.buffer) == slop_os.NO_HANDLE
+            || cast[u64](asked.offset) + cast[u64](setup.length) > BUFFER_BYTES) {
         return finished(asked.tag, .OutOfRange, 0)
     }
     if device.control.busy {
@@ -2282,7 +2390,9 @@ client_control :: fn(driver : ptr[mut Driver], index : usize, asked : usb_device
  */
 own_endpoint :: fn(device : ptr[Device], interface : usize, address : u8) -> usize? {
     for i in 0..<device.endpoints.count {
-        if i < device.endpoint_count && device.endpoints[i].interface == interface && device.endpoints[i].address == address {
+        if i < device.endpoint_count
+            && device.endpoints[i].interface == interface
+            && device.endpoints[i].address == address {
             return i
         }
     }
@@ -2331,7 +2441,8 @@ client_transfer :: fn(driver : ptr[mut Driver], index : usize, asked : usb_devic
     if endpoint.kind != .Bulk && endpoint.kind != .Interrupt {
         return finished(asked.tag, .NoEndpoint, 0)
     }
-    if asked.length == 0 || cast[slop_os.Handle](state.buffer) == slop_os.NO_HANDLE
+    if asked.length == 0
+        || cast[slop_os.Handle](state.buffer) == slop_os.NO_HANDLE
         || cast[u64](asked.offset) + cast[u64](asked.length) > BUFFER_BYTES {
         return finished(asked.tag, .OutOfRange, 0)
     }
@@ -2355,7 +2466,11 @@ client_transfer :: fn(driver : ptr[mut Driver], index : usize, asked : usb_devic
  * @return Finished: Done once both are cleared; NoEndpoint for one not the interface's; Busy while it or the default
  *     endpoint has a transfer in flight; Stalled or DeviceError if the device or the controller refused.
  */
-reset_endpoint :: fn(driver : ptr[mut Driver], index : usize, asked : usb_device.ResetEndpoint) -> usb_device.Response? {
+reset_endpoint :: fn(
+    driver : ptr[mut Driver],
+    index : usize,
+    asked : usb_device.ResetEndpoint
+) -> usb_device.Response? {
     if index >= driver.client_state.count {
         return usb_device.Response.Unsupported
     }
@@ -2550,4 +2665,3 @@ pause :: fn(nanoseconds : u64) {
         intrinsics.spin_hint()
     }
 }
-

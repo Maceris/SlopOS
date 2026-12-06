@@ -96,10 +96,8 @@ query_files :: fn(shell : ptr[mut Shell], tree #escaping : ptr[Node]) -> Result[
         return error_at(tree.at, usage)
     }
     type_name :: word_of(shell, children[first])?
-    found := found_type(shell, type_name) or_return error_at(
-        children[first].at,
-        message("no program here has a type named %", type_name)
-    )
+    found := found_type(shell, type_name)
+        or_return error_at(children[first].at, message("no program here has a type named %", type_name))
     defer runtime.array_free(&found.bytes)
     handle :: match opened_beneath_home(shell, ".", .Dir) {
         case Ok(made) => made
@@ -120,16 +118,17 @@ query_files :: fn(shell : ptr[mut Shell], tree #escaping : ptr[Node]) -> Result[
         }
         root :: cast[slop_os.Channel](root_handle)
         defer slop_os.handle_close(root_handle)
-        root_port :: os.port_for(slop_os.startup_block().budget, root) or_return error_at(
-            tree.at,
-            "there's no memory for a port"
-        )
+        root_port :: os.port_for(slop_os.startup_block().budget, root)
+            or_return error_at(tree.at, "there's no memory for a port")
         defer slop_os.handle_close(cast[slop_os.Handle](root_port))
         field :: word_of(shell, children[2])?
         out := os.Outgoing.{}
         request :: os.begin[dir.Request](&out)
         request^ = .DeclareIndex(
-            files.IndexOf.{schema = os.append(&out, view_of(&found.bytes[0], found.bytes.count)), field = os.append(&out, string_bytes(field))}
+            files.IndexOf.{
+                schema = os.append(&out, view_of(&found.bytes[0], found.bytes.count)),
+                field = os.append(&out, string_bytes(field)),
+            }
         )
         into := os.Incoming.{}
         match asked(root, root_port, &out, &into) {
@@ -139,7 +138,10 @@ query_files :: fn(shell : ptr[mut Shell], tree #escaping : ptr[Node]) -> Result[
             }
             case Failed(failure) => {
                 if failure == .WrongType {
-                    return error_at(children[2].at, message("%1.%2 can't be indexed: it isn't an integer, a bool or text", type_name, field))
+                    return error_at(
+                        children[2].at,
+                        message("%1.%2 can't be indexed: it isn't an integer, a bool or text", type_name, field)
+                    )
                 }
                 if failure == .NotVolumeRoot || failure == .ReadOnly {
                     return error_at(tree.at, "indexes are declared on a volume's root, which the shell's home isn't")
@@ -179,7 +181,10 @@ query_files :: fn(shell : ptr[mut Shell], tree #escaping : ptr[Node]) -> Result[
         return error_at(extra.at, message("% doesn't follow: comparisons are joined by and, or and not", extra.text))
     }
     if reading.terms.count > query_protocol.MAX_TERMS {
-        return error_at(tree.at, message("a query has at most % terms, comparisons, ands, ors and nots", query_protocol.MAX_TERMS))
+        return error_at(
+            tree.at,
+            message("a query has at most % terms, comparisons, ands, ors and nots", query_protocol.MAX_TERMS)
+        )
     }
     terms :: reading.terms
     texts :: reading.texts
@@ -217,7 +222,9 @@ query_files :: fn(shell : ptr[mut Shell], tree #escaping : ptr[Node]) -> Result[
                 cursor = matched.next
             }
             case End => break
-            case Failed(failure) => return error_at(tree.at, message("the query couldn't be asked: %", file_problem(failure)))
+            case Failed(
+                failure
+            ) => return error_at(tree.at, message("the query couldn't be asked: %", file_problem(failure)))
             case _ => return error_at(tree.at, "the directory keeps no indexes")
         }
     }
@@ -382,7 +389,9 @@ read_not :: fn(reading : ptr[mut Reading]) -> Result[void, EvalError] {
     }
     // Bounded, so a text of thousands of ( or nots is refused rather than running the shell's stack out
     if (next_is(reading, "not") || next_is(reading, "(")) && reading.depth >= cast[usize](query_protocol.MAX_TERMS) {
-        return .Error(EvalError.{message = "nots and parentheses are nested too deeply", at = reading.tokens[reading.next].at})
+        return .Error(
+            EvalError.{message = "nots and parentheses are nested too deeply", at = reading.tokens[reading.next].at}
+        )
     }
     if next_is(reading, "not") {
         reading.next += 1
@@ -425,18 +434,20 @@ read_comparison :: fn(reading : ptr[mut Reading]) -> Result[void, EvalError] {
     reading.next += 3
     field :: field_token.text
     type_name :: reading.type_name
-    comparison :: comparison_named(operator_token.text) or_return .Error(
-        EvalError.{
-            message = message("% isn't a comparison: ==, !=, <, <=, > or >=", operator_token.text),
-            at = operator_token.at,
-        }
-    )
-    index :: index_named(reading.end, reading.port, reading.hash, field) or_return .Error(
-        EvalError.{
-            message = message("there's no index of %1.%2: query --index %1 %2 declares one", type_name, field),
-            at = field_token.at,
-        }
-    )
+    comparison :: comparison_named(operator_token.text)
+        or_return .Error(
+            EvalError.{
+                message = message("% isn't a comparison: ==, !=, <, <=, > or >=", operator_token.text),
+                at = operator_token.at,
+            }
+        )
+    index :: index_named(reading.end, reading.port, reading.hash, field)
+        or_return .Error(
+            EvalError.{
+                message = message("there's no index of %1.%2: query --index %1 %2 declares one", type_name, field),
+                at = field_token.at,
+            }
+        )
     value :: value_token.text
     term := query_protocol.Term.{
         kind = cast[u32](query_protocol.TermKind.Compare),
@@ -453,15 +464,19 @@ read_comparison :: fn(reading : ptr[mut Reading]) -> Result[void, EvalError] {
     else if index.kind == .Bool {
         if value != "true" && value != "false" {
             return .Error(
-                EvalError.{message = message("%1.%2 is true or false, not %3", type_name, field, value), at = value_token.at}
+                EvalError.{
+                    message = message("%1.%2 is true or false, not %3", type_name, field, value),
+                    at = value_token.at,
+                }
             )
         }
         term.number = if value == "true" { cast[u64](1) } else { cast[u64](0) }
     }
     else {
-        number :: language.integer_of(value) or_return .Error(
-            EvalError.{message = message("%1.%2 is a number, not %3", type_name, field, value), at = value_token.at}
-        )
+        number :: language.integer_of(value)
+            or_return .Error(
+                EvalError.{message = message("%1.%2 is a number, not %3", type_name, field, value), at = value_token.at}
+            )
         term.number = cast[u64](number)
     }
     runtime.array_add(&reading.terms, term)
@@ -517,7 +532,12 @@ comparison_named :: fn(operator : string) -> query_protocol.Comparison? {
     else if operator == ">" {
         query_protocol.Comparison.Greater
     }
-    else if operator == ">=" { query_protocol.Comparison.GreaterOrEqual } else { cast[query_protocol.Comparison?](null) }
+    else if operator == ">=" {
+        query_protocol.Comparison.GreaterOrEqual
+    }
+    else {
+        cast[query_protocol.Comparison?](null)
+    }
 }
 
 /** An index a directory's volume keeps, as query finds it: its number and what its field holds. */
@@ -567,7 +587,12 @@ index_named :: fn(end : slop_os.Channel, port : slop_os.Port, hash : u8[32], fie
  * @param into Where the answer goes.
  * @return The answer, a copy; Unsupported if it couldn't be sent, or the connection's gone.
  */
-asked :: fn(end : slop_os.Channel, port : slop_os.Port, out : ptr[mut os.Outgoing], into : ptr[mut os.Incoming]) -> dir.Response {
+asked :: fn(
+    end : slop_os.Channel,
+    port : slop_os.Port,
+    out : ptr[mut os.Outgoing],
+    into : ptr[mut os.Incoming]
+) -> dir.Response {
     if dir.send_request(end, port, out) is_some {
         return .Unsupported
     }

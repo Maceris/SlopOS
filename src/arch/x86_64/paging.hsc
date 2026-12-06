@@ -774,7 +774,12 @@ mapping_of :: fn(entry : u64, large : bool) -> arch_interface.Mapping {
     mapping.protection = if entry & ENTRY_WRITABLE != 0 {
         .ReadWrite
     }
-    else if entry & ENTRY_NO_EXECUTE != 0 { .Read } else { .ReadExecute }
+    else if entry & ENTRY_NO_EXECUTE != 0 {
+        .Read
+    }
+    else {
+        .ReadExecute
+    }
     pat :: if large { ENTRY_PAT_LARGE } else { ENTRY_PAT_SMALL }
     mapping.cache = if entry & (pat | ENTRY_CACHE_DISABLE | ENTRY_WRITE_THROUGH) == 0 {
         .WriteBack

@@ -1,8 +1,8 @@
 package iommu_vtd
 
 import intrinsics from "base:intrinsics"
-import runtime from "base:runtime"
 import x86_64 from "base:intrinsics/x86_64"
+import runtime from "base:runtime"
 import mmio from "std:memory/mmio"
 import iommu_interface from "../../iommu_interface"
 
@@ -902,4 +902,3 @@ one_shot :: fn(iommu : ptr[mut Iommu], bit : u32) -> bool {
     }
     return false
 }
-

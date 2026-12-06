@@ -66,15 +66,15 @@ COMRESET_HOLD : u64 : 2_000_000
 
 // The controller's registers, from BAR 5 (ABAR) (§3.1)
 /** CAP: S64A (bit 31), 64-bit addresses; SNCQ (30), NCQ; SSS (27), staggered spin-up; NCS (12:8), slots less one. */
-CAP : uintptr : 0x00
-CAP_64_BIT : u32 : 1 << 31
-CAP_NCQ : u32 : 1 << 30
-CAP_STAGGERED : u32 : 1 << 27
+CAP           : uintptr : 0x00
+CAP_64_BIT    : u32     : 1 << 31
+CAP_NCQ       : u32     : 1 << 30
+CAP_STAGGERED : u32     : 1 << 27
 /** GHC: AE (bit 31), AHCI mode; IE (1), interrupts; HR (0), reset. */
-GHC : uintptr : 0x04
-GHC_AHCI : u32 : 1 << 31
-GHC_INTERRUPTS : u32 : 1 << 1
-GHC_RESET : u32 : 1
+GHC            : uintptr : 0x04
+GHC_AHCI       : u32     : 1 << 31
+GHC_INTERRUPTS : u32     : 1 << 1
+GHC_RESET      : u32     : 1
 /** IS: which ports are interrupting, a bit each, cleared by writing it. */
 IS : uintptr : 0x08
 /** PI: which ports are implemented, a bit each. */
@@ -90,26 +90,26 @@ BOHC_BIOS_OWNS : u32 : 1
 PORTS : uintptr : 0x100
 PORT_BYTES : uintptr : 0x80
 /** PxCLB and PxCLBU: the command list's address; PxFB and PxFBU, the received FISes'. */
-PORT_CLB : uintptr : 0x00
+PORT_CLB  : uintptr : 0x00
 PORT_CLBU : uintptr : 0x04
-PORT_FB : uintptr : 0x08
-PORT_FBU : uintptr : 0x0c
+PORT_FB   : uintptr : 0x08
+PORT_FBU  : uintptr : 0x0c
 /** PxIS: what the port's interrupting for, cleared by writing it; PxIE, which of those interrupt. */
 PORT_IS : uintptr : 0x10
 PORT_IE : uintptr : 0x14
 /** PxCMD: ST (bit 0), SUD (1), POD (2), FRE (4), FR (14), CR (15). */
-PORT_CMD : uintptr : 0x18
-CMD_START : u32 : 1
-CMD_SPIN_UP : u32 : 1 << 1
-CMD_POWER_ON : u32 : 1 << 2
-CMD_FIS_RECEIVE : u32 : 1 << 4
-CMD_FIS_RUNNING : u32 : 1 << 14
-CMD_RUNNING : u32 : 1 << 15
+PORT_CMD        : uintptr : 0x18
+CMD_START       : u32     : 1
+CMD_SPIN_UP     : u32     : 1 << 1
+CMD_POWER_ON    : u32     : 1 << 2
+CMD_FIS_RECEIVE : u32     : 1 << 4
+CMD_FIS_RUNNING : u32     : 1 << 14
+CMD_RUNNING     : u32     : 1 << 15
 /** PxTFD: the device's status, BSY (bit 7), DRQ (3) and ERR (0). */
-PORT_TFD : uintptr : 0x20
-TFD_BUSY : u32 : 1 << 7
-TFD_REQUEST : u32 : 1 << 3
-TFD_ERROR : u32 : 1
+PORT_TFD    : uintptr : 0x20
+TFD_BUSY    : u32     : 1 << 7
+TFD_REQUEST : u32     : 1 << 3
+TFD_ERROR   : u32     : 1
 /** PxSIG: what the device said it is, ATA for a disk. */
 PORT_SIG : uintptr : 0x24
 SIGNATURE_ATA : u32 : 0x00000101
@@ -123,9 +123,9 @@ PORT_SERR : uintptr : 0x30
 PORT_SACT : uintptr : 0x34
 PORT_CI : uintptr : 0x38
 /** PxIS's bits: a D2H register FIS (0), a PIO setup FIS (1), a DMA setup FIS (2), set device bits (3). */
-IS_D2H : u32 : 1
-IS_PIO_SETUP : u32 : 1 << 1
-IS_DMA_SETUP : u32 : 1 << 2
+IS_D2H             : u32 : 1
+IS_PIO_SETUP       : u32 : 1 << 1
+IS_DMA_SETUP       : u32 : 1 << 2
 IS_SET_DEVICE_BITS : u32 : 1 << 3
 /** PxIS's errors: task file (30), host bus fatal (29), host bus data (28), interface fatal (27). */
 IS_ERRORS : u32 : (1 << 30) | (1 << 29) | (1 << 28) | (1 << 27)
@@ -133,12 +133,12 @@ IS_ERRORS : u32 : (1 << 30) | (1 << 29) | (1 << 28) | (1 << 27)
 PORT_INTERRUPTS : u32 : IS_D2H | IS_PIO_SETUP | IS_DMA_SETUP | IS_SET_DEVICE_BITS | IS_ERRORS
 
 // ATA's commands
-ATA_IDENTIFY : u8 : 0xec
-ATA_READ_DMA_EXT : u8 : 0x25
+ATA_IDENTIFY      : u8 : 0xec
+ATA_READ_DMA_EXT  : u8 : 0x25
 ATA_WRITE_DMA_EXT : u8 : 0x35
-ATA_READ_QUEUED : u8 : 0x60
-ATA_WRITE_QUEUED : u8 : 0x61
-ATA_FLUSH_EXT : u8 : 0xea
+ATA_READ_QUEUED   : u8 : 0x60
+ATA_WRITE_QUEUED  : u8 : 0x61
+ATA_FLUSH_EXT     : u8 : 0xea
 /** The device register for an LBA: bit 6. */
 DEVICE_LBA : u8 : 1 << 6
 /** A register FIS from the host to the device, and its C bit: a command. */
@@ -178,22 +178,22 @@ Header :: struct #packed {
 Fis :: struct #packed {
     kind : u8,
     /** Bit 7, C: a command, not a control. */
-    flags : u8,
-    command : u8,
-    feature_low : u8,
-    lba0 : u8,
-    lba1 : u8,
-    lba2 : u8,
-    device : u8,
-    lba3 : u8,
-    lba4 : u8,
-    lba5 : u8,
+    flags        : u8,
+    command      : u8,
+    feature_low  : u8,
+    lba0         : u8,
+    lba1         : u8,
+    lba2         : u8,
+    device       : u8,
+    lba3         : u8,
+    lba4         : u8,
+    lba5         : u8,
     feature_high : u8,
-    count_low : u8,
-    count_high : u8,
-    icc : u8,
-    control : u8,
-    reserved : u32le,
+    count_low    : u8,
+    count_high   : u8,
+    icc          : u8,
+    control      : u8,
+    reserved     : u32le,
 }
 
 #assert size_of(Fis) == 20
@@ -334,7 +334,11 @@ main :: fn(
     driver.slot_limit = SLOTS
     config_at :: driver_kit.map_device(config) or_return 2
     driver.registers = driver_kit.map_device(bar5 or_return 2) or_return 2
-    mmio.write_u16_le(config_at, pci.COMMAND, mmio.read_u16_le(config_at, pci.COMMAND) | pci.COMMAND_MEMORY | pci.COMMAND_BUS_MASTER)
+    mmio.write_u16_le(
+        config_at,
+        pci.COMMAND,
+        mmio.read_u16_le(config_at, pci.COMMAND) | pci.COMMAND_MEMORY | pci.COMMAND_BUS_MASTER
+    )
 
     // The command list, received FISes, IDENTIFY's page and the command tables
     bytes :: MEMORY_PAGES * PAGE
@@ -537,9 +541,11 @@ identify :: fn(driver : ptr[mut Driver], capabilities : u32) -> bool {
         || read_port(driver, PORT_TFD) & TFD_ERROR != 0 {
         return false
     }
-    // Words 83 (bit 10, 48-bit addresses), 100 to 103 (their sectors), 75 (bits 4:0, the queue's depth less one), 76
-    // (bit 8, NCQ), 85 (bit 5, the write cache on), 106 (bits 15:14 01 if it's valid, bit 12 a larger logical
-    // sector) and 117 to 118 (that sector's words)
+    /*
+     * Words 83 (bit 10, 48-bit addresses), 100 to 103 (their sectors), 75 (bits 4:0, the queue's depth less one), 76
+     * (bit 8, NCQ), 85 (bit 5, the write cache on), 106 (bits 15:14 01 if it's valid, bit 12 a larger logical
+     * sector) and 117 to 118 (that sector's words)
+     */
     if word(driver, 83) & (1 << 10) == 0 {
         return false
     }
@@ -787,7 +793,12 @@ hold :: fn(driver : ptr[mut Driver], slot : usize, client : usize, tag : u64, qu
         return finished(tag, .Busy)
     }
     generation :: if client < driver.generations.count { driver.generations[client] } else { cast[u32](0) }
-    memory :: if client < driver.buffers.count { driver.buffers[client].memory } else { cast[slop_os.Memory](slop_os.NO_HANDLE) }
+    memory :: if client < driver.buffers.count {
+        driver.buffers[client].memory
+    }
+    else {
+        cast[slop_os.Memory](slop_os.NO_HANDLE)
+    }
     driver.slots[slot] = Slot.{
         used = true,
         issued = false,

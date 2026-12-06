@@ -300,7 +300,15 @@ binary_value :: fn(shell : ptr[mut Shell], tree : ptr[Node]) -> Result[Value, Ev
         else if operator == "<" {
             order < 0
         }
-        else if operator == "<=" { order <= 0 } else if operator == ">" { order > 0 } else { order >= 0 }
+        else if operator == "<=" {
+            order <= 0
+        }
+        else if operator == ">" {
+            order > 0
+        }
+        else {
+            order >= 0
+        }
         return .Ok(.Bool(result))
     }
     return arithmetic(tree.at, operator, left, right)

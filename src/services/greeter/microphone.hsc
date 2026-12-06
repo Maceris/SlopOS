@@ -355,7 +355,9 @@ sound_window :: fn(greeter : ptr[mut Greeter]) -> ptr[mut gui_kit.Window]? {
         budget :: slop_os.startup_block().budget
         // Its own connection, made from the trusted one, so it's in the trusted layer too
         match surface.connect(greeter.window.end, greeter.window.port, budget) {
-            case Some(given) => state.window = gui_kit.open_on(given, "Sound", SOUND_WIDTH, SOUND_HEIGHT, passive = true)
+            case Some(
+                given
+            ) => state.window = gui_kit.open_on(given, "Sound", SOUND_WIDTH, SOUND_HEIGHT, passive = true)
             case None => {}
         }
     }
@@ -416,7 +418,12 @@ change_volume :: fn(greeter : ptr[mut Greeter], up : bool) {
         min(sound.FULL_VOLUME, state.volume + VOLUME_STEP)
     }
     else {
-        if state.volume < VOLUME_STEP { cast[u16](0) } else { state.volume - VOLUME_STEP }
+        if state.volume < VOLUME_STEP {
+            cast[u16](0)
+        }
+        else {
+            state.volume - VOLUME_STEP
+        }
     }
     out := os.Outgoing.{}
     os.begin[session.Request](&out)^ = .SetVolume(session.SessionVolume.{session = number, volume = volume})

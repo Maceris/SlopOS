@@ -511,10 +511,7 @@ keep_panic_record :: fn(root : ptr[uefi.File], handoff : ptr[mut boot_protocol.H
                     case None => {}
                 }
             }
-            runtime.log_info(
-                "bootloader: the boot before faulted, its panic record kept as %",
-                LAST_PANIC_PATH
-            )
+            runtime.log_info("bootloader: the boot before faulted, its panic record kept as %", LAST_PANIC_PATH)
         }
         case None => {}
     }

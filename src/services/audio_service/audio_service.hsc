@@ -11,9 +11,9 @@
  *
  * The microphone (17f): the trusted path's connections, on a listener of their own (the microphone protocol), make
  * grants, each a sound connection that records, and take them back by closing the service's end of it. While any grant
- * records, the device's input is captured, the driver's capture ring given whole, and each period it fills is resampled,
- * remixed and encoded into every recording stream's format, filling the periods it gave. A grant's stream with none
- * given drops what's heard, its own overrun. The device's capture stops once none records.
+ * records, the device's input is captured, the driver's capture ring given whole, and each period it fills is
+ * resampled, remixed and encoded into every recording stream's format, filling the periods it gave. A grant's stream
+ * with none given drops what's heard, its own overrun. The device's capture stops once none records.
  *
  * A session's volume (17g): a sound connection made through the listener is a group's root, a session's, and those made
  * by a Connect on one of its group are in it too; the root's SetSessionVolume scales every stream of the group.
@@ -22,9 +22,9 @@ package audio_service
 
 import intrinsics from "base:intrinsics"
 import runtime from "base:runtime"
+import audio as pcm from "std:audio"
 import os from "std:os"
 import slop_os from "std:os/slop_os"
-import audio as pcm from "std:audio"
 import service_kit from "../../libraries/service_kit"
 import audio from "../../protocols/audio"
 import connector from "../../protocols/connector"
@@ -205,9 +205,9 @@ Service :: struct {
     total_mix : u64,
     device_underruns : u32,
     /** The mix, and room to convert a stream's period in. */
-    mix : f32[MIX_FRAMES * MIX_CHANNELS],
-    decoded : f32[MAX_PERIOD_SAMPLES],
-    stereo : f32[MAX_PERIOD_SAMPLES / 4],
+    mix       : f32[MIX_FRAMES * MIX_CHANNELS],
+    decoded   : f32[MAX_PERIOD_SAMPLES],
+    stereo    : f32[MAX_PERIOD_SAMPLES / 4],
     resampled : f32[(CARRY_FRAMES / 2) * MIX_CHANNELS],
 }
 
@@ -241,7 +241,8 @@ main :: fn(
             case Some(dial_port) => match connector.dial[audio.Audio](dialing.end, dial_port) {
                 case Some(found) => {
                     service.driver = found.end
-                    signals :: cast[slop_os.Signals](cast[u32](slop_os.SIGNAL_READABLE) | cast[u32](slop_os.SIGNAL_PEER_CLOSED))
+                    signals :: cast[slop_os.Signals](cast[u32](slop_os.SIGNAL_READABLE)
+                        | cast[u32](slop_os.SIGNAL_PEER_CLOSED))
                     _ = slop_os.port_bind(
                         service.port,
                         DRIVER_KEY,
@@ -267,7 +268,14 @@ main :: fn(
         }
         case None => {}
     }
-    runtime.log_info(if service.driver != cast[slop_os.Channel](slop_os.NO_HANDLE) { "serving" } else { "serving, with no sound device" })
+    runtime.log_info(
+        if service.driver != cast[slop_os.Channel](slop_os.NO_HANDLE) {
+            "serving"
+        }
+        else {
+            "serving, with no sound device"
+        }
+    )
     into := os.Incoming.{}
     loop {
         with {
@@ -679,8 +687,12 @@ open_stream :: fn(service : ptr[mut Service], index : usize, format : sound.Form
     if index >= service.streams.count || service.streams[index].stream is_some {
         return .Refused(.BadFormat)
     }
-    if format.rate < sound.MIN_RATE || format.rate > sound.MAX_RATE || format.channels == 0
-        || format.channels > sound.MAX_CHANNELS || format.sample == 0 || format.sample > 4 {
+    if format.rate < sound.MIN_RATE
+        || format.rate > sound.MAX_RATE
+        || format.channels == 0
+        || format.channels > sound.MAX_CHANNELS
+        || format.sample == 0
+        || format.sample > 4 {
         return .Refused(.BadFormat)
     }
     made, error :: runtime.new_aligned(Stream, align_of(Stream))
@@ -720,7 +732,9 @@ open_stream :: fn(service : ptr[mut Service], index : usize, format : sound.Form
         stream.resampler = resampler
     }
     service.streams[index].stream = stream
-    return .Opened(sound.Opened.{period_frames = stream.period_frames, period_bytes = stream.period_bytes, periods = sound.PERIODS})
+    return .Opened(
+        sound.Opened.{period_frames = stream.period_frames, period_bytes = stream.period_bytes, periods = sound.PERIODS}
+    )
 }
 
 /**
@@ -982,7 +996,12 @@ retire :: fn(service : ptr[mut Service], ring : slop_os.Memory, at : u64, bytes 
     }
     now :: slop_os.clock_monotonic() or_else 0
     if service.retired_count < service.retired.count {
-        service.retired[service.retired_count] = Retired.{ring = ring, at = at, bytes = bytes, until = now + sound.RETIRED_NS}
+        service.retired[service.retired_count] = Retired.{
+            ring = ring,
+            at = at,
+            bytes = bytes,
+            until = now + sound.RETIRED_NS,
+        }
         service.retired_count += 1
     }
 }
@@ -1205,7 +1224,8 @@ start_capture :: fn(service : ptr[mut Service]) {
 give_capture :: fn(service : ptr[mut Service], period : u32) {
     out := os.Outgoing.{}
     os.begin[audio.Request](&out)^ = .Record(period)
-    if audio.send_request(service.driver, service.port, &out) is_none && cast[usize](period) < service.capture_given.count {
+    if audio.send_request(service.driver, service.port, &out) is_none
+        && cast[usize](period) < service.capture_given.count {
         service.capture_given[cast[usize](period)] = true
     }
 }
@@ -1224,7 +1244,11 @@ stop_capture_if_unused :: fn(service : ptr[mut Service]) {
     out := os.Outgoing.{}
     os.begin[audio.Request](&out)^ = .StopRecording
     _ = audio.send_request(service.driver, service.port, &out)
-    runtime.log_info("recorded % periods; the device had none to fill % times", service.captured, service.capture_overruns)
+    runtime.log_info(
+        "recorded % periods; the device had none to fill % times",
+        service.captured,
+        service.capture_overruns
+    )
 }
 
 /**
@@ -1255,7 +1279,10 @@ no_input :: fn(service : ptr[mut Service]) {
  */
 take_captured :: fn(service : ptr[mut Service], period : u32) {
     samples :: cast[usize](audio.PERIOD_FRAMES * audio.CHANNELS)
-    heard :: view_of(cast[ptr[mut f32]](service.capture_ring_at + cast[u64](period) * cast[u64](audio.PERIOD_BYTES)), samples)
+    heard :: view_of(
+        cast[ptr[mut f32]](service.capture_ring_at + cast[u64](period) * cast[u64](audio.PERIOD_BYTES)),
+        samples
+    )
     for i in 0..<service.streams.count {
         match stream_of(service, i) {
             case Some(stream) => if stream.records && stream.recording {
@@ -1318,14 +1345,20 @@ deliver :: fn(service : ptr[mut Service], index : usize, stream : ptr[mut Stream
         at :: cast[usize](stream.first % sound.PERIODS)
         period :: if at < stream.queue.count { stream.queue[at] } else { 0 }
         decoded_all :: service.decoded[0..<service.decoded.count]
-        made :: pcm.remix(first(stream.carry[0..<stream.carry.count], frames * MIX_CHANNELS), cast[u32](MIX_CHANNELS),
-            first(decoded_all, frames * channels), cast[u32](channels))
+        made :: pcm.remix(
+            first(stream.carry[0..<stream.carry.count], frames * MIX_CHANNELS),
+            cast[u32](MIX_CHANNELS),
+            first(decoded_all, frames * channels),
+            cast[u32](channels)
+        )
         out :: first(decoded_all, made * channels)
         if stream.gain != 1.0 {
             pcm.scale(out, stream.gain)
         }
-        bytes :: view_of(cast[ptr[mut u8]](stream.ring_at + cast[u64](period) * cast[u64](stream.period_bytes)),
-            cast[usize](stream.period_bytes))
+        bytes :: view_of(
+            cast[ptr[mut u8]](stream.ring_at + cast[u64](period) * cast[u64](stream.period_bytes)),
+            cast[usize](stream.period_bytes)
+        )
         _ = pcm.encode(out, stream.sample, bytes)
         // What's left moved to the front
         rest :: (stream.carried - frames) * MIX_CHANNELS
@@ -1448,8 +1481,11 @@ mix_into_driver :: fn(service : ptr[mut Service]) -> bool {
                 if frames > 0 {
                     anything = true
                     session_gain :: service.streams[i].session_gain
-                    _ = pcm.mix(first(service.mix[0..<service.mix.count], frames * MIX_CHANNELS),
-                        first(stream.carry[0..<stream.carry.count], frames * MIX_CHANNELS), stream.gain * session_gain)
+                    _ = pcm.mix(
+                        first(service.mix[0..<service.mix.count], frames * MIX_CHANNELS),
+                        first(stream.carry[0..<stream.carry.count], frames * MIX_CHANNELS),
+                        stream.gain * session_gain
+                    )
                     // What's left moved to the front
                     rest :: (stream.carried - frames) * MIX_CHANNELS
                     taken :: frames * MIX_CHANNELS
@@ -1472,7 +1508,10 @@ mix_into_driver :: fn(service : ptr[mut Service]) -> bool {
     service.idle = if anything { 0 } else { service.idle + 1 }
     _ = pcm.clip(service.mix[0..<service.mix.count])
     samples :: cast[usize](audio.PERIOD_FRAMES * audio.CHANNELS)
-    into :: view_of(cast[ptr[mut f32]](service.driver_ring_at + cast[u64](free) * cast[u64](audio.PERIOD_BYTES)), samples)
+    into :: view_of(
+        cast[ptr[mut f32]](service.driver_ring_at + cast[u64](free) * cast[u64](audio.PERIOD_BYTES)),
+        samples
+    )
     for value, k in service.mix {
         if k < into.count {
             into[k] = value
@@ -1517,8 +1556,12 @@ fill :: fn(service : ptr[mut Service], index : usize, stream : ptr[mut Stream]) 
         decoded :: pcm.decode(stream.sample, bytes, first(decoded_all, samples))
         // Floats past full scale, or infinite, clipped first, so no stream's louder than its volumes let it be
         _ = pcm.clip(first(decoded_all, decoded))
-        made :: pcm.remix(first(decoded_all, decoded), cast[u32](channels), first(stereo_all, frames * MIX_CHANNELS),
-            cast[u32](MIX_CHANNELS))
+        made :: pcm.remix(
+            first(decoded_all, decoded),
+            cast[u32](channels),
+            first(stereo_all, frames * MIX_CHANNELS),
+            cast[u32](MIX_CHANNELS)
+        )
         converted := first(stereo_all, made * MIX_CHANNELS)
         match stream.resampler {
             case Some(resampler) => {

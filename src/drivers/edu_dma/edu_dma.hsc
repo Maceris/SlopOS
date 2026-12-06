@@ -117,4 +117,3 @@ main :: fn(
     runtime.log_info("wasn't stopped")
     return 6
 }
-

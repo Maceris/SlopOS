@@ -146,10 +146,7 @@ serve :: fn(
         match os.message_of[protocol.Request](into)^ {
             case Fill(count) => {
                 bytes : u8[protocol.MAX_BYTES]
-                filled :: view_of(
-                    &bytes[0],
-                    cast[usize](min(count, protocol.MAX_BYTES))
-                )
+                filled :: view_of(&bytes[0], cast[usize](min(count, protocol.MAX_BYTES)))
                 random_stream.fill(&service.stream, filled)
                 out := os.Outgoing.{}
                 response :: os.begin[protocol.Response](&out)

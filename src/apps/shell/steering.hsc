@@ -38,7 +38,10 @@ steer_started :: fn(shell : ptr[mut Shell], call : ptr[mut Call], purpose : stri
 ask_to_steer :: fn(shell : ptr[mut Shell], call : ptr[mut Call], purpose : string) -> EvalError? {
     tree :: call.tree
     end :: powerbox_connection(shell, "shell")
-        or_return EvalError.{message = message("% needs the session's powerbox, which this session hasn't", tree.text), at = tree.at}
+        or_return EvalError.{
+            message = message("% needs the session's powerbox, which this session hasn't", tree.text),
+            at = tree.at,
+        }
     defer slop_os.handle_close(cast[slop_os.Handle](end))
     port :: os.port_for(slop_os.startup_block().budget, end)
         or_return EvalError.{message = "the powerbox can't be reached", at = tree.at}
@@ -48,7 +51,8 @@ ask_to_steer :: fn(shell : ptr[mut Shell], call : ptr[mut Call], purpose : strin
         cast[slop_os.Rights](cast[u32](slop_os.RIGHT_PROCESS_KILL)
             | cast[u32](slop_os.RIGHT_DUPLICATE)
             | cast[u32](slop_os.RIGHT_TRANSFER))
-    ) or_return EvalError.{message = "its process can't be given to the powerbox", at = tree.at}
+    )
+        or_return EvalError.{message = "its process can't be given to the powerbox", at = tree.at}
     out := os.Outgoing.{}
     request :: os.begin[powerbox.Request](&out)
     request^ = .RequestSteer(
@@ -76,7 +80,10 @@ ask_to_steer :: fn(shell : ptr[mut Shell], call : ptr[mut Call], purpose : strin
         case _ => {}
     }
     if busy {
-        return EvalError.{message = "the powerbox is asking the user something else; try again once that's answered", at = tree.at}
+        return EvalError.{
+            message = "the powerbox is asking the user something else; try again once that's answered",
+            at = tree.at,
+        }
     }
     if cast[slop_os.Handle](given.process) == slop_os.NO_HANDLE {
         return EvalError.{message = message("% wasn't allowed", tree.text), at = tree.at}

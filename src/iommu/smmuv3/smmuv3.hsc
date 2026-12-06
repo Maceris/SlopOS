@@ -312,7 +312,11 @@ enable :: fn(
     mmio.write_u32(iommu.registers, CR1, CR1_ATTRIBUTES)
     mmio.write_u32(iommu.registers, CR2, 0)
     mmio.write_u64(iommu.registers, STREAM_TABLE_BASE, iommu.streams | ALLOCATE)
-    mmio.write_u32(iommu.registers, STREAM_TABLE_CONFIG, cast[u32](STREAM_TABLE_TWO_LEVEL | SPLIT << 6 | iommu.stream_bits))
+    mmio.write_u32(
+        iommu.registers,
+        STREAM_TABLE_CONFIG,
+        cast[u32](STREAM_TABLE_TWO_LEVEL | SPLIT << 6 | iommu.stream_bits)
+    )
     mmio.write_u64(iommu.registers, COMMAND_QUEUE_BASE, iommu.commands | ALLOCATE | QUEUE_LOG)
     mmio.write_u32(iommu.registers, COMMAND_PRODUCER, 0)
     mmio.write_u32(iommu.registers, COMMAND_CONSUMER, 0)
@@ -829,4 +833,3 @@ load :: fn(iommu : ptr[Iommu], at : u64) -> u64 {
 store :: fn(iommu : ptr[Iommu], at : u64, value : u64) {
     intrinsics.volatile_store_u64(cast[ptr[mut u64]](at + iommu.direct_map_offset), value)
 }
-

@@ -463,7 +463,11 @@ write_table :: fn(image : mut u8[], block_count : u64, disk_guid : Guid, partiti
     binary.write_if_fits(image, mbr + 6, cast[u8](0xff))
     binary.write_if_fits(image, mbr + 7, cast[u8](0xff))
     binary.write_if_fits(image, mbr + 8, cast[u32le](1))
-    binary.write_if_fits(image, mbr + 12, cast[u32le](if block_count - 1 > 0xffffffff { 0xffffffff } else { cast[u32](block_count - 1) }))
+    binary.write_if_fits(
+        image,
+        mbr + 12,
+        cast[u32le](if block_count - 1 > 0xffffffff { 0xffffffff } else { cast[u32](block_count - 1) })
+    )
     binary.write_if_fits(image, 510, cast[u8](0x55))
     binary.write_if_fits(image, 511, cast[u8](0xaa))
     primary :: cast[usize](2 * BLOCK_BYTES)

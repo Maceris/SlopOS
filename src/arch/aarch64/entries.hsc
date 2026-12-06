@@ -304,7 +304,12 @@ decode_fault :: fn(class : u64, syndrome : u64, address : u64) -> arch_interface
         access : arch_interface.Access = if instruction_fetch {
             .Execute
         }
-        else if syndrome & DATA_ABORT_WRITE != 0 { .Write } else { .Read }
+        else if syndrome & DATA_ABORT_WRITE != 0 {
+            .Write
+        }
+        else {
+            .Read
+        }
         return .Page(
             arch_interface.PageFault.{
                 address = cast[arch_interface.VirtualAddress](address),

@@ -16,12 +16,12 @@
 package test_sound
 
 import runtime from "base:runtime"
-import os from "std:os"
-import slop_os from "std:os/slop_os"
 import audio as pcm from "std:audio"
 import math from "std:math"
-import connector from "../../protocols/connector"
+import os from "std:os"
+import slop_os from "std:os/slop_os"
 import service_kit from "../../libraries/service_kit"
+import connector from "../../protocols/connector"
 import microphone from "../../protocols/microphone"
 import sound from "../../protocols/sound"
 
@@ -32,11 +32,11 @@ MOST_SAMPLES : usize : 480
 
 /** A stream being played: its connection, format, ring, and how far through its seconds it is. */
 Playing :: struct {
-    end : slop_os.Channel,
+    end    : slop_os.Channel,
     format : sound.Format,
-    tone : f64,
+    tone   : f64,
     opened : sound.Opened,
-    ring : u64,
+    ring   : u64,
     /** Frames written so far, of format.rate. */
     frame : u64,
     /** Periods given and played. */
@@ -52,7 +52,12 @@ Playing :: struct {
  *
  * @return Whether it came, in into.
  */
-call :: fn(end : slop_os.Channel, port : slop_os.Port, out : ptr[mut os.Outgoing], into : ptr[mut os.Incoming]) -> bool {
+call :: fn(
+    end : slop_os.Channel,
+    port : slop_os.Port,
+    out : ptr[mut os.Outgoing],
+    into : ptr[mut os.Incoming]
+) -> bool {
     if sound.send_request(end, port, out) is_some {
         return false
     }
@@ -100,7 +105,14 @@ open :: fn(dialing : slop_os.Channel, format : sound.Format, tone : f64, seconds
         return null
     }
     periods :: (format.rate * seconds + opened.period_frames - 1) / opened.period_frames
-    return Playing.{end = connection.end, format = format, tone = tone, opened = opened, ring = cast[u64](ring), periods = periods}
+    return Playing.{
+        end = connection.end,
+        format = format,
+        tone = tone,
+        opened = opened,
+        ring = cast[u64](ring),
+        periods = periods,
+    }
 }
 
 /**
@@ -116,7 +128,8 @@ give_next :: fn(playing : ptr[mut Playing], port : slop_os.Port, period : u32) -
     for i in 0..<count {
         at :: playing.frame + cast[u64](i / channels)
         if i < samples.count {
-            samples[i] = cast[f32](LEVEL * math.sin(2.0 * math.PI * playing.tone * cast[f64](at) / cast[f64](playing.format.rate)))
+            samples[i] = cast[f32](LEVEL
+                * math.sin(2.0 * math.PI * playing.tone * cast[f64](at) / cast[f64](playing.format.rate)))
         }
     }
     playing.frame += cast[u64](frames)
@@ -169,7 +182,12 @@ take_answers :: fn(playing : ptr[mut Playing], port : slop_os.Port) -> bool {
  *
  * @return Whether it came, in into.
  */
-ask_microphone :: fn(end : slop_os.Channel, port : slop_os.Port, out : ptr[mut os.Outgoing], into : ptr[mut os.Incoming]) -> bool {
+ask_microphone :: fn(
+    end : slop_os.Channel,
+    port : slop_os.Port,
+    out : ptr[mut os.Outgoing],
+    into : ptr[mut os.Incoming]
+) -> bool {
     if microphone.send_request(end, port, out) is_some {
         return false
     }

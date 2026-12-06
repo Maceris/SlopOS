@@ -150,7 +150,8 @@ config_register :: fn(state : ptr[Platform], access : protocol.ConfigAccess) -> 
     if (bytes != 1 && bytes != 2 && bytes != 4) || offset % bytes != 0 || offset + bytes > 4096 {
         return null
     }
-    return state.ecam + cast[uintptr](pci.function_offset(host, cast[u8](bus), cast[u8](device), cast[u8](function)) + offset)
+    return state.ecam
+        + cast[uintptr](pci.function_offset(host, cast[u8](bus), cast[u8](device), cast[u8](function)) + offset)
 }
 
 /**

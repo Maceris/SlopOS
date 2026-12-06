@@ -36,7 +36,11 @@ LIBC_C :: #library("libc_c")
  * @param entry C's main.
  * @return What main returned, or 0 if C's exit wasn't called and main returned nothing else.
  */
-c_start #foreign(LIBC_C) #link_name("__libc_start") : fn(argc : i32, argv : ptr[mut cstring?], entry : CMain) -> i32 : ---
+c_start #foreign(LIBC_C) #link_name("__libc_start") : fn(
+    argc : i32,
+    argv : ptr[mut cstring?],
+    entry : CMain
+) -> i32 : ---
 
 /**
  * Set C's errno (c/errno.c), for the exports that fail as C's functions say.
@@ -108,7 +112,10 @@ Descriptor :: struct {
     close_on_exec : bool,
     /** The socket, for a Socket; owned, freed by close. */
     socket : ptr[mut Socket]?,
-    /** O_NONBLOCK, as fcntl's F_SETFL or socket's SOCK_NONBLOCK sets it: a socket's calls that would wait fail with EAGAIN. */
+    /**
+     * O_NONBLOCK, as fcntl's F_SETFL or socket's SOCK_NONBLOCK sets it: a socket's calls that would wait fail with
+     * EAGAIN.
+     */
     nonblocking : bool,
 }
 
@@ -157,7 +164,9 @@ State :: struct {
     /** The connection to the network service sockets are made through, when has_network: Start's. */
     network : os.Channel[network.Network],
     has_network : bool,
-    /** The port every socket's channel is bound to, under its descriptor's number, once has_socket_port; closed by run. */
+    /**
+     * The port every socket's channel is bound to, under its descriptor's number, once has_socket_port; closed by run.
+     */
     socket_port : slop_os.Port,
     has_socket_port : bool,
 }
@@ -254,7 +263,10 @@ run :: fn(start : Start, entry : CMain) -> int {
         case None => {}
     }
     for kind in DescriptorKind.[.Input, .Output, .Output] {
-        runtime.array_add(&state.descriptors, Descriptor.{kind = kind, readable = kind == .Input, writable = kind != .Input})
+        runtime.array_add(
+            &state.descriptors,
+            Descriptor.{kind = kind, readable = kind == .Input, writable = kind != .Input}
+        )
     }
     // argv: the name, the arguments, then NULL, each a 0-terminated copy on the heap, C's for the rest of the program
     argv, failed :: runtime.new_array(cstring?, start.arguments.count + 2)

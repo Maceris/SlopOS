@@ -207,8 +207,9 @@ set_kernel_shadow_stack :: fn(cpu : ptr[mut ArchCpu], base : u64, size : u64) {
 }
 
 /**
- * Say what control-flow integrity the kernel's code runs under on the calling hart (arch_interface.kernel_control_flow):
- * landing pads where enable_landing_pads turned them on, and a shadow stack once idle or return_to_user has.
+ * Say what control-flow integrity the kernel's code runs under on the calling hart
+ * (arch_interface.kernel_control_flow): landing pads where enable_landing_pads turned them on, and a shadow stack once
+ * idle or return_to_user has.
  *
  * @return Each that's on, with ssp, the shadow stack's latest entry, when it is.
  */

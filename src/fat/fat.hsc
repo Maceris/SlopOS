@@ -426,7 +426,9 @@ mount :: fn(device : Device) -> Result[Volume, FatError] {
     if !device.read(device.context, 0, 1, sector) {
         return .Error(.DeviceError)
     }
-    if binary.read_or_zero[u8](sector, 510) != 0x55 || binary.read_or_zero[u8](sector, 511) != 0xaa || cast[u64](binary.read_or_zero[u16le](sector, 11)) != SECTOR_BYTES {
+    if binary.read_or_zero[u8](sector, 510) != 0x55
+        || binary.read_or_zero[u8](sector, 511) != 0xaa
+        || cast[u64](binary.read_or_zero[u16le](sector, 11)) != SECTOR_BYTES {
         return .Error(.NotFat)
     }
     per_cluster :: cast[u64](binary.read_or_zero[u8](sector, 13))
@@ -681,7 +683,11 @@ set_fat_entry :: fn(volume : ptr[mut Volume], cluster : u32, value : u32) -> Fat
             return FatError.DeviceError
         }
         within :: cast[usize](offset % SECTOR_BYTES)
-        binary.write_if_fits(sector, within, cast[u32le]((binary.read_or_zero[u32le](sector, within) & ~CLUSTER_MASK) | (value & CLUSTER_MASK)))
+        binary.write_if_fits(
+            sector,
+            within,
+            cast[u32le]((binary.read_or_zero[u32le](sector, within) & ~CLUSTER_MASK) | (value & CLUSTER_MASK))
+        )
         if !write_sectors(volume, at, 1, sector) {
             return FatError.DeviceError
         }
@@ -1027,9 +1033,11 @@ next_entry :: fn(volume : ptr[mut Volume], directory : u32, slot : u32) -> Resul
         for i in 0..<cast[usize](11) {
             entry.short_name[i] = bytes[i]
         }
-        entry.first_cluster = cast[u32](binary.read_or_zero[u16le](bytes, 20)) << 16 | cast[u32](binary.read_or_zero[u16le](bytes, 26))
+        entry.first_cluster = cast[u32](binary.read_or_zero[u16le](bytes, 20)) << 16
+            | cast[u32](binary.read_or_zero[u16le](bytes, 26))
         entry.size = binary.read_or_zero[u32le](bytes, 28)
-        entry.written = cast[u32](binary.read_or_zero[u16le](bytes, 24)) << 16 | cast[u32](binary.read_or_zero[u16le](bytes, 22))
+        entry.written = cast[u32](binary.read_or_zero[u16le](bytes, 24)) << 16
+            | cast[u32](binary.read_or_zero[u16le](bytes, 22))
         entry.place = Place.{directory = directory, slot = current, long_entries = 0}
         if long_count != 0 && expected == 0 && short_checksum(&entry.short_name) == checksum {
             entry.name_length = utf8_of_units(view_of(&units[0], cast[usize](long_count) * 13), &entry.name)
@@ -1076,9 +1084,11 @@ entry_at :: fn(volume : ptr[mut Volume], place : Place, name : string) -> Result
     for i in 0..<cast[usize](11) {
         entry.short_name[i] = bytes[i]
     }
-    entry.first_cluster = cast[u32](binary.read_or_zero[u16le](bytes, 20)) << 16 | cast[u32](binary.read_or_zero[u16le](bytes, 26))
+    entry.first_cluster = cast[u32](binary.read_or_zero[u16le](bytes, 20)) << 16
+        | cast[u32](binary.read_or_zero[u16le](bytes, 26))
     entry.size = binary.read_or_zero[u32le](bytes, 28)
-    entry.written = cast[u32](binary.read_or_zero[u16le](bytes, 24)) << 16 | cast[u32](binary.read_or_zero[u16le](bytes, 22))
+    entry.written = cast[u32](binary.read_or_zero[u16le](bytes, 24)) << 16
+        | cast[u32](binary.read_or_zero[u16le](bytes, 22))
     entry.name_length = copy_name(name, &entry.name)
     return .Ok(entry)
 }
@@ -1465,7 +1475,11 @@ update_entry :: fn(volume : ptr[mut Volume], entry : ptr[mut Entry]) -> Result[v
     }
     binary.write_if_fits(bytes, 20, cast[u16le](cast[u16](entry.first_cluster >> 16)))
     binary.write_if_fits(bytes, 26, cast[u16le](cast[u16](entry.first_cluster & 0xffff)))
-    binary.write_if_fits(bytes, 28, cast[u32le](if entry.attributes & DIRECTORY != 0 { cast[u32](0) } else { entry.size }))
+    binary.write_if_fits(
+        bytes,
+        28,
+        cast[u32le](if entry.attributes & DIRECTORY != 0 { cast[u32](0) } else { entry.size })
+    )
     binary.write_if_fits(bytes, 18, cast[u16le](cast[u16](volume.stamp >> 16)))
     binary.write_if_fits(bytes, 22, cast[u16le](cast[u16](volume.stamp & 0xffff)))
     binary.write_if_fits(bytes, 24, cast[u16le](cast[u16](volume.stamp >> 16)))
@@ -1563,7 +1577,12 @@ make_entry :: fn(
             unit : u16 = if index < unit_count {
                 units[index % units.count]
             }
-            else if index == unit_count { cast[u16](0) } else { cast[u16](0xffff) }
+            else if index == unit_count {
+                cast[u16](0)
+            }
+            else {
+                cast[u16](0xffff)
+            }
             binary.write_if_fits(bytes, position, cast[u16le](unit))
         }
         at :: slot_at(volume, directory, first_slot + k)? or_return .Error(.Corrupt)
@@ -1604,7 +1623,12 @@ make_dots :: fn(volume : ptr[mut Volume], cluster : u32, parent : u32) -> Result
             first_cluster = if which == 0 {
                 cluster
             }
-            else if parent == volume.root_cluster { cast[u32](0) } else { parent },
+            else if parent == volume.root_cluster {
+                cast[u32](0)
+            }
+            else {
+                parent
+            },
         }
         for i in 0..<cast[usize](11) {
             dots.short_name[i] = if i == 0 || (i == 1 && which == 1) { '.' } else { ' ' }
@@ -1643,7 +1667,11 @@ short_entry_of :: fn(entry : ptr[Entry], case_flags : u8) -> u8[32] {
     binary.write_if_fits(bytes, 22, cast[u16le](cast[u16](stamp & 0xffff)))
     binary.write_if_fits(bytes, 24, cast[u16le](cast[u16](stamp >> 16)))
     binary.write_if_fits(bytes, 26, cast[u16le](cast[u16](entry.first_cluster & 0xffff)))
-    binary.write_if_fits(bytes, 28, cast[u32le](if entry.attributes & DIRECTORY != 0 { cast[u32](0) } else { entry.size }))
+    binary.write_if_fits(
+        bytes,
+        28,
+        cast[u32le](if entry.attributes & DIRECTORY != 0 { cast[u32](0) } else { entry.size })
+    )
     return bytes
 }
 
@@ -1919,7 +1947,8 @@ is_beneath :: fn(volume : ptr[mut Volume], directory : u32, ancestor : u32) -> R
             case Some(error) => return .Error(error)
             case None => {}
         }
-        parent :: cast[u32](binary.read_or_zero[u16le](bytes, 20)) << 16 | cast[u32](binary.read_or_zero[u16le](bytes, 26))
+        parent :: cast[u32](binary.read_or_zero[u16le](bytes, 20)) << 16
+            | cast[u32](binary.read_or_zero[u16le](bytes, 26))
         current = if parent == 0 { volume.root_cluster } else { parent }
     }
     return .Error(.Corrupt)
@@ -2254,10 +2283,7 @@ case_flags_of :: fn(name : string) -> u8 {
  * @return True if it may; false for anything else, every non-ASCII byte included.
  */
 is_short_character :: fn(byte : u8) -> bool {
-    if (byte >= 'A' && byte <= 'Z')
-        || (byte >= 'a' && byte <= 'z')
-        || (byte >= '0' && byte <= '9')
-        || byte >= 0x80 {
+    if (byte >= 'A' && byte <= 'Z') || (byte >= 'a' && byte <= 'z') || (byte >= '0' && byte <= '9') || byte >= 0x80 {
         return byte < 0x80
     }
     for allowed in "$%'-_@~`!(){}^#&" {

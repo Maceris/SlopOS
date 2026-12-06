@@ -132,10 +132,10 @@ ServiceRecord :: struct {
      * A USB class driver's interfaces (decisions/0201, 20e): their class, subclass and protocol, and which of those it
      * takes any of (USB_ANY_SUBCLASS, USB_ANY_PROTOCOL), with USB_CLASS_DRIVER set; all 0 for a service that isn't one.
      */
-    usb_class : u8,
+    usb_class    : u8,
     usb_subclass : u8,
     usb_protocol : u8,
-    usb_flags : u8,
+    usb_flags    : u8,
     /** Zeros, to align what follows. */
     padding : u8[2],
     /** How long it has to be up, from boot, in milliseconds; 0 for the configuration's default. */
@@ -383,7 +383,10 @@ check :: fn(records : ptr[SystemRecords]) -> Problem? {
             return Problem.{reason = "has a service with USB flags that aren't", service = at}
         }
         if service.usb_flags & USB_CLASS_DRIVER != 0 && (service.starter != STARTER_SUPERVISOR || is_driver(service)) {
-            return Problem.{reason = "has a USB class driver the supervisor doesn't start, or that's a PCI driver too", service = at}
+            return Problem.{
+                reason = "has a USB class driver the supervisor doesn't start, or that's a PCI driver too",
+                service = at,
+            }
         }
         if cast[u64](service.first_parameter) + cast[u64](service.parameter_count)
             > cast[u64](records.parameter_count) {

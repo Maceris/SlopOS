@@ -197,7 +197,9 @@ Server :: struct {
     commit_at : u64,
     /** The volume's record as it was last committed, or as it was attached: what a commit that fails goes back to. */
     last_committed : slopfs.VolumeRecord,
-    /** Why the last commit that failed did: NoMemory or NoSpace when its indexes couldn't be updated, else DeviceError. */
+    /**
+     * Why the last commit that failed did: NoMemory or NoSpace when its indexes couldn't be updated, else DeviceError.
+     */
     commit_failure : files.FileError,
     /** The connections, by slot. */
     connections : Connection[MAX_CONNECTIONS],
@@ -576,7 +578,12 @@ commit :: fn(server : ptr[mut Server]) -> bool {
             case Ok => {}
             case Error(error) => {
                 if error == .Corrupt {
-                    log_line.write(server.log, "volume_server: volume %'s indexes don't check out: %", server.volume.id, error)
+                    log_line.write(
+                        server.log,
+                        "volume_server: volume %'s indexes don't check out: %",
+                        server.volume.id,
+                        error
+                    )
                     server.volume.failed = true
                     return false
                 }
@@ -1295,7 +1302,12 @@ listing_of :: fn(
         kind :: if listed.kind == .Directory {
             files.Kind.Directory
         }
-        else if listed.kind == .Link { files.Kind.Link } else { files.Kind.File }
+        else if listed.kind == .Link {
+            files.Kind.Link
+        }
+        else {
+            files.Kind.File
+        }
         return .Ok(
             files.Listing.{name = os.append(out, name[0..<listed.name_bytes]), kind = kind, size = info.size, next = at}
         )
@@ -1634,7 +1646,12 @@ serve_dir :: fn(server : ptr[mut Server], index : usize, into : ptr[mut os.Incom
             // Indexes, of the whole volume (indexes.hsc); none changed on a transaction
             case DeclareIndex(declaring) => {
                 if !in_transaction {
-                    response^ = declared(server, index, os.items(into, declaring.schema), os.items(into, declaring.field))
+                    response^ = declared(
+                        server,
+                        index,
+                        os.items(into, declaring.schema),
+                        os.items(into, declaring.field)
+                    )
                 }
             }
             case DropIndex(number) => {
@@ -2584,11 +2601,7 @@ serve_control :: fn(server : ptr[mut Server], index : usize, into : ptr[mut os.I
                     response = .Refused(.InvalidPath)
                 }
                 else {
-                    response = open_issued(
-                        server,
-                        asked,
-                        string_of_bytes(bytes)
-                    )
+                    response = open_issued(server, asked, string_of_bytes(bytes))
                 }
             }
         }

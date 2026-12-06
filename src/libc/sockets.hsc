@@ -29,68 +29,68 @@ import tcp_stream from "std:os/slop_os/tcp_stream"
  * The constants of sys/socket.h, netinet/in.h, poll.h and netdb.h this reads, with Linux's values, as the headers
  * have them.
  */
-AF_UNSPEC : i32 : 0
-AF_INET : i32 : 2
-AF_INET6 : i32 : 10
+AF_UNSPEC   : i32 : 0
+AF_INET     : i32 : 2
+AF_INET6    : i32 : 10
 SOCK_STREAM : i32 : 1
-SOCK_DGRAM : i32 : 2
+SOCK_DGRAM  : i32 : 2
 /** socket's type may have these with it: close on exec, kept; and non-blocking. */
 SOCK_NONBLOCK : i32 : 0o4000
-SOCK_CLOEXEC : i32 : 0o2000000
-IPPROTO_TCP : i32 : 6
-IPPROTO_UDP : i32 : 17
-SOL_SOCKET : i32 : 1
-SO_REUSEADDR : i32 : 2
-SO_TYPE : i32 : 3
-SO_ERROR : i32 : 4
-SO_BROADCAST : i32 : 6
-SO_SNDBUF : i32 : 7
-SO_RCVBUF : i32 : 8
-SO_KEEPALIVE : i32 : 9
-SO_RCVTIMEO : i32 : 20
-SO_SNDTIMEO : i32 : 21
-TCP_NODELAY : i32 : 1
-SHUT_RD : i32 : 0
-SHUT_WR : i32 : 1
-SHUT_RDWR : i32 : 2
-MSG_PEEK : i32 : 2
-MSG_WAITALL : i32 : 0x100
-MSG_DONTWAIT : i32 : 0x40
-POLLIN : i16 : 1
-POLLOUT : i16 : 4
-POLLERR : i16 : 8
-POLLHUP : i16 : 16
-POLLNVAL : i16 : 32
-O_NONBLOCK : i32 : 0o4000
+SOCK_CLOEXEC  : i32 : 0o2000000
+IPPROTO_TCP   : i32 : 6
+IPPROTO_UDP   : i32 : 17
+SOL_SOCKET    : i32 : 1
+SO_REUSEADDR  : i32 : 2
+SO_TYPE       : i32 : 3
+SO_ERROR      : i32 : 4
+SO_BROADCAST  : i32 : 6
+SO_SNDBUF     : i32 : 7
+SO_RCVBUF     : i32 : 8
+SO_KEEPALIVE  : i32 : 9
+SO_RCVTIMEO   : i32 : 20
+SO_SNDTIMEO   : i32 : 21
+TCP_NODELAY   : i32 : 1
+SHUT_RD       : i32 : 0
+SHUT_WR       : i32 : 1
+SHUT_RDWR     : i32 : 2
+MSG_PEEK      : i32 : 2
+MSG_WAITALL   : i32 : 0x100
+MSG_DONTWAIT  : i32 : 0x40
+POLLIN        : i16 : 1
+POLLOUT       : i16 : 4
+POLLERR       : i16 : 8
+POLLHUP       : i16 : 16
+POLLNVAL      : i16 : 32
+O_NONBLOCK    : i32 : 0o4000
 /** netdb.h's getaddrinfo errors that the resolver's failures are. */
 EAI_NONAME : i32 : -2
-EAI_AGAIN : i32 : -3
-EAI_FAIL : i32 : -4
+EAI_AGAIN  : i32 : -3
+EAI_FAIL   : i32 : -4
 EAI_FAMILY : i32 : -6
 
 /*
  * The errors sockets add, with Linux's numbers, as include/errno.h has them.
  */
-E_AGAIN : i32 : 11
-E_PIPE : i32 : 32
-E_NOTSOCK : i32 : 88
-E_DESTADDRREQ : i32 : 89
-E_MSGSIZE : i32 : 90
-E_PROTOTYPE : i32 : 91
-E_NOPROTOOPT : i32 : 92
+E_AGAIN          : i32 : 11
+E_PIPE           : i32 : 32
+E_NOTSOCK        : i32 : 88
+E_DESTADDRREQ    : i32 : 89
+E_MSGSIZE        : i32 : 90
+E_PROTOTYPE      : i32 : 91
+E_NOPROTOOPT     : i32 : 92
 E_PROTONOSUPPORT : i32 : 93
-E_OPNOTSUPP : i32 : 95
-E_AFNOSUPPORT : i32 : 97
-E_ADDRINUSE : i32 : 98
-E_NETUNREACH : i32 : 101
-E_CONNABORTED : i32 : 103
-E_CONNRESET : i32 : 104
-E_NOBUFS : i32 : 105
-E_ISCONN : i32 : 106
-E_NOTCONN : i32 : 107
-E_TIMEDOUT : i32 : 110
-E_CONNREFUSED : i32 : 111
-E_HOSTUNREACH : i32 : 113
+E_OPNOTSUPP      : i32 : 95
+E_AFNOSUPPORT    : i32 : 97
+E_ADDRINUSE      : i32 : 98
+E_NETUNREACH     : i32 : 101
+E_CONNABORTED    : i32 : 103
+E_CONNRESET      : i32 : 104
+E_NOBUFS         : i32 : 105
+E_ISCONN         : i32 : 106
+E_NOTCONN        : i32 : 107
+E_TIMEDOUT       : i32 : 110
+E_CONNREFUSED    : i32 : 111
+E_HOSTUNREACH    : i32 : 113
 
 /** How long close waits for a TCP connection's bytes to be acknowledged: 5 s, in nanoseconds. */
 CLOSE_WAIT : u64 : 5_000_000_000
@@ -125,19 +125,19 @@ Socket :: struct {
     /** The listener, when Listening. */
     listener : net.Listener,
     /** An accept asked of the listener, and whether it's come (from came_from); its memory's this socket's. */
-    accepting : net.Tcp,
+    accepting    : net.Tcp,
     asked_accept : bool,
-    came : bool,
-    came_from : net_address.Endpoint,
+    came         : bool,
+    came_from    : net_address.Endpoint,
     /** The UDP socket, when Datagram. */
     udp : net.Udp,
     /** Whether a Receive is with the service, unanswered. */
     asked_receive : bool,
     /** A datagram taken from the service and not yet read: who from, and its bytes. */
-    stash : u8[datagrams.MAX_DATAGRAM],
+    stash       : u8[datagrams.MAX_DATAGRAM],
     stash_count : usize,
-    stash_from : net_address.Endpoint,
-    has_stash : bool,
+    stash_from  : net_address.Endpoint,
+    has_stash   : bool,
     /** Where a connected UDP socket sends, and the only peer it takes datagrams from. */
     peer : net_address.Endpoint,
     has_peer : bool,
@@ -146,9 +146,9 @@ Socket :: struct {
     write_shut : bool,
     /** The options setsockopt keeps, which change nothing but what getsockopt gives. */
     reuse_address : i32,
-    keep_alive : i32,
-    no_delay : i32,
-    broadcast : i32,
+    keep_alive    : i32,
+    no_delay      : i32,
+    broadcast     : i32,
     /** SO_RCVTIMEO and SO_SNDTIMEO: how long a receive or a send waits, in nanoseconds; 0 for for ever. */
     receive_wait : u64,
     send_wait : u64,
@@ -719,7 +719,13 @@ peek_tcp :: fn(tcp : ptr[net.Tcp], into : mut u8[]) -> usize {
  * @return How many bytes, 0 once the peer has finished, or after shutdown's SHUT_RD; -1 with errno ENOTCONN, EAGAIN
  *     when it would wait, or wait longer than SO_RCVTIMEO, or how the connection ended (ECONNRESET).
  */
-receive_tcp :: fn(state : ptr[mut State], socket : ptr[mut Socket], into : mut u8[], flags : i32, nonblocking : bool) -> i64 {
+receive_tcp :: fn(
+    state : ptr[mut State],
+    socket : ptr[mut Socket],
+    into : mut u8[],
+    flags : i32,
+    nonblocking : bool
+) -> i64 {
     if socket.state != .Connected {
         return failed(E_NOTCONN)
     }
@@ -934,7 +940,13 @@ receive_udp :: fn(
  *     errno EMSGSIZE for one too long, EDESTADDRREQ with neither an address nor a peer, ECONNRESET if the socket's
  *     connection to the service failed, or what making the socket failed with.
  */
-send_udp :: fn(state : ptr[mut State], socket : ptr[mut Socket], fd : i32, bytes : u8[], to : net_address.Endpoint?) -> i64 {
+send_udp :: fn(
+    state : ptr[mut State],
+    socket : ptr[mut Socket],
+    fd : i32,
+    bytes : u8[],
+    to : net_address.Endpoint?
+) -> i64 {
     if bytes.count > cast[usize](datagrams.MAX_DATAGRAM) {
         return failed(E_MSGSIZE)
     }
@@ -1114,7 +1126,8 @@ close_socket :: fn(state : ptr[mut State], fd : i32) {
                     net.finish(&socket.tcp)
                     deadline :: deadline_after(CLOSE_WAIT)
                     loop {
-                        if !net.poll(&socket.tcp) || socket.tcp.progress.ending != .None
+                        if !net.poll(&socket.tcp)
+                            || socket.tcp.progress.ending != .None
                             || socket.tcp.progress.acknowledged >= socket.tcp.written {
                             break
                         }
@@ -1227,7 +1240,13 @@ wait_of :: fn(value : ptr[u8]?, length : u32) -> u64? {
  * @param length The value's bytes.
  * @return 0; -1 with errno EBADF, ENOTSOCK, EINVAL for a value too short, ENOPROTOOPT for an option it hasn't.
  */
-setsockopt #export #calling_convention(.c) :: fn(fd : i32, level : i32, name : i32, value : ptr[u8]?, length : u32) -> i32 {
+setsockopt #export #calling_convention(.c) :: fn(
+    fd : i32,
+    level : i32,
+    name : i32,
+    value : ptr[u8]?,
+    length : u32
+) -> i32 {
     state :: state_of() or_return failed(E_BADF)
     why := cast[i32](0)
     socket :: socket_of(state, fd, &why) or_return failed(why)
@@ -1460,7 +1479,9 @@ ready_for :: fn(state : ptr[mut State], fd : i32, events : i16) -> i16 {
             }
             else {
                 progress :: socket.tcp.progress
-                if progress.delivered > socket.tcp.read || progress.peer_finished || progress.ending != .None
+                if progress.delivered > socket.tcp.read
+                    || progress.peer_finished
+                    || progress.ending != .None
                     || socket.read_shut {
                     ready |= POLLIN
                 }
@@ -1512,8 +1533,12 @@ poll #export #calling_convention(.c) :: fn(descriptors : ptr[mut PollFd]?, count
             none[0..<0]
         }
     }
-    deadline :: if timeout < 0 { slop_os.NO_DEADLINE }
-        else { (slop_os.clock_monotonic() or_else 0) + cast[u64](timeout) * 1_000_000 }
+    deadline :: if timeout < 0 {
+        slop_os.NO_DEADLINE
+    }
+    else {
+        (slop_os.clock_monotonic() or_else 0) + cast[u64](timeout) * 1_000_000
+    }
     loop {
         ready := cast[i32](0)
         for &entry in entries {
@@ -1563,7 +1588,15 @@ libc_resolve #export #link_name("__libc_resolve") #calling_convention(.c) :: fn(
     if family != AF_INET && family != AF_INET6 && family != AF_UNSPEC {
         return EAI_FAMILY
     }
-    kinds :: if family == AF_INET { network.Kinds.V4 } else if family == AF_INET6 { network.Kinds.V6 } else { network.Kinds.Both }
+    kinds :: if family == AF_INET {
+        network.Kinds.V4
+    }
+    else if family == AF_INET6 {
+        network.Kinds.V6
+    }
+    else {
+        network.Kinds.Both
+    }
     found :: match net.resolve(state.network, string_of(name, strlen(name)), kinds) {
         case Ok(got) => got
         case Error(failure) => return match failure {

@@ -65,9 +65,7 @@ main :: fn(home : os.Channel[dir.Dir], stream : os.Channel[pipe.Pipe]) -> int {
             return 1
         }
         asking := os.Outgoing.{}
-        os.begin[pipe.Request](
-            &asking
-        )^ = .Read(cast[u32](min(room, cast[usize](pipe.CHUNK_BYTES))))
+        os.begin[pipe.Request](&asking)^ = .Read(cast[u32](min(room, cast[usize](pipe.CHUNK_BYTES))))
         if pipe.send_request(stream.end, port, &asking) is_some {
             return 2
         }

@@ -884,4 +884,3 @@ button_of :: fn(u : ptr[mut ui.Ui], parts : string[], key : u64 = 0) -> bool {
     storage : u8[JOINED_BYTES]
     return ui.button(u, strings.concat_into(storage, parts), key = key)
 }
-

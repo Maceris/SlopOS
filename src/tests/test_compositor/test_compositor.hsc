@@ -235,7 +235,15 @@ give_buffer :: fn(client : ptr[mut Client], id : u32, blue : u8, green : u8, red
         pixels[at] = if channel == 0 {
             blue
         }
-        else if channel == 1 { green } else if channel == 2 { red } else { cast[u8](255) }
+        else if channel == 1 {
+            green
+        }
+        else if channel == 2 {
+            red
+        }
+        else {
+            cast[u8](255)
+        }
     }
     added := os.Outgoing.{}
     adding :: os.begin[surface.Request](&added)

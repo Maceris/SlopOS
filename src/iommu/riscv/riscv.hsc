@@ -335,7 +335,8 @@ enable :: fn(
     mmio.write_u64(iommu.registers, FAULT_QUEUE_BASE, faults)
     mmio.write_u32(iommu.registers, FAULT_HEAD, 0)
     iommu.fault_head = 0
-    if mmio.read_u64(iommu.registers, COMMAND_QUEUE_BASE) != commands || mmio.read_u64(iommu.registers, FAULT_QUEUE_BASE) != faults {
+    if mmio.read_u64(iommu.registers, COMMAND_QUEUE_BASE) != commands
+        || mmio.read_u64(iommu.registers, FAULT_QUEUE_BASE) != faults {
         return .Error(.Unsupported)
     }
     riscv64.fence(riscv64.FENCE_READ | riscv64.FENCE_WRITE, riscv64.FENCE_OUTPUT)
@@ -1022,4 +1023,3 @@ load :: fn(iommu : ptr[Iommu], at : u64) -> u64 {
 store :: fn(iommu : ptr[Iommu], at : u64, value : u64) {
     intrinsics.volatile_store_u64(cast[ptr[mut u64]](at + iommu.direct_map_offset), value)
 }
-

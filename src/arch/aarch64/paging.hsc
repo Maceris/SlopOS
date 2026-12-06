@@ -287,7 +287,6 @@ init_page_table :: fn(
     table.direct_map_offset = kernel.direct_map_offset
 }
 
-
 /**
  * Make every CPU's instruction fetches see what was written to a page of memory before, so code written to it, as a
  * pager fills one, runs as written once it's mapped executable: unless CTR_EL0 says the caches don't need it, the
@@ -1016,12 +1015,22 @@ mapping_of :: fn(entry : u64) -> arch_interface.Mapping {
     mapping.protection = if entry & ENTRY_READ_ONLY == 0 {
         .ReadWrite
     }
-    else if entry & never != 0 { .Read } else { .ReadExecute }
+    else if entry & never != 0 {
+        .Read
+    }
+    else {
+        .ReadExecute
+    }
     attribute :: (entry & ENTRY_ATTRIBUTE) >> ATTRIBUTE_SHIFT
     mapping.cache = if attribute == ATTRIBUTE_WRITE_BACK {
         .WriteBack
     }
-    else if attribute == ATTRIBUTE_NON_CACHEABLE { .WriteCombining } else { .Device }
+    else if attribute == ATTRIBUTE_NON_CACHEABLE {
+        .WriteCombining
+    }
+    else {
+        .Device
+    }
     mapping.global = entry & ENTRY_NOT_GLOBAL == 0
     // A Guarded Control Stack's page, a user's or the kernel's, as leaf_entry makes one
     index_bits :: ENTRY_WRITABLE_INDEX | ENTRY_PRIVILEGED_EXECUTE_NEVER | ENTRY_USER_EXECUTE_NEVER

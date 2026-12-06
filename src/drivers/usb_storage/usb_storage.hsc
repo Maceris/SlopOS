@@ -44,7 +44,9 @@ TRANSFER_WAIT : u64 : 10_000_000_000
 READY_TRIES :: 100
 /** Between those tries: 100 ms, so a disk spinning up has 10 s. */
 READY_PAUSE : u64 : 100_000_000
-/** How many times a request answered Busy, as another interface's control transfer holds the device's, is sent again. */
+/**
+ * How many times a request answered Busy, as another interface's control transfer holds the device's, is sent again.
+ */
 BUSY_TRIES :: 50
 /** Between those: 2 ms. */
 BUSY_PAUSE : u64 : 2_000_000
@@ -55,11 +57,11 @@ SENSE_ILLEGAL_REQUEST : u8 : 5
 REQUEST_RESET : u8 : 0xff
 REQUEST_MAX_LUN : u8 : 0xfe
 /** SCSI's operation codes. */
-SCSI_TEST_UNIT_READY : u8 : 0x00
-SCSI_REQUEST_SENSE : u8 : 0x03
-SCSI_READ_CAPACITY : u8 : 0x25
-SCSI_READ : u8 : 0x28
-SCSI_WRITE : u8 : 0x2a
+SCSI_TEST_UNIT_READY   : u8 : 0x00
+SCSI_REQUEST_SENSE     : u8 : 0x03
+SCSI_READ_CAPACITY     : u8 : 0x25
+SCSI_READ              : u8 : 0x28
+SCSI_WRITE             : u8 : 0x2a
 SCSI_SYNCHRONIZE_CACHE : u8 : 0x35
 
 /** How a command went. */
@@ -119,7 +121,11 @@ Driver :: struct {
  *     didn't become ready or its capacity couldn't be read or has blocks the driver can't serve, 5 if no port could be
  *     made, 9 if the listener couldn't be bound.
  */
-main :: fn(log : slop_os.DebugLog?, device : os.Channel[usb_device.UsbDevice], clients : os.Listener[block.Block]) -> int {
+main :: fn(
+    log : slop_os.DebugLog?,
+    device : os.Channel[usb_device.UsbDevice],
+    clients : os.Listener[block.Block]
+) -> int {
     startup :: slop_os.startup_block()
     driver_made, driver_error :: runtime.new_aligned(Driver, align_of(Driver))
     if driver_error != null {
@@ -200,7 +206,8 @@ main :: fn(log : slop_os.DebugLog?, device : os.Channel[usb_device.UsbDevice], c
  *
  * @param driver The driver, nothing else in flight on the connection.
  * @param request The request.
- * @param tag The request's tag, which its Finished answer comes back with; 0 for Describe and GetBuffer, which have none.
+ * @param tag The request's tag, which its Finished answer comes back with; 0 for Describe and GetBuffer, which have
+ *     none.
  * @return The answer; Unsupported if it couldn't be sent, didn't come within TRANSFER_WAIT, or the connection's gone,
  *     which marks the device gone.
  */
@@ -261,11 +268,17 @@ next_tag :: fn(driver : ptr[mut Driver]) -> u64 {
  */
 with_tag :: fn(request : usb_device.Request, tag : u64) -> usb_device.Request {
     return match request {
-        case Control(asked) => usb_device.Request.Control(usb_device.Control.{tag = tag, setup = asked.setup, offset = asked.offset})
-        case Transfer(asked) => usb_device.Request.Transfer(
+        case Control(
+            asked
+        ) => usb_device.Request.Control(usb_device.Control.{tag = tag, setup = asked.setup, offset = asked.offset})
+        case Transfer(
+            asked
+        ) => usb_device.Request.Transfer(
             usb_device.Transfer.{tag = tag, endpoint = asked.endpoint, offset = asked.offset, length = asked.length}
         )
-        case ResetEndpoint(asked) => usb_device.Request.ResetEndpoint(usb_device.ResetEndpoint.{tag = tag, endpoint = asked.endpoint})
+        case ResetEndpoint(
+            asked
+        ) => usb_device.Request.ResetEndpoint(usb_device.ResetEndpoint.{tag = tag, endpoint = asked.endpoint})
         case _ => request
     }
 }
@@ -416,7 +429,9 @@ scsi :: fn(driver : ptr[mut Driver], command : u8[], length : u32, into : bool) 
         status = bulk(driver, driver.bulk_in, STATUS_OFFSET, STATUS_BYTES)
     }
     at :: driver.usb_buffer + cast[u64](STATUS_OFFSET)
-    if status.status != .Done || status.length != STATUS_BYTES || load_u32(at, 0) != STATUS_SIGNATURE
+    if status.status != .Done
+        || status.length != STATUS_BYTES
+        || load_u32(at, 0) != STATUS_SIGNATURE
         || load_u32(at, 4) != driver.tag {
         reset_recovery(driver)
         return .Broken
@@ -555,8 +570,12 @@ serve :: fn(driver : ptr[mut Driver], index : usize, into : ptr[mut os.Incoming]
             }
         }
         match os.message_of[block.Request](into)^ {
-            case Read(transfer) => answer(driver, end, finished(transfer.tag, transfer_blocks(driver, index, transfer, false)))
-            case Write(transfer) => answer(driver, end, finished(transfer.tag, transfer_blocks(driver, index, transfer, true)))
+            case Read(
+                transfer
+            ) => answer(driver, end, finished(transfer.tag, transfer_blocks(driver, index, transfer, false)))
+            case Write(
+                transfer
+            ) => answer(driver, end, finished(transfer.tag, transfer_blocks(driver, index, transfer, true)))
             case Flush(tag) => {
                 answer(driver, end, finished(tag, flush(driver)))
             }
@@ -594,7 +613,12 @@ serve :: fn(driver : ptr[mut Driver], index : usize, into : ptr[mut os.Incoming]
  * @return Done; OutOfRange for a client without a buffer, a count of 0, blocks past the disk or not on its own, or
  *     bytes past the buffer; DeviceError if the command failed.
  */
-transfer_blocks :: fn(driver : ptr[mut Driver], client : usize, transfer : block.Transfer, writes : bool) -> block.Status {
+transfer_blocks :: fn(
+    driver : ptr[mut Driver],
+    client : usize,
+    transfer : block.Transfer,
+    writes : bool
+) -> block.Status {
     if client >= driver.buffers.count || driver.buffers[client].at == 0 {
         return .OutOfRange
     }
@@ -628,7 +652,7 @@ transfer_blocks :: fn(driver : ptr[mut Driver], client : usize, transfer : block
         0,
         cast[u8]((count >> 8) & 0xff),
         cast[u8](count & 0xff),
-        0,
+        0
     ]
     if scsi(driver, command, cast[u32](bytes), !writes) != .Passed {
         return .DeviceError
@@ -762,7 +786,10 @@ copy_bytes :: fn(to : u64, from : u64, bytes : u64) {
  */
 store_u32 :: fn(base : u64, offset : u64, value : u32) {
     for i in 0..<4 {
-        intrinsics.volatile_store_u8(cast[ptr[mut u8]](base + offset + cast[u64](i)), cast[u8]((value >> (8 * cast[u32](i))) & 0xff))
+        intrinsics.volatile_store_u8(
+            cast[ptr[mut u8]](base + offset + cast[u64](i)),
+            cast[u8]((value >> (8 * cast[u32](i))) & 0xff)
+        )
     }
 }
 
@@ -776,7 +803,8 @@ store_u32 :: fn(base : u64, offset : u64, value : u32) {
 load_u32 :: fn(base : u64, offset : u64) -> u32 {
     value := cast[u32](0)
     for i in 0..<4 {
-        value |= cast[u32](intrinsics.volatile_load_u8(cast[ptr[u8]](base + offset + cast[u64](i)))) << (8 * cast[u32](i))
+        value |= cast[u32](intrinsics.volatile_load_u8(cast[ptr[u8]](base + offset + cast[u64](i))))
+            << (8 * cast[u32](i))
     }
     return value
 }

@@ -65,7 +65,12 @@ resize :: fn(term : ptr[mut RemoteTerminal], columns : u32, rows : u32) {
     term.columns = if columns == 0 {
         cast[u16](80)
     }
-    else if columns > 1000 { cast[u16](1000) } else { cast[u16](columns) }
+    else if columns > 1000 {
+        cast[u16](1000)
+    }
+    else {
+        cast[u16](columns)
+    }
     term.rows = if rows == 0 { cast[u16](24) } else if rows > 1000 { cast[u16](1000) } else { cast[u16](rows) }
     if term.column >= term.columns {
         term.column = 0
@@ -247,7 +252,12 @@ clear :: fn(term : ptr[mut RemoteTerminal], area : terminal.Area, out : ptr[mut 
     width :: if cast[u32](area.column) + cast[u32](area.columns) < cast[u32](term.columns) {
         area.columns
     }
-    else if area.column < term.columns { term.columns - area.column } else { cast[u16](0) }
+    else if area.column < term.columns {
+        term.columns - area.column
+    }
+    else {
+        cast[u16](0)
+    }
     for row in area.row..<last_row {
         vt.append_move(out, row, area.column)
         if area.column + width >= term.columns {

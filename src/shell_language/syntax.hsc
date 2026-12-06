@@ -247,9 +247,7 @@ skip_spaces :: fn(parser : ptr[mut Parser]) {
  * @return True for a to z, A to Z and _.
  */
 is_letter :: fn(byte : u8) -> bool {
-    return (byte >= 'a' && byte <= 'z')
-        || (byte >= 'A' && byte <= 'Z')
-        || byte == '_'
+    return (byte >= 'a' && byte <= 'z') || (byte >= 'A' && byte <= 'Z') || byte == '_'
 }
 
 /**
@@ -323,10 +321,7 @@ parse_statements :: fn(parser : ptr[mut Parser], in_block : bool) -> ptr[mut Nod
         add(made, parse_statement(parser))
         skip_spaces(parser)
         after :: peek(parser)
-        if parser.at < parser.text.count
-            && after != 10
-            && after != ';'
-            && !(in_block && after == '}') {
+        if parser.at < parser.text.count && after != 10 && after != ';' && !(in_block && after == '}') {
             fail(parser, "this doesn't go here: a statement ends at a line break or ;")
             break
         }
@@ -612,11 +607,7 @@ parse_call :: fn(parser : ptr[mut Parser]) -> ptr[mut Node] {
     if peek(parser) == '.' || peek(parser) == '/' {
         loop {
             byte :: peek(parser)
-            if !is_letter(byte)
-                && !is_digit(byte)
-                && byte != '-'
-                && byte != '.'
-                && byte != '/' {
+            if !is_letter(byte) && !is_digit(byte) && byte != '-' && byte != '.' && byte != '/' {
                 break
             }
             parser.at += 1
@@ -627,11 +618,7 @@ parse_call :: fn(parser : ptr[mut Parser]) -> ptr[mut Node] {
     if made.text == "where" || made.text == "map" {
         skip_spaces(parser)
         byte :: peek(parser)
-        if parser.at < parser.text.count
-            && byte != 10
-            && byte != '|'
-            && byte != ';'
-            && byte != '}' {
+        if parser.at < parser.text.count && byte != 10 && byte != '|' && byte != ';' && byte != '}' {
             add(made, parse_expression(parser))
         }
         return made
@@ -743,7 +730,12 @@ operators_of :: fn(level : usize) -> string[] {
     else if level == 2 {
         COMPARING[0..<COMPARING.count]
     }
-    else if level == 3 { ADDING[0..<ADDING.count] } else { MULTIPLYING[0..<MULTIPLYING.count] }
+    else if level == 3 {
+        ADDING[0..<ADDING.count]
+    }
+    else {
+        MULTIPLYING[0..<MULTIPLYING.count]
+    }
 }
 
 /**
@@ -1026,7 +1018,12 @@ parse_quoted :: fn(parser : ptr[mut Parser]) -> ptr[mut Node] {
                 else if escaped == 't' {
                     cast[u8](9)
                 }
-                else if escaped == '$' { cast[u8](0) } else { escaped }
+                else if escaped == '$' {
+                    cast[u8](0)
+                }
+                else {
+                    escaped
+                }
             )
             continue
         }

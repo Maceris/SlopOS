@@ -41,7 +41,12 @@ define_fields :: fn(
     kind :: if opcode == 0x81 {
         NodeKind.Field
     }
-    else if opcode == 0x86 { NodeKind.IndexField } else { NodeKind.BankField }
+    else if opcode == 0x86 {
+        NodeKind.IndexField
+    }
+    else {
+        NodeKind.BankField
+    }
     access := access_type(flags & 15)
     update :: update_rule((flags >> 5) & 3)
     offset : u64 = 0

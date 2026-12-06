@@ -14,6 +14,8 @@
 package viewer
 
 import runtime from "base:runtime"
+import audio as pcm from "std:audio"
+import hex from "std:encoding/hex"
 import os from "std:os"
 import slop_os from "std:os/slop_os"
 import dir from "std:os/slop_os/dir"
@@ -23,12 +25,10 @@ import strings from "std:strings"
 import text_buffer from "std:text_buffer"
 import ui from "std:ui"
 import gui_kit from "../../gui_kit"
-import audio as pcm from "std:audio"
 import programs from "../../protocols/programs"
 import sound as sound_protocol from "../../protocols/sound"
 import surface from "../../protocols/surface"
 import shell_language as language from "../../shell_language"
-import hex from "std:encoding/hex"
 
 /** The most bytes of a file it reads: 1 MiB, as the shell's view does. What's past them is said to be there. */
 MAX_FILE_BYTES : u64 : 1024 * 1024
@@ -694,7 +694,9 @@ written :: fn(viewer : ptr[mut Viewer], path : string) -> string {
     // A sound, read whole: said to be one, and played with Play
     if cast[u64](filled) == size {
         match pcm.read_wav(held) {
-            case Ok(wav) => if wav.format.rate >= sound_protocol.MIN_RATE && wav.format.rate <= sound_protocol.MAX_RATE {
+            case Ok(
+                wav
+            ) => if wav.format.rate >= sound_protocol.MIN_RATE && wav.format.rate <= sound_protocol.MAX_RATE {
                 return sound_text(viewer, wav)
             }
             case Error(_) => {}

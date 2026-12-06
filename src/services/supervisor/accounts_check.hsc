@@ -140,18 +140,8 @@ makes_the_administrator_alone #test :: fn(t : ptr[mut testing.T]) -> testing.Out
         )
     }
     shared.has_code = true
-    testing.expect_eq(
-        t,
-        shared.code[5],
-        '-',
-        "a recovery code is shown in groups, a dash after the fifth character"
-    )
-    testing.expect_eq(
-        t,
-        shared.code[23],
-        '-',
-        "a recovery code is shown in groups, a dash after the 23rd character"
-    )
+    testing.expect_eq(t, shared.code[5], '-', "a recovery code is shown in groups, a dash after the fifth character")
+    testing.expect_eq(t, shared.code[23], '-', "a recovery code is shown in groups, a dash after the 23rd character")
     match create(supervisor, end, port, "second", TEST_PASSWORD) {
         case Refused => {}
         case _ => testing.fail(t, "a second account isn't made at first-boot setup: only the administrator, alone")

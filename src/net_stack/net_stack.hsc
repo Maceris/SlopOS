@@ -292,19 +292,19 @@ Stack :: struct {
     /** A secret for stable IPv6 interface identifiers (RFC 7217) and TCP's initial sequence numbers (RFC 6528). */
     secret : u8[32],
 
-    outbox       : Outgoing[OUTBOX],
+    outbox : Outgoing[OUTBOX],
     outbox_first : usize,
     outbox_count #at_most(outbox.count) : usize,
     /**
      * The packets it sent itself, to a loopback address or one of its own (loop_back), which deliver_looped takes back
      * as though they'd arrived, with no device: the loopback interface.
      */
-    looped       : Looped[LOOPED],
-    looped_first : usize,
+    looped                              : Looped[LOOPED],
+    looped_first                        : usize,
     looped_count #at_most(looped.count) : usize,
-    events       : Event[EVENTS],
-    events_first : usize,
-    events_count : usize,
+    events                              : Event[EVENTS],
+    events_first                        : usize,
+    events_count                        : usize,
     /** Whether an event was dropped as the queue was full, since take_events_lost last said (13h). */
     events_lost : bool,
     /** Frames dropped as the outbox was full. */

@@ -258,7 +258,11 @@ typed_files_keep_their_type #test :: fn(t : ptr[mut testing.T]) -> testing.Outco
     text :: os.items_of(back, read.text)
     testing.expect_eq(t, read.mark, 0x51ed, "a typed file's value reads back as written")
     testing.expect(t, read.kept, "a typed file's value reads back as written")
-    testing.expect(t, string_of_bytes(text) == TYPED_TEXT, "a typed file's value's text reads back as written, inside it")
+    testing.expect(
+        t,
+        string_of_bytes(text) == TYPED_TEXT,
+        "a typed file's value's text reads back as written, inside it"
+    )
     // Of another type: refused, opened or read
     match os.open_typed_in[OtherNote](directory, TYPED_FILE, .READ) {
         case Ok(file) => {

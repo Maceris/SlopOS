@@ -160,7 +160,12 @@ term_kind :: fn(kind : u32) -> slopfs.TermKind? {
     else if kind == cast[u32](query.TermKind.Or) {
         slopfs.TermKind.Or
     }
-    else if kind == cast[u32](query.TermKind.Not) { slopfs.TermKind.Not } else { cast[slopfs.TermKind?](null) }
+    else if kind == cast[u32](query.TermKind.Not) {
+        slopfs.TermKind.Not
+    }
+    else {
+        cast[slopfs.TermKind?](null)
+    }
 }
 
 /**

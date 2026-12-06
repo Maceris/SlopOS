@@ -279,14 +279,8 @@ load_table :: fn(interpreter : ptr[mut Interpreter], table : u8[]) -> Error? {
     if length < TABLE_HEADER || length > table.count {
         return .BadTable
     }
-    dsdt :: table[0] == 'D'
-        && table[1] == 'S'
-        && table[2] == 'D'
-        && table[3] == 'T'
-    ssdt :: table[0] == 'S'
-        && table[1] == 'S'
-        && table[2] == 'D'
-        && table[3] == 'T'
+    dsdt :: table[0] == 'D' && table[1] == 'S' && table[2] == 'D' && table[3] == 'T'
+    ssdt :: table[0] == 'S' && table[1] == 'S' && table[2] == 'D' && table[3] == 'T'
     if !dsdt && !ssdt {
         return .BadTable
     }

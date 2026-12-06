@@ -56,17 +56,17 @@ PROTOCOL_KEYBOARD : u8 : 1
 PROTOCOL_MOUSE : u8 : 2
 /** Usage pages: Generic Desktop, Button; Generic Desktop's X, Y and Wheel. */
 PAGE_DESKTOP : u32 : 0x01
-PAGE_BUTTON : u32 : 0x09
-USAGE_X : u32 : 0x30
-USAGE_Y : u32 : 0x31
-USAGE_WHEEL : u32 : 0x38
+PAGE_BUTTON  : u32 : 0x09
+USAGE_X      : u32 : 0x30
+USAGE_Y      : u32 : 0x31
+USAGE_WHEEL  : u32 : 0x38
 /** The keyboard page's first modifier, Left Control, 0xe0; the eight run to 0xe7 as the boot report's bits. */
 FIRST_MODIFIER : u16 : 0xe0
 
 /** Where a field is in a report: its bit offset and size, and its logical range; size 0 for none. */
 Field :: struct {
-    offset : u32,
-    size : u32,
+    offset  : u32,
+    size    : u32,
     minimum : i32,
     maximum : i32,
     /** Whether it's relative (Input's bit 2), a motion, or absolute, a position. */
@@ -80,9 +80,9 @@ Layout :: struct {
     buttons : Field,
     /** How many buttons, at most 8 taken. */
     button_count : u32,
-    x : Field,
-    y : Field,
-    wheel : Field,
+    x            : Field,
+    y            : Field,
+    wheel        : Field,
 }
 
 /** What the driver drives. */
@@ -101,9 +101,9 @@ Driver :: struct {
     buffer : u64,
     /** The interface's interrupt IN endpoint's address, and its packet size. */
     endpoint : u8,
-    packet : u32,
-    kind : Kind,
-    layout : Layout,
+    packet   : u32,
+    kind     : Kind,
+    layout   : Layout,
     /** The last report's keys, modifiers in their own byte, as a keyboard's; and its buttons, as a pointer's. */
     keys : u8[6],
     modifiers : u8,
@@ -116,9 +116,9 @@ Driver :: struct {
     waiting : input.Event[WAITING],
     written : u64,
     next_of : u64[service_kit.MAX_CLIENTS],
-    held : u32[service_kit.MAX_CLIENTS],
+    held    : u32[service_kit.MAX_CLIENTS],
     clients : service_kit.Clients,
-    axes : input.Axes,
+    axes    : input.Axes,
 }
 
 /**
@@ -135,7 +135,11 @@ Driver :: struct {
  *     could be made, 9 if the listener couldn't be bound; 0 too for an interface with nothing to serve, no interrupt
  *     IN endpoint or no X and Y in its reports, so it isn't started again.
  */
-main :: fn(log : slop_os.DebugLog?, device : os.Channel[usb_device.UsbDevice], clients : os.Listener[input.Input]) -> int {
+main :: fn(
+    log : slop_os.DebugLog?,
+    device : os.Channel[usb_device.UsbDevice],
+    clients : os.Listener[input.Input]
+) -> int {
     startup :: slop_os.startup_block()
     driver_made, driver_error :: runtime.new_aligned(Driver, align_of(Driver))
     if driver_error != null {
@@ -158,7 +162,8 @@ main :: fn(log : slop_os.DebugLog?, device : os.Channel[usb_device.UsbDevice], c
     }
     driver.buffer = map_window(window, info.buffer_bytes) or_return 2
     for i in 0..<info.endpoints.count {
-        if i < cast[usize](info.endpoint_count) && info.endpoints[i].kind == .Interrupt
+        if i < cast[usize](info.endpoint_count)
+            && info.endpoints[i].kind == .Interrupt
             && info.endpoints[i].address & 0x80 != 0 {
             driver.endpoint = info.endpoints[i].address
             driver.packet = cast[u32](info.endpoints[i].max_packet)
@@ -206,7 +211,12 @@ main :: fn(log : slop_os.DebugLog?, device : os.Channel[usb_device.UsbDevice], c
     what :: match driver.kind {
         case .Keyboard => "a keyboard"
         case .Mouse => "a mouse"
-        case .Pointer => if driver.layout.x.relative { "a pointer" } else { "a tablet" }
+        case .Pointer => if driver.layout.x.relative {
+            "a pointer"
+        }
+        else {
+            "a tablet"
+        }
     }
     runtime.log_info("serving %1:%2 as %3", info.vendor, info.product, what)
     if !ask_report(driver) {
@@ -273,7 +283,13 @@ call :: fn(driver : ptr[Driver], request : usb_device.Request) -> usb_device.Res
  * @return True if it was Done.
  */
 control :: fn(driver : ptr[Driver], request_type : u8, request : u8, value : u16, where : u16, length : u16) -> bool {
-    setup :: usb_device.Setup.{request_type = request_type, request = request, value = value, index = where, length = length}
+    setup :: usb_device.Setup.{
+        request_type = request_type,
+        request = request,
+        value = value,
+        index = where,
+        length = length,
+    }
     // Again while it's Busy, as another interface's control transfer may hold the device's default endpoint
     for attempt in 0..<BUSY_TRIES {
         match call(driver, .Control(usb_device.Control.{tag = SETUP_TAG, setup = setup, offset = DESCRIPTOR_OFFSET})) {
@@ -319,14 +335,24 @@ read_layout :: fn(driver : ptr[mut Driver], interface : u8) -> bool {
         index = cast[u16](interface),
         length = DESCRIPTOR_BYTES,
     }
-    length :: match call(driver, .Control(usb_device.Control.{tag = SETUP_TAG, setup = setup, offset = DESCRIPTOR_OFFSET})) {
-        case Finished(done) => if done.status == .Done { done.length } else { cast[u32](0) }
+    length :: match call(
+        driver,
+        .Control(usb_device.Control.{tag = SETUP_TAG, setup = setup, offset = DESCRIPTOR_OFFSET})
+    ) {
+        case Finished(done) => if done.status == .Done {
+            done.length
+        }
+        else {
+            cast[u32](0)
+        }
         case _ => cast[u32](0)
     }
     if length == 0 {
         return false
     }
-    driver.layout = parse_layout(view_of(cast[ptr[u8]](driver.buffer + cast[u64](DESCRIPTOR_OFFSET)), cast[usize](length)))
+    driver.layout = parse_layout(
+        view_of(cast[ptr[u8]](driver.buffer + cast[u64](DESCRIPTOR_OFFSET)), cast[usize](length))
+    )
     return driver.layout.x.size > 0 && driver.layout.y.size > 0
 }
 
@@ -432,7 +458,15 @@ parse_layout :: fn(descriptor : u8[]) -> Layout {
                 }
                 else if page == PAGE_DESKTOP {
                     for i in 0..<cast[usize](count) {
-                        usage :: if i < usage_count { usages[i] } else if cast[u64](usage_minimum) + cast[u64](i) <= cast[u64](usage_maximum) { usage_minimum + cast[u32](i) } else { cast[u32](0) }
+                        usage :: if i < usage_count {
+                            usages[i]
+                        }
+                        else if cast[u64](usage_minimum) + cast[u64](i) <= cast[u64](usage_maximum) {
+                            usage_minimum + cast[u32](i)
+                        }
+                        else {
+                            cast[u32](0)
+                        }
                         field :: Field.{
                             offset = bit + cast[u32](i) * size,
                             size = size,
@@ -480,7 +514,12 @@ ask_report :: fn(driver : ptr[Driver]) -> bool {
     out := os.Outgoing.{}
     made :: os.begin[usb_device.Request](&out)
     made^ = .Transfer(
-        usb_device.Transfer.{tag = REPORT_TAG, endpoint = driver.endpoint, offset = REPORT_OFFSET, length = driver.packet}
+        usb_device.Transfer.{
+            tag = REPORT_TAG,
+            endpoint = driver.endpoint,
+            offset = REPORT_OFFSET,
+            length = driver.packet,
+        }
     )
     return usb_device.send_request(driver.device, driver.port, &out) is_none
 }
@@ -573,7 +612,12 @@ report :: fn(driver : ptr[mut Driver], length : usize) {
             if layout.report_id != 0 && (bytes.count == 0 || bytes[0] != layout.report_id) {
                 return void
             }
-            buttons :: if layout.buttons.size == 1 { bits_of(bytes, layout.buttons.offset, layout.button_count) } else { cast[u32](0) }
+            buttons :: if layout.buttons.size == 1 {
+                bits_of(bytes, layout.buttons.offset, layout.button_count)
+            }
+            else {
+                cast[u32](0)
+            }
             pointer_events(
                 driver,
                 buttons,
@@ -670,7 +714,15 @@ has_old_key :: fn(driver : ptr[Driver], key : u8) -> bool {
  * @param relative Whether x and y are a motion, or a position.
  * @param wheel How far its wheel turned, positive away from the user.
  */
-pointer_events :: fn(driver : ptr[mut Driver], buttons : u32, count : u32, x : i32, y : i32, relative : bool, wheel : i32) {
+pointer_events :: fn(
+    driver : ptr[mut Driver],
+    buttons : u32,
+    count : u32,
+    x : i32,
+    y : i32,
+    relative : bool,
+    wheel : i32
+) {
     for button in 0..<count {
         was :: (driver.buttons >> button) & 1 != 0
         is :: (buttons >> button) & 1 != 0
@@ -733,7 +785,8 @@ field_of :: fn(bytes : u8[], field : Field) -> i32 {
 /**
  * Keep an event for the clients, stamped with when it was taken.
  *
- * @param driver The driver, whose waiting events grow; one WAITING ahead of a client overwrites the oldest it hasn't had.
+ * @param driver The driver, whose waiting events grow; one WAITING ahead of a client overwrites the oldest it hasn't
+ *     had.
  * @param event The event.
  */
 keep :: fn(driver : ptr[mut Driver], event : input.Event) {

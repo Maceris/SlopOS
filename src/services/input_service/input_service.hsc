@@ -99,7 +99,9 @@ QUEUED_TEXT :: 2048
 Service :: struct {
     /** The port every keyboard and client is bound to, waited on for all of them. */
     port : slop_os.Port,
-    /** The devices channel, the supervisor's to send keyboards plugged in later on; NONE without it, or once it fails. */
+    /**
+     * The devices channel, the supervisor's to send keyboards plugged in later on; NONE without it, or once it fails.
+     */
     devices : slop_os.Channel,
     /** The layout keys are typed through: US until a client's SetLayout names another. */
     keymap : keymaps.Keymap,
@@ -168,7 +170,13 @@ main :: fn(
     match devices {
         case Some(channel) => {
             signals :: cast[slop_os.Signals](cast[u32](slop_os.SIGNAL_READABLE) | cast[u32](slop_os.SIGNAL_PEER_CLOSED))
-            match slop_os.port_bind(service.port, DEVICES_KEY, cast[slop_os.Handle](channel.end), signals, .Persistent) {
+            match slop_os.port_bind(
+                service.port,
+                DEVICES_KEY,
+                cast[slop_os.Handle](channel.end),
+                signals,
+                .Persistent
+            ) {
                 case Ok => service.devices = channel.end
                 case Error(error) => _ = slop_os.handle_close(cast[slop_os.Handle](channel.end))
             }
@@ -269,7 +277,8 @@ take_devices :: fn(service : ptr[mut Service], into : ptr[mut os.Incoming]) {
             case Added(found) => {
                 place : usize = MAX_KEYBOARDS
                 for i in cast[usize](0)..<MAX_KEYBOARDS {
-                    if place == MAX_KEYBOARDS && cast[slop_os.Handle](service.keyboards[i].connector) == slop_os.NO_HANDLE {
+                    if place == MAX_KEYBOARDS
+                        && cast[slop_os.Handle](service.keyboards[i].connector) == slop_os.NO_HANDLE {
                         place = i
                     }
                 }
@@ -613,7 +622,12 @@ modifier_of :: fn(usage : u16) -> u8 {
     else if usage == USAGE_LEFT_ALT || usage == USAGE_RIGHT_ALT {
         terminal.ALT
     }
-    else if usage == USAGE_LEFT_META || usage == USAGE_RIGHT_META { terminal.META } else { cast[u8](0) }
+    else if usage == USAGE_LEFT_META || usage == USAGE_RIGHT_META {
+        terminal.META
+    }
+    else {
+        cast[u8](0)
+    }
 }
 
 /**

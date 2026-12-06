@@ -56,7 +56,9 @@ Memory :: struct #align(16) {
     header : ObjectHeader,
     /** Held for its lists of mappings and windows: level Memory, or MemoryParent when a window's is taken after it. */
     lock : concurrency.SpinLock,
-    /** Its size in bytes, a whole number of pages, at most arch_interface.MAX_MEMORY_SIZE except for a boot module's. */
+    /**
+     * Its size in bytes, a whole number of pages, at most arch_interface.MAX_MEMORY_SIZE except for a boot module's.
+     */
     size : u64,
     /**
      * Its frames, for anonymous and paged memory: a directory frame of leaf frames' addresses in the direct map, each

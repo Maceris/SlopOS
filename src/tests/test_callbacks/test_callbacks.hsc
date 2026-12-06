@@ -29,7 +29,12 @@ SORTING :: #library("test_callbacks_c")
  * @param data What compare is given, as it is.
  * @return How many comparisons it made.
  */
-sort_items #foreign(SORTING) : fn(items : ptr[mut i64], count : usize, compare : CompareItems, data : ptr[mut Tally]) -> usize : ---
+sort_items #foreign(SORTING) : fn(
+    items : ptr[mut i64],
+    count : usize,
+    compare : CompareItems,
+    data : ptr[mut Tally]
+) -> usize : ---
 
 /** A comparison sort_items calls: a .c function with a context, so C reaches it through its shim. */
 CompareItems :: alias fn(a : ptr[i64], b : ptr[i64], data : ptr[mut Tally]) -> i32 #calling_convention(.c)

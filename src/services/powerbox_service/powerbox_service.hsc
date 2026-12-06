@@ -376,7 +376,12 @@ serve :: fn(box : ptr[mut Box], index : usize, into : ptr[mut os.Incoming]) {
                 kind :: if asked.change == .Add {
                     prompt.Kind.AddKey
                 }
-                else if asked.change == .Remove { prompt.Kind.RemoveKey } else { prompt.Kind.ListKeys }
+                else if asked.change == .Remove {
+                    prompt.Kind.RemoveKey
+                }
+                else {
+                    prompt.Kind.ListKeys
+                }
                 match ask(box, index, kind, false, os.items(into, asked.purpose), os.items(into, asked.key), u8.[]) {
                     case Some(answer) => response^ = answer
                     case None => continue
@@ -793,8 +798,7 @@ spend :: fn(box : ptr[mut Box], name : u8[], cost : u64) -> bool {
     place := box.askers.count
     oldest := cast[usize](0)
     for asker, i in box.askers {
-        if asker.count == name.count
-            && slices.equal(asker.name[0..<asker.count], name) {
+        if asker.count == name.count && slices.equal(asker.name[0..<asker.count], name) {
             place = i
         }
         if asker.at < box.askers[oldest].at {
@@ -861,8 +865,7 @@ give_back :: fn(box : ptr[mut Box], name : u8[], amount : u64) {
     }
     most :: ASKS_PER_MINUTE * 1000
     for &asker in box.askers {
-        if asker.count == name.count
-            && slices.equal(asker.name[0..<asker.count], name) {
+        if asker.count == name.count && slices.equal(asker.name[0..<asker.count], name) {
             asker.credit = min(most, asker.credit + amount)
         }
     }
@@ -1100,7 +1103,8 @@ ask_steer :: fn(
         cast[slop_os.Rights](cast[u32](slop_os.RIGHT_PROCESS_KILL)
             | cast[u32](slop_os.RIGHT_DUPLICATE)
             | cast[u32](slop_os.RIGHT_TRANSFER))
-    ) or_else slop_os.NO_HANDLE
+    )
+        or_else slop_os.NO_HANDLE
     if copy == slop_os.NO_HANDLE {
         _ = slop_os.handle_close(cast[slop_os.Handle](process))
         return .Refused

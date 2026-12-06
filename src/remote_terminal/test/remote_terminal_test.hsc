@@ -20,7 +20,15 @@ is :: fn(t : ptr[mut testing.T], out : ptr[text_buffer.TextBuffer], expected : s
         real :: if byte == 0x7e {
             cast[u8](0x1b)
         }
-        else if byte == 0x5e { cast[u8](0x0d) } else if byte == 0x7c { cast[u8](0x0a) } else { byte }
+        else if byte == 0x5e {
+            cast[u8](0x0d)
+        }
+        else if byte == 0x7c {
+            cast[u8](0x0a)
+        }
+        else {
+            byte
+        }
         if i < got.count && got[i] != real {
             same = false
         }
@@ -32,7 +40,15 @@ is :: fn(t : ptr[mut testing.T], out : ptr[text_buffer.TextBuffer], expected : s
                 shown[i] = if byte == 0x1b {
                     cast[u8](0x7e)
                 }
-                else if byte == 0x0d { cast[u8](0x5e) } else if byte == 0x0a { cast[u8](0x7c) } else { byte }
+                else if byte == 0x0d {
+                    cast[u8](0x5e)
+                }
+                else if byte == 0x0a {
+                    cast[u8](0x7c)
+                }
+                else {
+                    byte
+                }
             }
         }
         if got.count > 0 && got.count <= shown.count {

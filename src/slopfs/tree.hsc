@@ -341,8 +341,12 @@ kept_node :: fn(nodes : ptr[mut Nodes], tree : ptr[Tree], pointer : ptr[BlockPoi
     for i in 0..<cache.nodes.count {
         if i < cache.nodes.count {
             kept :: &cache.nodes[i]
-            if kept.address == address && kept.birth == birth && kept.seal == pointer.seal && kept.kind == tree.kind
-                && kept.owner == owner && kept.encrypted == encrypted {
+            if kept.address == address
+                && kept.birth == birth
+                && kept.seal == pointer.seal
+                && kept.kind == tree.kind
+                && kept.owner == owner
+                && kept.encrypted == encrypted {
                 cache.clock += 1
                 kept.used = cache.clock
                 return i

@@ -45,9 +45,12 @@ main :: fn(here : os.Channel[dir.Dir]) -> Result[u64, PortsError] {
     if opened is_some {
         return .Error(.Unwritable(problem))
     }
-    if !put(directory, "checks.lua", CHECKS) || !put(directory, "fails.lua", FAILS)
-        || !put(directory, "compare.lua", COMPARE) || !put(directory, "gzip_input.txt", CHECKS)
-        || !put(directory, "gzip_expected.txt", CHECKS) || !put(directory, "big.lua", BIG) {
+    if !put(directory, "checks.lua", CHECKS)
+        || !put(directory, "fails.lua", FAILS)
+        || !put(directory, "compare.lua", COMPARE)
+        || !put(directory, "gzip_input.txt", CHECKS)
+        || !put(directory, "gzip_expected.txt", CHECKS)
+        || !put(directory, "big.lua", BIG) {
         return .Error(.Unwritable(problem))
     }
     return .Ok(FILE_COUNT)

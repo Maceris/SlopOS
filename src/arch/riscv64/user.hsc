@@ -191,19 +191,19 @@ set_user_register :: fn(registers : ptr[mut UserRegisters], index : u32, value :
 // ---- Hardware debugging, through the SBI's debug triggers extension (decisions/0201, 20g)
 
 /** The SBI's debug triggers extension, "DBTR", and its functions (SBI 2.0 §19). */
-SBI_DBTR : u64 : 0x44425452
+SBI_DBTR          : u64 : 0x44425452
 DBTR_NUM_TRIGGERS : u64 : 0
-DBTR_SET_SHMEM : u64 : 1
-DBTR_INSTALL : u64 : 3
-DBTR_UNINSTALL : u64 : 5
+DBTR_SET_SHMEM    : u64 : 1
+DBTR_INSTALL      : u64 : 3
+DBTR_UNINSTALL    : u64 : 5
 /** tdata1's type, in bits 63:60: an address match trigger (mcontrol6), an instruction count trigger (icount). */
 TRIGGER_MATCH : u64 : 6 << 60
 TRIGGER_COUNT : u64 : 3 << 60
 /** mcontrol6's bits: U (3), EXECUTE (2), STORE (1), LOAD (0), and its size (18:16), 0 for any. */
-MATCH_USER : u64 : 1 << 3
-MATCH_EXECUTE : u64 : 1 << 2
-MATCH_STORE : u64 : 1 << 1
-MATCH_LOAD : u64 : 1
+MATCH_USER       : u64 : 1 << 3
+MATCH_EXECUTE    : u64 : 1 << 2
+MATCH_STORE      : u64 : 1 << 1
+MATCH_LOAD       : u64 : 1
 MATCH_SIZE_SHIFT : u64 : 16
 /** icount's U (6), and a count of 1 (bits 23:10): it fires once one user instruction has run. */
 COUNT_USER : u64 : 1 << 6
@@ -235,7 +235,7 @@ debug_trigger_counts :: fn() -> u64[2] {
     counting :: riscv64.sbi_call(SBI_DBTR, DBTR_NUM_TRIGGERS, TRIGGER_COUNT)
     return u64.[
         if matching.error == 0 { matching.value } else { cast[u64](0) },
-        if counting.error == 0 { counting.value } else { cast[u64](0) },
+        if counting.error == 0 { counting.value } else { cast[u64](0) }
     ]
 }
 
@@ -453,7 +453,10 @@ debug_on :: fn(debug : ptr[DebugRegisters], registers : ptr[mut UserRegisters]) 
         }
         count += 1
         if current_system().count_triggers == 0 && debug.step_targets[1] != 0 && count < cpu.trigger_memory.count {
-            cpu.trigger_memory[count] = TriggerEntry.{tdata1 = TRIGGER_MATCH | MATCH_USER | MATCH_EXECUTE, tdata2 = debug.step_targets[1]}
+            cpu.trigger_memory[count] = TriggerEntry.{
+                tdata1 = TRIGGER_MATCH | MATCH_USER | MATCH_EXECUTE,
+                tdata2 = debug.step_targets[1],
+            }
             count += 1
         }
     }

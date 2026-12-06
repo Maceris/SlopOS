@@ -298,7 +298,11 @@ check_nothing_on_the_disk :: fn(t : ptr[mut testing.T], cipher : slopfs.Cipher) 
     testing.expect(t, !appears(disk, string_bytes("a sealed name")), "a file's name is encrypted")
     testing.expect(t, !appears(disk, string_bytes("large.bin")), "every file's name is encrypted")
     // design/storage.md §5
-    testing.expect(t, appears(disk, string_bytes("secret")), "a volume's name is the container's, which isn't encrypted")
+    testing.expect(
+        t,
+        appears(disk, string_bytes("secret")),
+        "a volume's name is the container's, which isn't encrypted"
+    )
     return .Ok
 }
 

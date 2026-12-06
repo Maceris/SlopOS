@@ -882,7 +882,8 @@ main :: fn(
          */
         until :: if any_pending(sessions) {
             (slop_os.clock_monotonic() or_else 0) + PENDING_POLL
-        } else {
+        }
+        else {
             slop_os.NO_DEADLINE
         }
         taken :: slop_os.port_wait(sessions.port, packets, until) or_else 0
@@ -1399,7 +1400,12 @@ start_program :: fn(
     else if name.count == 0 || name.count > programs.MAX_NAME || slices.equal(name, string_bytes("launcher")) {
         programs.Response.Missing
     }
-    else if open.count > programs.MAX_OPEN { programs.Response.Refused(.Failed) } else { programs.Response.Done }
+    else if open.count > programs.MAX_OPEN {
+        programs.Response.Refused(.Failed)
+    }
+    else {
+        programs.Response.Done
+    }
     match refused {
         case Done => {}
         case _ => {
@@ -1578,11 +1584,7 @@ open_session :: fn(
         runtime.log_info("a session with no user, on a boot with no accounts")
     }
     else {
-        runtime.log_info(
-            "a session for %, in %",
-            string_of_bytes(user),
-            locale_of(&sessions.sessions[number])
-        )
+        runtime.log_info("a session for %, in %", string_of_bytes(user), locale_of(&sessions.sessions[number]))
     }
     // Its apps directory and its powerbox, before its home is its first program's
     sessions.sessions[number].apps = apps_of(sessions, home)
@@ -1990,7 +1992,9 @@ launch_shell :: fn(
 budget_for :: fn(bytes : u64) -> programs.Response {
     block :: slop_os.startup_block()
     info :: slop_os.memory_budget_info(block.budget) or_return .Missing
-    if bytes == 0 || info.used >= info.limit || info.limit - info.used < SESSIONS_RESERVE
+    if bytes == 0
+        || info.used >= info.limit
+        || info.limit - info.used < SESSIONS_RESERVE
         || bytes > info.limit - info.used - SESSIONS_RESERVE {
         return .Missing
     }
@@ -2112,7 +2116,10 @@ serve_programs :: fn(sessions : ptr[mut Manager], into : ptr[mut os.Incoming]) {
                 case Describe(name) => response^ = program_documentation(sessions, os.items(into, name))
                 case Debug(name) => response^ = program_debug_file(sessions, os.items(into, name))
                 case Connect(connection) => {
-                    // For a script's shell, as the shell's own connection's: it names its programs' powerbox connections
+                    /*
+                     * For a script's shell, as the shell's own connection's: it names its programs' powerbox
+                     * connections
+                     */
                     _ = add_finder(sessions, cast[u32](number), connection.end, names = true)
                     continue
                 }
@@ -2566,8 +2573,13 @@ pending_powerbox :: fn(sessions : ptr[mut Manager], number : u32) -> programs.Re
     pair :: os.channel_for[powerbox.Powerbox](slop_os.startup_block().budget, 0)
         or_return programs.Response.Refused(.Failed)
     signals :: cast[slop_os.Signals](cast[u32](slop_os.SIGNAL_READABLE) | cast[u32](slop_os.SIGNAL_PEER_CLOSED))
-    if slop_os.port_bind(sessions.port, PENDING_KEY + cast[u64](at), cast[slop_os.Handle](pair.a), signals, .Persistent)
-        is_error {
+    if slop_os.port_bind(
+        sessions.port,
+        PENDING_KEY + cast[u64](at),
+        cast[slop_os.Handle](pair.a),
+        signals,
+        .Persistent
+    ) is_error {
         _ = slop_os.handle_close(cast[slop_os.Handle](pair.a))
         _ = slop_os.handle_close(cast[slop_os.Handle](pair.b))
         return .Refused(.Failed)
@@ -2613,7 +2625,9 @@ drop_pending :: fn(sessions : ptr[mut Manager], at : usize) {
  */
 pending_closed :: fn(sessions : ptr[mut Manager], packets : slop_os.Packet[], taken : usize) {
     for packet, i in packets {
-        if i >= taken || packet.kind != .Signal || packet.key < PENDING_KEY
+        if i >= taken
+            || packet.kind != .Signal
+            || packet.key < PENDING_KEY
             || packet.key >= PENDING_KEY + cast[u64](MAX_PENDING) {
             continue
         }
@@ -2684,7 +2698,8 @@ name_pending :: fn(sessions : ptr[mut Manager]) {
 handed_name :: fn(sessions : ptr[Manager], executable : slop_os.Memory) -> u8[] {
     for &handed in sessions.handed {
         same :: cast[slop_os.Handle](handed.window) != slop_os.NO_HANDLE
-            && (slop_os.handle_same(cast[slop_os.Handle](handed.window), cast[slop_os.Handle](executable)) or_else false)
+            && (slop_os.handle_same(cast[slop_os.Handle](handed.window), cast[slop_os.Handle](executable))
+                or_else false)
         if same {
             return handed.name[0..<handed.count]
         }
@@ -2720,7 +2735,8 @@ started_here :: fn(sessions : ptr[mut Manager], process : slop_os.Process) -> bo
         return true
     }
     for program, i in sessions.programs {
-        if i < sessions.count && program.running
+        if i < sessions.count
+            && program.running
             && (slop_os.handle_same(cast[slop_os.Handle](program.process), cast[slop_os.Handle](process))
                 or_else false) {
             return true
@@ -3138,12 +3154,7 @@ budget_copy :: fn(budget : slop_os.CpuBudget, splits : bool) -> slop_os.CpuBudge
  *     can't be read.
  */
 locale_for :: fn(sessions : ptr[mut Manager], user : u8[], layout : u8[]) -> string {
-    suggested :: if layout.count == 2 && layout[0] == 'u' && layout[1] == 'k' {
-        "en-GB"
-    }
-    else {
-        "en-US"
-    }
+    suggested :: if layout.count == 2 && layout[0] == 'u' && layout[1] == 'k' { "en-GB" } else { "en-US" }
     if sessions.settings_end == NONE {
         return suggested
     }
@@ -4044,8 +4055,14 @@ crash_installation :: fn(sessions : ptr[mut Manager], number : u32, name : strin
         return false
     }
     // Its threads changed: the process manager steers it for the test (decisions/0195, 18b)
-    steered :: process_manager.steer(sessions.steering_end, sessions.steering_port, sessions.programs[index].process,
-        null, 0) or_return false
+    steered :: process_manager.steer(
+        sessions.steering_end,
+        sessions.steering_port,
+        sessions.programs[index].process,
+        null,
+        0
+    )
+        or_return false
     crashed :: crash_reports.make_crash(steered.process, sessions.programs[index].lifecycle)
     for handle in slop_os.Handle.[
         cast[slop_os.Handle](steered.process),

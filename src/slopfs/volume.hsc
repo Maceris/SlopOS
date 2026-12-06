@@ -112,8 +112,10 @@ kept_chunk :: fn(volume : ptr[mut Volume], pointer : ptr[BlockPointer], into : m
     for i in 0..<cache.chunks.count {
         if i < cache.chunks.count {
             kept :: &cache.chunks[i]
-            if kept.address == cast[u64](pointer.address) && kept.birth == cast[u64](pointer.birth)
-                && kept.blocks == cast[u64](cast[u32](pointer.blocks)) && kept.seal == pointer.seal
+            if kept.address == cast[u64](pointer.address)
+                && kept.birth == cast[u64](pointer.birth)
+                && kept.blocks == cast[u64](cast[u32](pointer.blocks))
+                && kept.seal == pointer.seal
                 && kept.encrypted == encrypted {
                 cache.clock += 1
                 kept.used = cache.clock

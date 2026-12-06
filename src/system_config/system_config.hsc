@@ -15,32 +15,34 @@ import read_only_dir from "std:os/slop_os/read_only_dir"
 import text_buffer from "std:text_buffer"
 import echo from "../apps/echo"
 import hello from "../apps/hello"
+import ahci from "../drivers/ahci"
 import edu_dma from "../drivers/edu_dma"
 import i6300esb from "../drivers/i6300esb"
-import power_button from "../drivers/power_button"
-import ahci from "../drivers/ahci"
 import nvme from "../drivers/nvme"
+import power_button from "../drivers/power_button"
 import usb_hid from "../drivers/usb_hid"
 import usb_storage from "../drivers/usb_storage"
-import xhci from "../drivers/xhci"
 import virtio_blk from "../drivers/virtio_blk"
 import virtio_console from "../drivers/virtio_console"
 import virtio_gpu from "../drivers/virtio_gpu"
 import virtio_input from "../drivers/virtio_input"
 import virtio_net from "../drivers/virtio_net"
 import virtio_rng from "../drivers/virtio_rng"
+import virtio_sound from "../drivers/virtio_sound"
+import xhci from "../drivers/xhci"
 import config from "../protocols/config"
 import connector from "../protocols/connector"
-import links from "../protocols/links"
-import usb_device from "../protocols/usb_device"
 import hotplug from "../protocols/hotplug"
+import links from "../protocols/links"
 import platform as platform_protocol from "../protocols/platform"
 import power from "../protocols/power"
 import powerbox from "../protocols/powerbox"
 import session from "../protocols/session"
 import supervision from "../protocols/supervision"
+import usb_device from "../protocols/usb_device"
 import account_service from "../services/account_service"
 import acpi_service from "../services/acpi_service"
+import audio_service from "../services/audio_service"
 import bundle_store_service from "../services/bundle_store_service"
 import clock as clock_service from "../services/clock"
 import compositor from "../services/compositor"
@@ -81,14 +83,12 @@ import test_libraries from "../tests/test_libraries"
 import test_memory from "../tests/test_memory"
 import test_msi_dma from "../tests/test_msi_dma"
 import test_network from "../tests/test_network"
-import test_sound from "../tests/test_sound"
-import test_spinner from "../tests/test_spinner"
-import audio_service from "../services/audio_service"
-import virtio_sound from "../drivers/virtio_sound"
 import test_pager from "../tests/test_pager"
 import test_perf from "../tests/test_perf"
 import test_ports from "../tests/test_ports"
 import test_protocols from "../tests/test_protocols"
+import test_sound from "../tests/test_sound"
+import test_spinner from "../tests/test_spinner"
 import test_syscalls from "../tests/test_syscalls"
 import test_threads from "../tests/test_threads"
 
@@ -178,10 +178,10 @@ TRUSTED_PATH_CPU :: CpuShare.{priority = 250, period_ns = 10_000_000, time_ns = 
  */
 AUDIO_CPU :: CpuShare.{priority = 240, period_ns = 5_000_000, time_ns = 2_500_000}
 /**
- * A sound device's driver (decisions/0196, 17e): the mix's next hop, on the same period, just above the audio service so
- * what it's given reaches the device first; half a millisecond of the 5, taken from the audio service's 3. Without it
- * the driver ran on the default budget, and once that was spent, in the background band with everything else, and the
- * device ran out while the mix was in time.
+ * A sound device's driver (decisions/0196, 17e): the mix's next hop, on the same period, just above the audio service
+ * so what it's given reaches the device first; half a millisecond of the 5, taken from the audio service's 3. Without
+ * it the driver ran on the default budget, and once that was spent, in the background band with everything else, and
+ * the device ran out while the mix was in time.
  */
 SOUND_DRIVER_CPU :: CpuShare.{priority = 245, period_ns = 5_000_000, time_ns = 500_000}
 
@@ -725,7 +725,10 @@ SERVICES :: Service.[
         entry = type_of(usb_hid.main),
         usb = UsbMatch.{class = 3, subclass = USB_ANY, protocol = USB_ANY},
     },
-    // A USB stick or disk: an interface of mass storage's class (8), SCSI's transparent command set (6), bulk-only (0x50)
+    /*
+     * A USB stick or disk: an interface of mass storage's class (8), SCSI's transparent command set (6), bulk-only
+     * (0x50)
+     */
     Service.{
         name = "usb_storage",
         boot_set = true,

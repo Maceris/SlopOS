@@ -21,10 +21,10 @@ import unicode from "std:unicode"
 import gui_kit from "../../gui_kit"
 import service_kit from "../../libraries/service_kit"
 import programs from "../../protocols/programs"
+import sound as sound_protocol from "../../protocols/sound"
 import surface from "../../protocols/surface"
 import safe_text from "../../safe_text"
 import screen from "../../screen"
-import sound as sound_protocol from "../../protocols/sound"
 
 /** The text's size, in pixels to the em. */
 TEXT_SIZE : f32 : 15
@@ -76,7 +76,9 @@ Term :: struct {
     waiting : usize?,
     /** How many events that Read asked for. */
     waiting_most : u32,
-    /** The client whose line, sent while it wasn't the reader, is kept for when it becomes the reader; null for none. */
+    /**
+     * The client whose line, sent while it wasn't the reader, is kept for when it becomes the reader; null for none.
+     */
     kept_from : usize?,
     /** That line, the first kept_count bytes. */
     kept : u8[LINE_BYTES],

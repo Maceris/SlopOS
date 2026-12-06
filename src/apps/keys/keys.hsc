@@ -147,7 +147,12 @@ ask :: fn(box : os.Channel[powerbox_protocol.Powerbox], change : powerbox_protoc
                     if change == .Add {
                         "to log in as you over SSH"
                     }
-                    else if change == .Remove { "so it no longer logs in" } else { "to list them" }
+                    else if change == .Remove {
+                        "so it no longer logs in"
+                    }
+                    else {
+                        "to list them"
+                    }
                 )
             ),
             change = change,

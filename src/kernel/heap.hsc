@@ -127,11 +127,7 @@ heap_function : runtime.AllocatorFn : fn(
     }
     if old_memory != null {
         if size > 0 {
-            intrinsics.mem_copy(
-                cast[mut rawptr](result.data),
-                old_memory,
-                min(old_size, size)
-            )
+            intrinsics.mem_copy(cast[mut rawptr](result.data), old_memory, min(old_size, size))
         }
         free_block(kernel, cast[u64](old_memory), block_bytes(cast[u64](old_size), cast[u64](alignment)))
     }

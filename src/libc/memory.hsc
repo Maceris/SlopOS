@@ -108,7 +108,11 @@ aligned_alloc #export #calling_convention(.c) :: fn(alignment : usize, size : us
  * @return 0 once made is set; EINVAL for an alignment that isn't a power of two at least 8, ENOMEM without the
  *     memory. errno isn't set, as POSIX says.
  */
-posix_memalign #export #calling_convention(.c) :: fn(made : ptr[mut ptr[mut u8]?], alignment : usize, size : usize) -> i32 {
+posix_memalign #export #calling_convention(.c) :: fn(
+    made : ptr[mut ptr[mut u8]?],
+    alignment : usize,
+    size : usize
+) -> i32 {
     if alignment < 8 || (alignment & (alignment - 1)) != 0 {
         return E_INVAL
     }

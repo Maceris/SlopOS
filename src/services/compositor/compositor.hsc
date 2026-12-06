@@ -942,7 +942,12 @@ add_buffer :: fn(compositor : ptr[mut Compositor], client : usize, given : surfa
         refusal = if taken {
             surface.Refusal.NoSuchThing
         }
-        else if !fits { surface.Refusal.Unsupported } else { surface.Refusal.TooMany }
+        else if !fits {
+            surface.Refusal.Unsupported
+        }
+        else {
+            surface.Refusal.TooMany
+        }
         if !taken && fits && place < MAX_BUFFERS {
             buffer :: &state.buffers[place]
             /*
@@ -1123,8 +1128,8 @@ title_of :: fn(window : ptr[Window]) -> string {
 }
 
 /**
- * Take who holds the microphone, as the trusted path says (MicrophoneHeld): every window's band is drawn again, its mark
- * then shown or taken away.
+ * Take who holds the microphone, as the trusted path says (MicrophoneHeld): every window's band is drawn again, its
+ * mark then shown or taken away.
  *
  * @param compositor The compositor, whose held names are replaced.
  * @param names The holders' names, each ended by a line break; past surface.MAX_HELD_BYTES, cut at the last whole one.
@@ -1946,7 +1951,12 @@ draw_window :: fn(compositor : ptr[mut Compositor], buffer : u32, index : usize,
         colour :: if focused {
             canvas.rgb(25, 118, 210)
         }
-        else if window.attention { canvas.rgb(255, 160, 0) } else { canvas.rgb(96, 125, 139) }
+        else if window.attention {
+            canvas.rgb(255, 160, 0)
+        }
+        else {
+            canvas.rgb(96, 125, 139)
+        }
         canvas.fill_rect(
             painter,
             cast[f32](band.x0),
@@ -1996,8 +2006,8 @@ draw_window :: fn(compositor : ptr[mut Compositor], buffer : u32, index : usize,
                 title_at = cast[f32](band.x0 + 4) + wide + 10 + 8
             }
             /*
-             * While the program holds the microphone, as the trusted path says, a mark after its name, white on red in a
-             * box no title can draw either (decisions/0197, N1)
+             * While the program holds the microphone, as the trusted path says, a mark after its name, white on red in
+             * a box no title can draw either (decisions/0197, N1)
              */
             if holds_microphone(compositor, window.client) {
                 mark :: string_bytes(MICROPHONE_MARK)

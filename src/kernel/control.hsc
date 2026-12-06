@@ -386,13 +386,7 @@ thread_in :: fn(kernel : ptr[mut Kernel], process : u64, id : u64) -> ptr[mut Th
  * @param capacity How many IDs to write, at most; more than 64 is taken as 64.
  * @return How many live threads the subtree has with IDs of from and past, which may be more than capacity.
  */
-threads_of :: fn(
-    kernel : ptr[mut Kernel],
-    process : u64,
-    from : u64,
-    ids : ptr[mut u64[64]],
-    capacity : u32
-) -> u32 {
+threads_of :: fn(kernel : ptr[mut Kernel], process : u64, from : u64, ids : ptr[mut u64[64]], capacity : u32) -> u32 {
     lock_at(&kernel.threads_lock, .Threads)
     defer unlock_at(&kernel.threads_lock, .Threads)
     kept :: cast[usize](min(capacity, 64))

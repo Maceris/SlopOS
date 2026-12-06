@@ -30,6 +30,7 @@ package clock
 
 import intrinsics from "base:intrinsics"
 import runtime from "base:runtime"
+import slop_os_abi from "base:slop_os_abi"
 import mmio from "std:memory/mmio"
 import os from "std:os"
 import slop_os from "std:os/slop_os"
@@ -38,7 +39,6 @@ import text_buffer from "std:text_buffer"
 import time from "std:time"
 import service_kit from "../../libraries/service_kit"
 import clock_setting from "../../protocols/clock_setting"
-import slop_os_abi from "base:slop_os_abi"
 
 /** Nanoseconds in a second, what the clock page's time is counted in. */
 NANOSECONDS : i64 : 1_000_000_000

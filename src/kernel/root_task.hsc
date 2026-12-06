@@ -162,8 +162,9 @@ start_in :: fn(
     // Room for as many grants as it can be given, which add_grant doesn't pass
     grant_count :: MAX_ROOT_GRANTS
     block_size :: align_up(
-        cast[u64](size_of(slop_os.StartupBlock)) + cast[u64](grant_count + 1) * cast[u64](size_of(slop_os.Grant))
-    , PAGE)
+        cast[u64](size_of(slop_os.StartupBlock)) + cast[u64](grant_count + 1) * cast[u64](size_of(slop_os.Grant)),
+        PAGE
+    )
     layout :: choose_layout(kernel, executable.size, block_size)
     not_loaded :: load_image(kernel, process, space, executable, file, layout.image)
     if (not_loaded is_some) {

@@ -239,8 +239,8 @@ TestGrants :: struct {
     peer : slop_os.Channel?,
     /**
      * A copy of the root CPU budget, which may be split and bound, for the tests of CPU budgets (decisions/0093):
-     * test_cpu_budgets, test_budgets and test_affinity, and test_latency's of a high priority's (decisions/0196); None for
-     * the others.
+     * test_cpu_budgets, test_budgets and test_affinity, and test_latency's of a high priority's (decisions/0196); None
+     * for the others.
      */
     cpu_budget : slop_os.CpuBudget?,
 }
@@ -1011,7 +1011,7 @@ run_test :: fn(
      * writes
      */
     grants := TestGrants.{
-        log = (if name == "test_fuzz_syscalls" { tracing_log(root) } else { duplicate_log(root) }) or_return 21
+        log = (if name == "test_fuzz_syscalls" { tracing_log(root) } else { duplicate_log(root) }) or_return 21,
     }
     module_rights :: cast[slop_os.Rights](cast[u32](slop_os.RIGHT_MEMORY_READ)
         | cast[u32](slop_os.RIGHT_DUPLICATE)
@@ -1320,9 +1320,10 @@ start_manager :: fn(root : ptr[mut Root]) -> bool {
     grants[3] = process_builder.grant("steering", cast[slop_os.Handle](steering.a))
     given := cast[usize](4)
     // The command line, for profile_boot (decisions/0194)
-    match slop_os.handle_duplicate(cast[slop_os.Handle](root.command_line), cast[slop_os.Rights](
-        cast[u32](slop_os.RIGHT_MEMORY_READ) | cast[u32](slop_os.RIGHT_TRANSFER)
-    )) {
+    match slop_os.handle_duplicate(
+        cast[slop_os.Handle](root.command_line),
+        cast[slop_os.Rights](cast[u32](slop_os.RIGHT_MEMORY_READ) | cast[u32](slop_os.RIGHT_TRANSFER))
+    ) {
         case Ok(copy) => {
             grants[4] = process_builder.grant("command_line", copy)
             given = 5

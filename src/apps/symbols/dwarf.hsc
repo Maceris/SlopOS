@@ -398,7 +398,12 @@ value_of :: fn(file : u8[], dwarf : Dwarf, unit : DwarfUnit, form : u64, at : pt
         else if form == 0x03 {
             take(file, at, 2)
         }
-        else if form == 0x04 { take(file, at, 4) } else { uleb(file, at, end) }
+        else if form == 0x04 {
+            take(file, at, 4)
+        }
+        else {
+            uleb(file, at, end)
+        }
         made.kind = .Block
         made.at = at^
         made.size = size

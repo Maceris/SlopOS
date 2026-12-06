@@ -222,7 +222,10 @@ released :: fn(service : ptr[mut Service], id : u32) {
             }
         }
         state.count -= 1
-        runtime.log_info("microphone: % no longer holds it", string_of_bytes(first_of(gone.name[0..<gone.name.count], gone.count)))
+        runtime.log_info(
+            "microphone: % no longer holds it",
+            string_of_bytes(first_of(gone.name[0..<gone.name.count], gone.count))
+        )
         microphone_changed(service)
         return void
     }

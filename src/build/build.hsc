@@ -213,7 +213,8 @@ write_memory :: fn(target : ptr[compiler.BuildOptions], program : ptr[compiler.P
     path := text_buffer.make(path_storage)
     text_buffer.append(&path, string_of(cast[ptr[u8]](target.output_path.data), target.output_path.count - 4))
     text_buffer.append(&path, ".memory")
-    if !compiler.checking() && os.write_entire_file(text_buffer.as_string(&path), text_buffer.as_string(&text)) != null {
+    if !compiler.checking()
+        && os.write_entire_file(text_buffer.as_string(&path), text_buffer.as_string(&text)) != null {
         compiler.report_error(program.root.location, "couldn't write %", text_buffer.as_string(&path))
         return false
     }
@@ -341,8 +342,8 @@ add_kernel :: fn() {
     if compiler.target_setting("arch", default = "x86_64") == "riscv64" {
         kernel.target_options.architecture = .riscv64
         /*
-         * RVA23 without floating point or any vector extension, which trap in the kernel with sstatus.FS and VS off, and
-         * with RISCV_FEATURES
+         * RVA23 without floating point or any vector extension, which trap in the kernel with sstatus.FS and VS off,
+         * and with RISCV_FEATURES
          */
         kernel.target_options.cpu_features = "-f,-d,-zve32x,-zvl32b,+branch-to-sspopchk"
         // medany: the kernel is linked in the top 2 GiB, and code reaches it relative to itself
@@ -587,7 +588,7 @@ AbiArchitecture :: struct {
 ABI_ARCHITECTURES :: AbiArchitecture.[
     AbiArchitecture.{name = "x86_64", architecture = .x86_64},
     AbiArchitecture.{name = "aarch64", architecture = .arm64},
-    AbiArchitecture.{name = "riscv64", architecture = .riscv64},
+    AbiArchitecture.{name = "riscv64", architecture = .riscv64}
 ]
 
 /** The start of the name of each target that works out an architecture's ABI description, abi_description.<arch>. */

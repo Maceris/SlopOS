@@ -379,7 +379,9 @@ line_has_irq :: fn(kernel : ptr[Kernel], controller_index : u32, line : u32) -> 
         if address != 0 {
             routes :: &cast[ptr[PerCpu]](address).device_routes
             for route in routes^ {
-                if route.state == ROUTE_USED && route.irq != 0 && route.controller == controller_index
+                if route.state == ROUTE_USED
+                    && route.irq != 0
+                    && route.controller == controller_index
                     && route.line == line {
                     return true
                 }

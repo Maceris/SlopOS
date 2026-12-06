@@ -68,12 +68,11 @@ import strings from "std:strings"
 import text_buffer from "std:text_buffer"
 import hello from "../../apps/hello"
 import bundle from "../../bundle"
+import ahci from "../../drivers/ahci"
 import edu_dma from "../../drivers/edu_dma"
 import i6300esb from "../../drivers/i6300esb"
-import power_button from "../../drivers/power_button"
-import ahci from "../../drivers/ahci"
 import nvme from "../../drivers/nvme"
-import xhci from "../../drivers/xhci"
+import power_button from "../../drivers/power_button"
 import usb_hid from "../../drivers/usb_hid"
 import usb_storage from "../../drivers/usb_storage"
 import virtio_blk from "../../drivers/virtio_blk"
@@ -82,22 +81,24 @@ import virtio_gpu from "../../drivers/virtio_gpu"
 import virtio_input from "../../drivers/virtio_input"
 import virtio_net from "../../drivers/virtio_net"
 import virtio_rng from "../../drivers/virtio_rng"
+import virtio_sound from "../../drivers/virtio_sound"
+import xhci from "../../drivers/xhci"
 import gui_programs from "../../gui_programs"
 import service_kit from "../../libraries/service_kit"
 import log_line from "../../log_line"
 import accounts from "../../protocols/accounts"
+import audio from "../../protocols/audio"
 import block from "../../protocols/block"
-import usb_bus from "../../protocols/usb_bus"
-import usb_device from "../../protocols/usb_device"
 import bundle_store from "../../protocols/bundle_store"
 import clock_setting from "../../protocols/clock_setting"
 import config as config_protocol from "../../protocols/config"
 import connector from "../../protocols/connector"
 import display from "../../protocols/display"
 import entropy from "../../protocols/entropy"
-import hotplug from "../../protocols/hotplug"
 import events from "../../protocols/events"
+import hotplug from "../../protocols/hotplug"
 import input from "../../protocols/input"
+import microphone from "../../protocols/microphone"
 import net from "../../protocols/net"
 import platform from "../../protocols/platform"
 import power as power_protocol from "../../protocols/power"
@@ -106,27 +107,26 @@ import screen from "../../protocols/screen"
 import seat from "../../protocols/seat"
 import serial from "../../protocols/serial"
 import session from "../../protocols/session"
+import sound from "../../protocols/sound"
 import storage from "../../protocols/storage"
 import supervision from "../../protocols/supervision"
 import surface from "../../protocols/surface"
 import trace from "../../protocols/trace"
 import update as update_protocol from "../../protocols/update"
+import usb_bus from "../../protocols/usb_bus"
+import usb_device from "../../protocols/usb_device"
 import watchdog from "../../protocols/watchdog"
 import substitution from "../../substitution"
 import system_records from "../../system_records"
 import test_compositor from "../../tests/test_compositor"
-import test_gui from "../../tests/test_gui"
 import test_display from "../../tests/test_display"
+import test_gui from "../../tests/test_gui"
 import test_network from "../../tests/test_network"
 import test_sound from "../../tests/test_sound"
 import test_spinner from "../../tests/test_spinner"
-import virtio_sound from "../../drivers/virtio_sound"
-import audio from "../../protocols/audio"
-import microphone from "../../protocols/microphone"
-import sound from "../../protocols/sound"
-import audio_service from "../audio_service"
 import account_service from "../account_service"
 import acpi_service from "../acpi_service"
+import audio_service from "../audio_service"
 import bundle_store_service from "../bundle_store_service"
 import clock as clock_service from "../clock"
 import compositor from "../compositor"
@@ -515,7 +515,9 @@ AudioGrants :: struct {
     log : slop_os.DebugLog?,
     /** A connector to the first sound device's driver. */
     device : os.Channel[connector.Connector]?,
-    /** The listener programs' connections arrive on; the supervisor keeps its other end, and dials it for connectors. */
+    /**
+     * The listener programs' connections arrive on; the supervisor keeps its other end, and dials it for connectors.
+     */
     clients : os.Listener[sound.Sound],
     /** The listener the trusted path's microphone connections arrive on; the supervisor keeps its other end. */
     microphones : os.Listener[microphone.Microphone]?,
@@ -1186,8 +1188,8 @@ Supervisor :: struct {
      */
     usb_watching : bool,
     /**
-     * Whether serve_usb is taking a host controller's answers, so a wait it makes meanwhile (hotplug_disk_check) doesn't
-     * take them too.
+     * Whether serve_usb is taking a host controller's answers, so a wait it makes meanwhile (hotplug_disk_check)
+     * doesn't take them too.
      */
     usb_serving : bool,
     /** The supervisor's end of the input service's devices channel (hotplug); NONE while it isn't running. */
@@ -1301,11 +1303,13 @@ Service :: struct {
     boot_set : bool,
     /** Whether it isn't started again when it ends (decisions/0093). */
     not_restarted : bool,
-    /** A USB class driver's interfaces' class, subclass and protocol, and its system_records.USB_ flags; 0 for others. */
-    usb_class : u8,
+    /**
+     * A USB class driver's interfaces' class, subclass and protocol, and its system_records.USB_ flags; 0 for others.
+     */
+    usb_class    : u8,
     usb_subclass : u8,
     usb_protocol : u8,
-    usb_flags : u8,
+    usb_flags    : u8,
 }
 
 /**
@@ -3346,14 +3350,24 @@ dial_root_service :: fn(supervisor : ptr[mut Supervisor], which : usize) -> bool
     through :: if which == 0 {
         supervisor.manager_connector
     }
-    else if which == 1 { supervisor.platform_connector } else { supervisor.scheduler_connector }
+    else if which == 1 {
+        supervisor.platform_connector
+    }
+    else {
+        supervisor.scheduler_connector
+    }
     if through == NONE {
         return false
     }
     old :: if which == 0 {
         supervisor.manager.end
     }
-    else if which == 1 { supervisor.platform_end } else { supervisor.scheduler_end }
+    else if which == 1 {
+        supervisor.platform_end
+    }
+    else {
+        supervisor.scheduler_end
+    }
     again :: old != NONE && cast[slop_os.Handle](old) != slop_os.NO_HANDLE
     if again {
         _ = slop_os.port_unbind(supervisor.port, ROOT_SERVICE_KEY + cast[u64](which))
@@ -4459,7 +4473,12 @@ lending_attempt :: fn(supervisor : ptr[mut Supervisor]) -> LendingOutcome? {
             request^ = if i == 0 && j == 0 {
                 dir.Request.OpenDirectory(dir.OpenDirectory.{path = bytes_of(&out, "changed"), create = true})
             }
-            else if i == 0 && j == 1 { dir.Request.Sync } else { dir.Request.Info }
+            else if i == 0 && j == 1 {
+                dir.Request.Sync
+            }
+            else {
+                dir.Request.Info
+            }
             if dir.send_request(lows[i], low_ports[i], &out) is_none {
                 sent[i] += 1
             }
@@ -5361,7 +5380,12 @@ module_of :: fn(supervisor : ptr[mut Supervisor], name : string) -> slop_os.Memo
     else if name == "config" {
         modules.config
     }
-    else if name == "update" { modules.update } else { cast[slop_os.Memory?](null) }
+    else if name == "update" {
+        modules.update
+    }
+    else {
+        cast[slop_os.Memory?](null)
+    }
     return found or_else none
 }
 
@@ -5832,8 +5856,10 @@ serve_usb :: fn(supervisor : ptr[mut Supervisor], index : usize) {
             case Attached(found) => keep_usb(supervisor, index, found)
             case Detached(key) => {
                 for usb in 0..<supervisor.usb_count {
-                    if usb < supervisor.usb.count && supervisor.usb[usb].controller == index
-                        && supervisor.usb[usb].found.key == key && !supervisor.usb[usb].gone {
+                    if usb < supervisor.usb.count
+                        && supervisor.usb[usb].controller == index
+                        && supervisor.usb[usb].found.key == key
+                        && !supervisor.usb[usb].gone {
                         detach_usb(supervisor, usb)
                     }
                 }
@@ -5858,7 +5884,8 @@ detach_usb :: fn(supervisor : ptr[mut Supervisor], usb : usize) {
     supervisor.usb[usb].gone = true
     found :: supervisor.usb[usb].found
     for slot in 0..<supervisor.started_count {
-        if slot >= supervisor.started.count || supervisor.started[slot].usb_slot != usb + 1
+        if slot >= supervisor.started.count
+            || supervisor.started[slot].usb_slot != usb + 1
             || supervisor.started[slot].usb_gone {
             continue
         }
@@ -5872,7 +5899,8 @@ detach_usb :: fn(supervisor : ptr[mut Supervisor], usb : usize) {
             found.product
         )
         for i in 0..<supervisor.connector_count {
-            if i < supervisor.connectors.count && supervisor.connectors[i].target == slot
+            if i < supervisor.connectors.count
+                && supervisor.connectors[i].target == slot
                 && supervisor.connectors[i].end != NONE {
                 _ = slop_os.port_unbind(supervisor.port, CONNECTOR_KEY + cast[u64](i))
                 _ = slop_os.handle_close(cast[slop_os.Handle](supervisor.connectors[i].end))
@@ -5939,7 +5967,8 @@ announce_usb :: fn(supervisor : ptr[mut Supervisor], slot : usize) {
         hotplug_disk_check(supervisor)
         return void
     }
-    else if speaks == .Block && supervisor.storage_slot < supervisor.started.count
+    else if speaks == .Block
+        && supervisor.storage_slot < supervisor.started.count
         && supervisor.started[supervisor.storage_slot].done {
         /*
          * The storage manager ended for good, as it ended too often or couldn't be started again: a disk plugged in is
@@ -6002,7 +6031,8 @@ keep_usb :: fn(supervisor : ptr[mut Supervisor], controller : usize, found : usb
     }
     for index in 0..<cast[usize](supervisor.records.service_count) {
         service :: service_at(supervisor, index) or_break
-        if service.usb_flags & system_records.USB_CLASS_DRIVER == 0 || service.usb_class != found.class
+        if service.usb_flags & system_records.USB_CLASS_DRIVER == 0
+            || service.usb_class != found.class
             || (service.usb_flags & system_records.USB_ANY_SUBCLASS == 0 && service.usb_subclass != found.subclass)
             || (service.usb_flags & system_records.USB_ANY_PROTOCOL == 0 && service.usb_protocol != found.protocol) {
             continue
@@ -6010,8 +6040,11 @@ keep_usb :: fn(supervisor : ptr[mut Supervisor], controller : usize, found : usb
         // A gone device's driver's entry, ended, first, so plugging in again and again doesn't fill started
         again := NOWHERE
         for slot in 0..<supervisor.started_count {
-            if again == NOWHERE && slot < supervisor.started.count && supervisor.started[slot].usb_gone
-                && supervisor.started[slot].done && !supervisor.started[slot].running {
+            if again == NOWHERE
+                && slot < supervisor.started.count
+                && supervisor.started[slot].usb_gone
+                && supervisor.started[slot].done
+                && !supervisor.started[slot].running {
                 again = slot
             }
         }
@@ -6027,8 +6060,10 @@ keep_usb :: fn(supervisor : ptr[mut Supervisor], controller : usize, found : usb
         supervisor.relaunching = NOWHERE
         if supervisor.usb_watching {
             for slot in 0..<supervisor.started_count {
-                if slot < supervisor.started.count && supervisor.started[slot].usb_slot == usb + 1
-                    && !supervisor.started[slot].usb_gone && supervisor.started[slot].running {
+                if slot < supervisor.started.count
+                    && supervisor.started[slot].usb_slot == usb + 1
+                    && !supervisor.started[slot].usb_gone
+                    && supervisor.started[slot].running {
                     announce_usb(supervisor, slot)
                 }
             }
@@ -6516,8 +6551,8 @@ start_test_client :: fn(supervisor : ptr[mut Supervisor], name : string) {
     service :: service_named(supervisor, name) or_return void
     if name == "test_compositor" {
         /*
-         * A trusted connection too, made on the trusted listener's other end, which no greeter has while test_compositor
-         * runs: what only the trusted path may ask is tested through it (decisions/0197, N1)
+         * A trusted connection too, made on the trusted listener's other end, which no greeter has while
+         * test_compositor runs: what only the trusted path may ask is tested through it (decisions/0197, N1)
          */
         trusted := cast[os.Channel[surface.Surface]?](null)
         if supervisor.trusted_surface != NONE {
@@ -6789,7 +6824,8 @@ start_test_sound :: fn(supervisor : ptr[mut Supervisor], record : bool) {
     }
     match supervisor.command_line {
         case Some(text) => {
-            text_rights :: cast[slop_os.Rights](cast[u32](slop_os.RIGHT_MEMORY_READ) | cast[u32](slop_os.RIGHT_TRANSFER))
+            text_rights :: cast[slop_os.Rights](cast[u32](slop_os.RIGHT_MEMORY_READ)
+                | cast[u32](slop_os.RIGHT_TRANSFER))
             match slop_os.handle_duplicate(cast[slop_os.Handle](text), text_rights) {
                 case Ok(copy) => grants.command_line = cast[slop_os.Memory](copy)
                 case Error(error) => {}
@@ -7065,10 +7101,15 @@ start_storage :: fn(supervisor : ptr[mut Supervisor], again : usize) -> usize {
     if supervisor.first_disk == NOWHERE {
         return NOWHERE
     }
-    // Only disks with blocks, as a controller with nothing on it serves none of (decisions/0201, 20c); with none, no storage
+    /*
+     * Only disks with blocks, as a controller with nothing on it serves none of (decisions/0201, 20c); with none, no
+     * storage
+     */
     any_blocks := false
     for i in 0..<supervisor.started_count {
-        if i < supervisor.started.count && supervisor.started[i].speaks == .Block && !supervisor.started[i].usb_gone
+        if i < supervisor.started.count
+            && supervisor.started[i].speaks == .Block
+            && !supervisor.started[i].usb_gone
             && has_blocks(supervisor, i) {
             any_blocks = true
         }
@@ -7097,7 +7138,10 @@ start_storage :: fn(supervisor : ptr[mut Supervisor], again : usize) -> usize {
     disks : MaybeConnector[4]
     found : usize = 0
     for entry, i in supervisor.started {
-        if i < supervisor.started_count && entry.speaks == .Block && !entry.usb_gone && found < disks.count
+        if i < supervisor.started_count
+            && entry.speaks == .Block
+            && !entry.usb_gone
+            && found < disks.count
             && has_blocks(supervisor, i) {
             disks[found] = connector_to(supervisor, i)
             found += 1

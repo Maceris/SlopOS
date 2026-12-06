@@ -536,7 +536,12 @@ ground_with :: fn(decoder : ptr[mut Decoder], byte : u8, decoded : ptr[mut Decod
     else if byte & 0xf0 == 0xe0 {
         cast[usize](3)
     }
-    else if byte & 0xf8 == 0xf0 { cast[usize](4) } else { cast[usize](0) }
+    else if byte & 0xf8 == 0xf0 {
+        cast[usize](4)
+    }
+    else {
+        cast[usize](0)
+    }
     if needed == 0 {
         return void
     }
@@ -709,7 +714,12 @@ tilde_key :: fn(number : u32) -> u16 {
     else if number >= 17 && number <= 21 {
         USAGE_F5 + 1 + cast[u16](number - 17)
     }
-    else if number >= 23 && number <= 24 { USAGE_F5 + 6 + cast[u16](number - 23) } else { cast[u16](0) }
+    else if number >= 23 && number <= 24 {
+        USAGE_F5 + 6 + cast[u16](number - 23)
+    }
+    else {
+        cast[u16](0)
+    }
 }
 
 /**

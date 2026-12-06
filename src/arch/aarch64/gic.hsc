@@ -536,7 +536,11 @@ route_wired :: fn(
     configuration :: GICD_ICFGR + cast[uintptr](interrupt / 16) * 4
     shift :: (interrupt % 16) * 2 + 1
     edge :: if trigger == .Edge { cast[u32](1) } else { cast[u32](0) }
-    mmio.write_u32(base, configuration, (mmio.read_u32(base, configuration) & ~(cast[u32](1) << shift)) | (edge << shift))
+    mmio.write_u32(
+        base,
+        configuration,
+        (mmio.read_u32(base, configuration) & ~(cast[u32](1) << shift)) | (edge << shift)
+    )
     mmio.write_u64(base, GICD_IROUTER + cast[uintptr](interrupt) * 8, cpu_hardware_id & 0xff00ffffff)
     record_route(current_system(), cpu_hardware_id, cast[u32](id), interrupt)
 }
@@ -591,7 +595,11 @@ forget_route :: fn(system : ptr[mut ArchSystem], interrupt : u32) {
  */
 mask_wired :: fn(controller : ptr[mut InterruptController], line : u32) {
     interrupt :: FIRST_SPI + line
-    mmio.write_u32(controller.registers, GICD_ICENABLER + cast[uintptr](interrupt / 32) * 4, cast[u32](1) << (interrupt % 32))
+    mmio.write_u32(
+        controller.registers,
+        GICD_ICENABLER + cast[uintptr](interrupt / 32) * 4,
+        cast[u32](1) << (interrupt % 32)
+    )
 }
 
 /**
@@ -602,7 +610,11 @@ mask_wired :: fn(controller : ptr[mut InterruptController], line : u32) {
  */
 unmask_wired :: fn(controller : ptr[mut InterruptController], line : u32) {
     interrupt :: FIRST_SPI + line
-    mmio.write_u32(controller.registers, GICD_ISENABLER + cast[uintptr](interrupt / 32) * 4, cast[u32](1) << (interrupt % 32))
+    mmio.write_u32(
+        controller.registers,
+        GICD_ISENABLER + cast[uintptr](interrupt / 32) * 4,
+        cast[u32](1) << (interrupt % 32)
+    )
 }
 
 /**
@@ -651,7 +663,11 @@ test_device_interrupts :: fn(on : bool) {
  */
 pend_test_line :: fn(system : ptr[ArchSystem]) {
     interrupt :: FIRST_SPI + TEST_LINE
-    mmio.write_u32(system.distributor, GICD_ISPENDR + cast[uintptr](interrupt / 32) * 4, cast[u32](1) << (interrupt % 32))
+    mmio.write_u32(
+        system.distributor,
+        GICD_ISPENDR + cast[uintptr](interrupt / 32) * 4,
+        cast[u32](1) << (interrupt % 32)
+    )
 }
 
 /**

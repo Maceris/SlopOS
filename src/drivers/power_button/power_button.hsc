@@ -133,4 +133,3 @@ tell :: fn(power : os.Channel[power_protocol.Power]?) -> bool {
     request^ = .PowerButton
     return power_protocol.send_request(connection.end, port, &out) == null
 }
-

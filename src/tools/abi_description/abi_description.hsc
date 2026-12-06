@@ -129,8 +129,9 @@ compare :: fn(old #escaping : string, new #escaping : string, exact : bool) -> i
                 failed = true
             }
             else {
-                allowed :: grown(after_lines, each, replaced) || lengthened(after_lines, each, replaced) ||
-                    raised(each, replaced)
+                allowed :: grown(after_lines, each, replaced)
+                    || lengthened(after_lines, each, replaced)
+                    || raised(each, replaced)
                 verdict :: if allowed { "allowed" } else { "forbidden" }
                 io.println(line("changed, %1: %2\n    now: %3", verdict, each, replaced))
                 failed = failed || !allowed

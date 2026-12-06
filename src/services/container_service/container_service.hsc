@@ -1135,7 +1135,12 @@ clone :: fn(server : ptr[mut Server], volume : u8[], snapshot : u8[], name : u8[
             return if error == .AlreadyExists {
                 .AlreadyExists
             }
-            else if error == .NotFound { .NoSnapshot } else { .Failed }
+            else if error == .NotFound {
+                .NoSnapshot
+            }
+            else {
+                .Failed
+            }
         }
     }
     return commit_own(server)

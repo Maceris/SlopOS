@@ -441,7 +441,12 @@ setup_queue :: fn(
         word^ = if size >= first + 64 {
             cast[u64](0xffffffffffffffff)
         }
-        else if size > first { (cast[u64](1) << (size - first)) - 1 } else { cast[u64](0) }
+        else if size > first {
+            (cast[u64](1) << (size - first)) - 1
+        }
+        else {
+            cast[u64](0)
+        }
     }
     return queue
 }

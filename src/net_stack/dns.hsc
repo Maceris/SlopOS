@@ -121,9 +121,9 @@ Query :: struct {
     /** The server last asked, by its index among the active ones. */
     server : usize,
     /** When it's next sent, or given up. */
-    deadline  : u64,
-    outcome   : ResolveOutcome,
-    addresses : IpAddress[MAX_ANSWERS / 2],
+    deadline                        : u64,
+    outcome                         : ResolveOutcome,
+    addresses                       : IpAddress[MAX_ANSWERS / 2],
     count #at_most(addresses.count) : usize,
     /** The answer's lowest TTL, in nanoseconds, for the cache. */
     life : u64,
@@ -150,14 +150,14 @@ Lookup :: struct {
 
 /** A name's addresses of one kind, or that it has none, cached. */
 CacheEntry :: struct {
-    used        : bool,
-    name        : u8[MAX_NAME],
-    name_length : usize,
-    v6          : bool,
-    outcome     : ResolveOutcome,
-    addresses   : IpAddress[MAX_ANSWERS / 2],
+    used                            : bool,
+    name                            : u8[MAX_NAME],
+    name_length                     : usize,
+    v6                              : bool,
+    outcome                         : ResolveOutcome,
+    addresses                       : IpAddress[MAX_ANSWERS / 2],
     count #at_most(addresses.count) : usize,
-    expires     : u64,
+    expires                         : u64,
 }
 
 /** What the resolver keeps in the stack. */
@@ -925,7 +925,12 @@ check_lookup :: fn(stack : ptr[mut Stack], lookup : ptr[mut Lookup], number : u3
     else if asked && no_such {
         ResolveOutcome.NoSuchName
     }
-    else if failed { ResolveOutcome.Failed } else { ResolveOutcome.NoAddress }
+    else if failed {
+        ResolveOutcome.Failed
+    }
+    else {
+        ResolveOutcome.NoAddress
+    }
     lookup.result = result
     finish_lookup(stack, lookup, number)
 }

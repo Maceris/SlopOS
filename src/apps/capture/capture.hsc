@@ -1,18 +1,19 @@
 /**
- * capture (decisions/0196, 17f): record from the microphone into a WAV file beneath the shell's directory, at 16 kHz mono
- * 16-bit integers, for some seconds, or until the user takes the microphone back on the trusted path, when what was
- * recorded so far is kept. It asks the session's powerbox for the microphone, which the user allows, or doesn't, there;
- * while it holds it, the trusted path says so. (The shell's own record runs a program with its calls kept for replay.)
+ * capture (decisions/0196, 17f): record from the microphone into a WAV file beneath the shell's directory, at 16 kHz
+ * mono 16-bit integers, for some seconds, or until the user takes the microphone back on the trusted path, when what
+ * was recorded so far is kept. It asks the session's powerbox for the microphone, which the user allows, or doesn't,
+ * there; while it holds it, the trusted path says so. (The shell's own record runs a program with its calls kept for
+ * replay.)
  *
  *     capture 5 note.wav
  */
 package capture
 
 import runtime from "base:runtime"
+import audio as pcm from "std:audio"
 import os from "std:os"
 import slop_os from "std:os/slop_os"
 import dir from "std:os/slop_os/dir"
-import audio as pcm from "std:audio"
 import powerbox as powerbox_protocol from "../../protocols/powerbox"
 import sound from "../../protocols/sound"
 
@@ -56,10 +57,10 @@ RecordError :: union {
 
 /** The microphone's stream, open: its connection and port, its ring's layout, and where the ring's mapped. */
 Stream :: struct {
-    end : slop_os.Channel,
-    port : slop_os.Port,
+    end    : slop_os.Channel,
+    port   : slop_os.Port,
     opened : sound.Opened,
-    ring : u64,
+    ring   : u64,
 }
 
 /**
@@ -116,11 +117,18 @@ main :: fn(
         return .Error(.NoMemory)
     }
     written :: pcm.write_wav(format, samples[0..<kept], wav) or_return .Error(unwritable)
-    if written == 0 || written > wav.count || os.write_entire_file_in(directory, file, string_of(&wav[0], written)) is_some {
+    if written == 0
+        || written > wav.count
+        || os.write_entire_file_in(directory, file, string_of(&wav[0], written)) is_some {
         return .Error(unwritable)
     }
     milliseconds :: cast[u64](kept / pcm.frame_bytes(format)) * 1000 / cast[u64](RATE)
-    runtime.log_info("recorded % ms into %; the microphone % taken back", milliseconds, file, if taken_back { "was" } else { "wasn't" })
+    runtime.log_info(
+        "recorded % ms into %; the microphone % taken back",
+        milliseconds,
+        file,
+        if taken_back { "was" } else { "wasn't" }
+    )
     return .Ok(Recorded.{file = file, milliseconds = milliseconds, taken_back = taken_back, overruns = overruns})
 }
 
@@ -157,7 +165,12 @@ ask :: fn(powerbox : os.Channel[powerbox_protocol.Powerbox]?, seconds : u32) -> 
  *
  * @return Whether it came, in into.
  */
-call :: fn(end : slop_os.Channel, port : slop_os.Port, out : ptr[mut os.Outgoing], into : ptr[mut os.Incoming]) -> bool {
+call :: fn(
+    end : slop_os.Channel,
+    port : slop_os.Port,
+    out : ptr[mut os.Outgoing],
+    into : ptr[mut os.Incoming]
+) -> bool {
     if sound.send_request(end, port, out) is_some {
         return false
     }
@@ -234,7 +247,12 @@ open_on :: fn(end : slop_os.Channel, port : slop_os.Port) -> Stream? {
  * @param overruns Set to the periods the service dropped, with none given to fill.
  * @return How many bytes of samples were recorded.
  */
-record_into :: fn(stream : ptr[mut Stream], samples : mut u8[], taken_back : ptr[mut bool], overruns : ptr[mut u32]) -> usize {
+record_into :: fn(
+    stream : ptr[mut Stream],
+    samples : mut u8[],
+    taken_back : ptr[mut bool],
+    overruns : ptr[mut u32]
+) -> usize {
     out := os.Outgoing.{}
     into := os.Incoming.{}
     for period in 0..<stream.opened.periods {

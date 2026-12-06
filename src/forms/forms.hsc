@@ -294,13 +294,7 @@ is_plain_word :: fn(value : u8[]) -> bool {
     for byte in value {
         letter :: (byte >= 'a' && byte <= 'z') || (byte >= 'A' && byte <= 'Z')
         digit :: byte >= '0' && byte <= '9'
-        other :: byte == '_'
-            || byte == '.'
-            || byte == '/'
-            || byte == ':'
-            || byte == '+'
-            || byte == '@'
-            || byte == '-'
+        other :: byte == '_' || byte == '.' || byte == '/' || byte == ':' || byte == '+' || byte == '@' || byte == '-'
         if !letter && !digit && !other {
             return false
         }

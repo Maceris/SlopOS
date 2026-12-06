@@ -167,7 +167,6 @@ bump_release :: fn(space : rawptr, address : u64, blocks : u64, owner : u64, bir
     bump.released += blocks
 }
 
-
 /**
  * Open the test volume, 1: as it is, or unlocked with the tests' passphrase.
  *

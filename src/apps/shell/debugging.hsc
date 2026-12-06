@@ -1096,8 +1096,8 @@ FIBER_FRAMES :: 4
 /**
  * Say the fibers of the pool the stopped thread is a carrier of (decisions/0185, 12f): each one, running, suspended
  * or not started, and a suspended one's stack, its frames named. The pool is found from the thread's carrier register
- * (r14, x28, s11), whose carrier block's scheduler data is the pool's part for that carrier, laid out by the named types'
- * schemas in the debug file; the pool keeps every fiber that hasn't finished on one list.
+ * (r14, x28, s11), whose carrier block's scheduler data is the pool's part for that carrier, laid out by the named
+ * types' schemas in the debug file; the pool keeps every fiber that hasn't finished on one list.
  *
  * @param session The session, stopped.
  */
@@ -1208,7 +1208,15 @@ say_fibers :: fn(session : ptr[mut Debugging]) {
         else if state == 0 {
             "not started"
         }
-        else if state == 1 { "running" } else if state == 2 { "suspended" } else { "finished" }
+        else if state == 1 {
+            "running"
+        }
+        else if state == 2 {
+            "suspended"
+        }
+        else {
+            "finished"
+        }
         say(shell, message("  fiber %{#x}: %", address, what))
         for j in 0..<counts[i] {
             name :: next_line(answer, named, &at)

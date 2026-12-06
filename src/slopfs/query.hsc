@@ -177,7 +177,8 @@ plan_query :: fn(volume : ptr[mut Volume], plan : ptr[mut Plan]) -> Result[void,
             field :: field_kind_of(cast[u32](record.kind)) or_return .Error(.NotIndexable)
             term.field = field
             if field == .Text {
-                if term.text_bytes > term.text.count || term.whole_offset + term.whole_bytes > plan.texts_used
+                if term.text_bytes > term.text.count
+                    || term.whole_offset + term.whole_bytes > plan.texts_used
                     || plan.texts_used > plan.texts.count {
                     return .Error(.NotIndexable)
                 }
@@ -346,7 +347,9 @@ holds :: fn(volume : ptr[mut Volume], plan : ptr[Plan], file : u64) -> Result[bo
                     compare_numbers(keyed.key, term.key)
                 }
                 // Both as long as a record keeps, and alike in it: their whole values decide
-                if term.field == .Text && order == 0 && keyed.text_bytes == INDEX_TEXT_BYTES
+                if term.field == .Text
+                    && order == 0
+                    && keyed.text_bytes == INDEX_TEXT_BYTES
                     && term.text_bytes == INDEX_TEXT_BYTES {
                     // The constant whole: in the plan's texts if it's longer than the term keeps
                     whole :: term.whole_bytes > 0 && term.whole_offset + term.whole_bytes <= plan.texts.count
@@ -475,8 +478,12 @@ query_next :: fn(
             at.after = 0
         }
         loop {
-            found :: tree_next(volume.nodes, &volume.tree, key_of(object, .IndexEntry, at.key), bucket_bytes(bucket))?
-                or_break
+            found :: tree_next(
+                volume.nodes,
+                &volume.tree,
+                key_of(object, .IndexEntry, at.key),
+                bucket_bytes(bucket)
+            )? or_break
             if found.key.object != object
                 || found.key.kind != cast[u8](RecordKind.IndexEntry)
                 || found.key.offset > plan.high {
@@ -496,9 +503,7 @@ query_next :: fn(
                     continue
                 }
                 if looked >= most {
-                    return .Ok(
-                        QueryFound.{file = 0, next = QueryCursor.{phase = .Buckets, key = at.key, after = file}}
-                    )
+                    return .Ok(QueryFound.{file = 0, next = QueryCursor.{phase = .Buckets, key = at.key, after = file}})
                 }
                 looked += 1
                 if query_matches(volume, plan, directory, file)? {
@@ -533,7 +538,10 @@ query_next :: fn(
             }
             looked += 1
             key :: cast[u64](value)
-            if found.bytes == 8 && key >= plan.low && key <= plan.high && (query_matches(volume, plan, directory, file)?) {
+            if found.bytes == 8
+                && key >= plan.low
+                && key <= plan.high
+                && (query_matches(volume, plan, directory, file)?) {
                 next := QueryCursor.{phase = .Spills, key = file + 1}
                 if file == 0xffffffffffffffff {
                     next = QueryCursor.{phase = .Done}
@@ -583,16 +591,20 @@ walk_place :: fn(
         &volume.tree,
         key_of(file, .IndexedBy, plan.walk),
         view_of(cast[ptr[mut u8]](&head), size_of(IndexedRecord))
-    )? or_return .Ok(.Outside)
+    )?
+        or_return .Ok(.Outside)
     key :: cast[u64](head.key)
     if bytes < size_of(IndexedRecord) || key < plan.low || key > plan.high {
         return .Ok(.Outside)
     }
     ahead :: if cursor.phase == .Buckets {
-        head.spilled != 0
-            || key > cursor.key
-            || (key == cursor.key && file >= cursor.after)
+        head.spilled != 0 || key > cursor.key || (key == cursor.key && file >= cursor.after)
     }
-    else if cursor.phase == .Spills { head.spilled != 0 && file >= cursor.key } else { false }
+    else if cursor.phase == .Spills {
+        head.spilled != 0 && file >= cursor.key
+    }
+    else {
+        false
+    }
     return .Ok(if ahead { WalkPlace.Ahead } else { WalkPlace.Behind })
 }

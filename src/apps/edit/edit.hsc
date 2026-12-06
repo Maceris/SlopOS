@@ -825,11 +825,7 @@ draw :: fn(editor : ptr[mut Editor]) {
     )
     cut :: visible(string_bytes(status), 0, editor.columns)
     if cut.count > 0 {
-        _ = terminal.write(
-            &editor.console,
-            string_of_bytes(cut),
-            protocol.Style.{attributes = protocol.INVERSE}
-        )
+        _ = terminal.write(&editor.console, string_of_bytes(cut), protocol.Style.{attributes = protocol.INVERSE})
     }
     if editor.finding {
         send(

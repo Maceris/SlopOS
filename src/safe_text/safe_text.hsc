@@ -181,7 +181,12 @@ append_written_out :: fn(shown : ptr[mut Shown], point : u32) {
     digits : usize = if point > 0xfffff {
         cast[usize](6)
     }
-    else if point > 0xffff { cast[usize](5) } else { cast[usize](4) }
+    else if point > 0xffff {
+        cast[usize](5)
+    }
+    else {
+        cast[usize](4)
+    }
     for i in 0..<digits {
         shift :: cast[u32](4 * (digits - 1 - i))
         digit :: cast[usize]((point >> shift) & 0xf)

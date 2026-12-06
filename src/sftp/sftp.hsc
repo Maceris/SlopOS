@@ -85,11 +85,11 @@ SftpHandle :: struct {
 
 /** An SFTP stream's state: its home, what's come and what's to go, and its handles. */
 Sftp :: struct {
-    home        : os.Directory,
-    inbox       : u8[SFTP_PACKET_BYTES],
+    home                              : os.Directory,
+    inbox                             : u8[SFTP_PACKET_BYTES],
     inbox_count #at_most(inbox.count) : usize,
-    handles     : SftpHandle[SFTP_HANDLES],
-    message     : u8[SFTP_READ_BYTES + 1024],
+    handles                           : SftpHandle[SFTP_HANDLES],
+    message                           : u8[SFTP_READ_BYTES + 1024],
     /** Answers to be sent, their first outbox_count bytes. */
     outbox : u8[OUTBOX_BYTES],
     outbox_count #at_most(outbox.count) : usize,
@@ -315,7 +315,12 @@ open :: fn(sftp : ptr[mut Sftp], id : u32, path : u8[], directory : bool, flags 
         else if flags & SSH_FXF_APPEND != 0 {
             os.OpenMode.APPEND
         }
-        else if flags & SSH_FXF_TRUNC != 0 || there == .NOTHING { os.OpenMode.WRITE } else { os.OpenMode.READ_WRITE }
+        else if flags & SSH_FXF_TRUNC != 0 || there == .NOTHING {
+            os.OpenMode.WRITE
+        }
+        else {
+            os.OpenMode.READ_WRITE
+        }
         if writing && there == .NOTHING && flags & SSH_FXF_CREAT == 0 {
             status(sftp, id, SSH_FX_NO_SUCH_FILE)
             return void
@@ -552,7 +557,12 @@ status :: fn(sftp : ptr[mut Sftp], id : u32, code : u32) {
         else if code == SSH_FX_PERMISSION_DENIED {
             "not allowed"
         }
-        else if code == SSH_FX_OP_UNSUPPORTED { "not supported" } else { "failed" }
+        else if code == SSH_FX_OP_UNSUPPORTED {
+            "not supported"
+        }
+        else {
+            "failed"
+        }
     )
     ssh.put_text(out, &writer, "en")
     send(sftp, out, &writer)
@@ -567,7 +577,12 @@ code_of :: fn(error : os.OsError?) -> u32 {
         ) => return if failure == .NotFound {
             SSH_FX_NO_SUCH_FILE
         }
-        else if failure == .AccessDenied { SSH_FX_PERMISSION_DENIED } else { SSH_FX_FAILURE }
+        else if failure == .AccessDenied {
+            SSH_FX_PERMISSION_DENIED
+        }
+        else {
+            SSH_FX_FAILURE
+        }
     }
 }
 

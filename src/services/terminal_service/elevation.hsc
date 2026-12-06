@@ -73,14 +73,16 @@ enter_elevation :: fn(service : ptr[mut Service]) {
         else if kind == .AddKey {
             "to add a key"
         }
-        else if kind == .RemoveKey { "to remove a key" } else { "for an account" }
+        else if kind == .RemoveKey {
+            "to remove a key"
+        }
+        else {
+            "for an account"
+        }
     )
     say(service, "")
     // The user's own program needs only their say; anything else, the administrator's
-    setup_step(
-        service,
-        if is_confirmed(kind) { SetupStep.Confirm } else { SetupStep.AdminName }
-    )
+    setup_step(service, if is_confirmed(kind) { SetupStep.Confirm } else { SetupStep.AdminName })
     update_status(service)
 }
 
@@ -427,12 +429,20 @@ draw_power_elevation :: fn(service : ptr[mut Service], whole : bool, restart : b
         else if asked.kind == .SystemLog {
             "Read the system's log"
         }
-        else if restart { "Restart the system" } else { "Shut the system down" },
+        else if restart {
+            "Restart the system"
+        }
+        else {
+            "Shut the system down"
+        },
         bold
     )
     storage : u8[200]
     line := text_buffer.make(storage)
-    text_buffer.append(&line, string_of_bytes(first_of(asked.requester[0..<asked.requester.count], asked.requester_count)))
+    text_buffer.append(
+        &line,
+        string_of_bytes(first_of(asked.requester[0..<asked.requester.count], asked.requester_count))
+    )
     if debugging {
         // The program to debug, which it can then read and change
         text_buffer.append(&line, " asks to debug ")
@@ -544,12 +554,7 @@ draw_power_elevation :: fn(service : ptr[mut Service], whole : bool, restart : b
     }
     screen.write_at(panel, top + 8, 2, "Enter goes on, Backspace takes back what was typed last.", plain)
     panel.row = if step == .AdminName { top } else { top + 1 }
-    shown :: if step == .AdminName {
-        cast[u16](min(typed.count, 40))
-    }
-    else {
-        cast[u16](min(clusters(typed), 40))
-    }
+    shown :: if step == .AdminName { cast[u16](min(typed.count, 40)) } else { cast[u16](min(clusters(typed), 40)) }
     panel.column = column + shown
     if whole {
         redraw(service)
@@ -612,7 +617,10 @@ draw_elevation :: fn(service : ptr[mut Service], whole : bool) {
     }
     storage : u8[200]
     line := text_buffer.make(storage)
-    text_buffer.append(&line, string_of_bytes(first_of(asked.requester[0..<asked.requester.count], asked.requester_count)))
+    text_buffer.append(
+        &line,
+        string_of_bytes(first_of(asked.requester[0..<asked.requester.count], asked.requester_count))
+    )
     text_buffer.append(&line, " asks to make another account, ")
     text_buffer.append(&line, string_of_bytes(first_of(asked.purpose[0..<asked.purpose.count], asked.purpose_count)))
     text_buffer.append(&line, ".")
@@ -674,7 +682,15 @@ draw_elevation :: fn(service : ptr[mut Service], whole : bool) {
     else if step == .AdminPassword {
         top + 1
     }
-    else if step == .Name { top + 2 } else if step == .Password { top + 3 } else { top + 4 }
+    else if step == .Name {
+        top + 2
+    }
+    else if step == .Password {
+        top + 3
+    }
+    else {
+        top + 4
+    }
     shown :: if step == .AdminName || step == .Name {
         cast[u16](min(typed.count, 40))
     }

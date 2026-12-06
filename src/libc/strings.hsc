@@ -191,7 +191,11 @@ strcpy #export #calling_convention(.c) #no_context :: fn(to : ptr[mut u8], from 
  * @param count How many bytes are written to to, exactly.
  * @return to.
  */
-strncpy #export #calling_convention(.c) #no_context :: fn(to : ptr[mut u8], from : ptr[u8], count : usize) -> ptr[mut u8] {
+strncpy #export #calling_convention(.c) #no_context :: fn(
+    to : ptr[mut u8],
+    from : ptr[u8],
+    count : usize
+) -> ptr[mut u8] {
     ended := false
     for i in 0..<count {
         byte :: if ended { cast[u8](0) } else { byte_at(from, i) }
@@ -223,7 +227,11 @@ strcat #export #calling_convention(.c) #no_context :: fn(to : ptr[mut u8], from 
  * @param most The most bytes of from appended.
  * @return to.
  */
-strncat #export #calling_convention(.c) #no_context :: fn(to : ptr[mut u8], from : ptr[u8], most : usize) -> ptr[mut u8] {
+strncat #export #calling_convention(.c) #no_context :: fn(
+    to : ptr[mut u8],
+    from : ptr[u8],
+    most : usize
+) -> ptr[mut u8] {
     end :: strlen(to)
     count :: strnlen(from, most)
     for i in 0..<count {

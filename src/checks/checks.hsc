@@ -1196,7 +1196,8 @@ check_kernel_locks :: fn(target : ptr[compiler.BuildOptions], program : ptr[comp
         }
         for &call in function.calls {
             if (call.name == "lock" || call.name == "unlock")
-                && (strings.ends_with(call.package_path, "/concurrency") || strings.ends_with(call.package_path, "\\concurrency")) {
+                && (strings.ends_with(call.package_path, "/concurrency")
+                    || strings.ends_with(call.package_path, "\\concurrency")) {
                 compiler.report(
                     .Error,
                     #package_name,
@@ -1385,7 +1386,10 @@ has_size_of :: fn(text : string, name : string, from : usize, to : usize) -> boo
         }
         start :: at + 8
         end :: start + name.count
-        if end < to && end < text.count && text[end] == ')' && strings.starts_with(strings.slice(text, start, end), name) {
+        if end < to
+            && end < text.count
+            && text[end] == ')'
+            && strings.starts_with(strings.slice(text, start, end), name) {
             return true
         }
         next = start

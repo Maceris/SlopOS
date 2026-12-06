@@ -949,8 +949,8 @@ a_launch_reports_faults_and_ends_a_program_left_stopped #test :: fn(t : ptr[mut 
  * Check that a tampered return address is caught (decisions/0186): P, a copy, changes its own on a thread of its own
  * and
  * returns through it, which stops it at a fault: on AArch64 with pointer authentication, its authentication failing; on
- * x86-64 with CET's shadow stacks and on RISC-V with Zicfiss, the shadow stack's. Where the CPU has none of it, the test
- * is skipped.
+ * x86-64 with CET's shadow stacks and on RISC-V with Zicfiss, the shadow stack's. Where the CPU has none of it, the
+ * test is skipped.
  *
  * @param t The test's state.
  * @return Ok once it's run; Error if main wasn't given the process manager or its module, or the port, P or its

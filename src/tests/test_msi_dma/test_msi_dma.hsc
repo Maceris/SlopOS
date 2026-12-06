@@ -236,7 +236,12 @@ edu_takes_its_msi_and_copies_a_page_through_dma #test :: fn(t : ptr[mut testing.
         "edu's registers map"
     )?
     registers :: cast[uintptr](edu)
-    testing.expect_eq(t, mmio.read_u32(registers, EDU_IDENTIFICATION) & 0xff, 0xed, "edu's identification register says it's edu")
+    testing.expect_eq(
+        t,
+        mmio.read_u32(registers, EDU_IDENTIFICATION) & 0xff,
+        0xed,
+        "edu's identification register says it's edu"
+    )
     mmio.write_u32(registers, EDU_LIVENESS, 0x12345678)
     testing.expect_eq(
         t,
@@ -373,7 +378,11 @@ edu_takes_its_msi_and_copies_a_page_through_dma #test :: fn(t : ptr[mut testing.
     mmio.write_u64(registers, EDU_DMA_COUNT, PAGE)
     mmio.write_u64(registers, EDU_DMA_COMMAND, DMA_START | DMA_TO_RAM | DMA_INTERRUPT)
     testing.expect(t, wait_for_interrupt(port), "edu's DMA back into the next page says it's done with its MSI")
-    testing.expect(t, mmio.read_u32(registers, 0x24) & DMA_DONE_STATUS != 0, "edu's interrupt status says it was the DMA")
+    testing.expect(
+        t,
+        mmio.read_u32(registers, 0x24) & DMA_DONE_STATUS != 0,
+        "edu's interrupt status says it was the DMA"
+    )
     mmio.write_u32(registers, EDU_INTERRUPT_ACK, DMA_DONE_STATUS)
     same := true
     for i in 0..<PAGE / 8 {
@@ -474,7 +483,15 @@ tables_right :: fn(tables : u64) -> bool {
         else if name == "DSDT" {
             cast[u32](4)
         }
-        else if name == "MCFG" { cast[u32](8) } else if name == "DTB " { cast[u32](16) } else { cast[u32](0) }
+        else if name == "MCFG" {
+            cast[u32](8)
+        }
+        else if name == "DTB " {
+            cast[u32](16)
+        }
+        else {
+            cast[u32](0)
+        }
     }
     #if TARGET_ARCH == .x86_64 {
         return header.kind == .Acpi && seen == 15
@@ -566,8 +583,6 @@ wait_for_dma :: fn(edu : uintptr) -> bool {
     loop {
         intrinsics.spin_hint()
     }
-    while mmio.read_u64(edu, EDU_DMA_COMMAND) & DMA_START != 0
-        && test_kit.clock_now() < started + 1_000_000_000
+    while mmio.read_u64(edu, EDU_DMA_COMMAND) & DMA_START != 0 && test_kit.clock_now() < started + 1_000_000_000
     return mmio.read_u64(edu, EDU_DMA_COMMAND) & DMA_START == 0
 }
-

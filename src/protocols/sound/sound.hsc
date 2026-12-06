@@ -5,9 +5,9 @@ import slop_os from "std:os/slop_os"
 
 /*
  * What programs play through the audio service (decisions/0196, 17d): each connection one stream, in a format of its
- * own (Open): a rate, 1 to MAX_CHANNELS channels, and how its samples are stored, as std/audio's SampleFormat. Its frames
- * go through a ring of PERIODS periods, each period_frames(rate) frames, about 5 ms, in memory the client reaches
- * through a window (GetBuffer). The client fills a period and gives it with Play, answered with Played once the
+ * own (Open): a rate, 1 to MAX_CHANNELS channels, and how its samples are stored, as std/audio's SampleFormat. Its
+ * frames go through a ring of PERIODS periods, each period_frames(rate) frames, about 5 ms, in memory the client
+ * reaches through a window (GetBuffer). The client fills a period and gives it with Play, answered with Played once the
  * service has mixed it in, when it's the client's again; answers come in the order periods were given.
  *
  * The service mixes every stream's frames, converted, resampled and remixed to the device's, each scaled by its
@@ -52,7 +52,9 @@ MIN_RATE : u32 : 8000
 /** The highest. */
 MAX_RATE : u32 : 192000
 /** The most bytes a stream's ring takes: PERIODS periods at the highest rate, channels and sample size, in pages. */
-MAX_BUFFER_BYTES : u64 : (cast[u64](PERIODS) * ((cast[u64](MAX_RATE) + 199) / 200) * cast[u64](MAX_CHANNELS) * 4 + 4095) / 4096 * 4096
+MAX_BUFFER_BYTES : u64 : (cast[u64](PERIODS) * ((cast[u64](MAX_RATE) + 199) / 200) * cast[u64](MAX_CHANNELS) * 4 + 4095)
+    / 4096
+    * 4096
 /** The bytes of a connection's channel's ring: every period given and answered at once fits. */
 RING_BYTES : u32 : 4096
 /** How long a recording stream's ring is kept once its grant's taken back, in nanoseconds: a second. */

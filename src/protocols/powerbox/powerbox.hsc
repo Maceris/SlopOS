@@ -259,8 +259,8 @@ Request :: union {
     RequestKeys(KeysRequest),
     /**
      * Ask for the microphone (decisions/0196, 17f), which the user allows on the trusted path, with why, as UTF-8, up
-     * to PURPOSE_BYTES. Answered with MicrophoneGranted, or Refused; at once with Busy. The user can take it back on the
-     * trusted path, which closes the connection's other end.
+     * to PURPOSE_BYTES. Answered with MicrophoneGranted, or Refused; at once with Busy. The user can take it back on
+     * the trusted path, which closes the connection's other end.
      */
     RequestMicrophone(slop_os.Relative[u8]),
     /**

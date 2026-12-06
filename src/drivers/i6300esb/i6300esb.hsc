@@ -234,4 +234,3 @@ unlock :: fn(registers : uintptr) {
     mmio.write_u16(registers, RELOAD, UNLOCK1)
     mmio.write_u16(registers, RELOAD, UNLOCK2)
 }
-

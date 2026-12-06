@@ -156,12 +156,7 @@ threads_run_only_on_their_budget_cpus #test :: fn(t : ptr[mut testing.T]) -> tes
         moved > 0 && kept * 10 < moved,
         "kept to CPU 0 under the spinner, the counter hardly counts, as idle CPU 1 may not take it; moved there, it counts ten times as much"
     )
-    testing.expect_eq(
-        t,
-        cpus_of(budget),
-        CPU_1,
-        "a budget's CPUs are those it was last set to"
-    )
+    testing.expect_eq(t, cpus_of(budget), CPU_1, "a budget's CPUs are those it was last set to")
     // Their shares back to the root, for the tests after
     _ = slop_os.handle_close(cast[slop_os.Handle](budget))
     _ = slop_os.handle_close(cast[slop_os.Handle](spinning))
@@ -233,12 +228,7 @@ cpu_sets_empty_offline_or_outside_the_parent_are_refused #test :: fn(t : ptr[mut
         slop_os.cpu_budget_create(budget, memory, 5, 10 * MILLISECOND, MILLISECOND),
         "a child of the budget"
     )?
-    testing.expect_eq(
-        t,
-        cpus_of(child),
-        CPU_1,
-        "a child starts with its parent's CPUs"
-    )
+    testing.expect_eq(t, cpus_of(child), CPU_1, "a child starts with its parent's CPUs")
     outside :: slop_os.cpu_budget_set_cpus(child, u64.[CPU_0])
     testing.expect_error(
         t,

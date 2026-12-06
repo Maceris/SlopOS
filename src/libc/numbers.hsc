@@ -77,7 +77,8 @@ read_integer :: fn(text : ptr[u8], base : i32) -> Integer {
     }
     radix := cast[u64](base)
     // A 0x only counts with a hexadecimal digit after it: "0x" alone is a 0, ended at its x
-    hex_prefix :: byte_at(text, at) == '0' && to_lower(byte_at(text, at + 1)) == 'x'
+    hex_prefix :: byte_at(text, at) == '0'
+        && to_lower(byte_at(text, at + 1)) == 'x'
         && digit_value(byte_at(text, at + 2)) < 16
     if (radix == 0 || radix == 16) && hex_prefix {
         radix = 16
@@ -130,7 +131,11 @@ set_end :: fn(text #escaping : ptr[u8], end : ptr[mut ptr[mut u8]]?, taken : usi
  * @param base As read_integer's.
  * @return The number; 0 without one, errno EINVAL for a base that isn't valid; the i64's limit past it, errno ERANGE.
  */
-strtoll #export #calling_convention(.c) :: fn(text #escaping : ptr[u8], end : ptr[mut ptr[mut u8]]?, base : i32) -> i64 {
+strtoll #export #calling_convention(.c) :: fn(
+    text #escaping : ptr[u8],
+    end : ptr[mut ptr[mut u8]]?,
+    base : i32
+) -> i64 {
     found :: read_integer(text, base)
     set_end(text, end, found.taken)
     if base < 0 || base == 1 || base > 36 {
@@ -165,7 +170,11 @@ strtol #export #calling_convention(.c) :: fn(text #escaping : ptr[u8], end : ptr
  * @param base As strtoll's.
  * @return As strtoll's.
  */
-strtoimax #export #calling_convention(.c) :: fn(text #escaping : ptr[u8], end : ptr[mut ptr[mut u8]]?, base : i32) -> i64 {
+strtoimax #export #calling_convention(.c) :: fn(
+    text #escaping : ptr[u8],
+    end : ptr[mut ptr[mut u8]]?,
+    base : i32
+) -> i64 {
     return strtoll(text, end, base)
 }
 
@@ -177,7 +186,11 @@ strtoimax #export #calling_convention(.c) :: fn(text #escaping : ptr[u8], end : 
  * @param base As read_integer's.
  * @return The number; 0 without one, errno EINVAL for a base that isn't valid; ~0 past a u64, errno ERANGE.
  */
-strtoull #export #calling_convention(.c) :: fn(text #escaping : ptr[u8], end : ptr[mut ptr[mut u8]]?, base : i32) -> u64 {
+strtoull #export #calling_convention(.c) :: fn(
+    text #escaping : ptr[u8],
+    end : ptr[mut ptr[mut u8]]?,
+    base : i32
+) -> u64 {
     found :: read_integer(text, base)
     set_end(text, end, found.taken)
     if base < 0 || base == 1 || base > 36 {
@@ -199,7 +212,11 @@ strtoull #export #calling_convention(.c) :: fn(text #escaping : ptr[u8], end : p
  * @param base As strtoull's.
  * @return As strtoull's.
  */
-strtoul #export #calling_convention(.c) :: fn(text #escaping : ptr[u8], end : ptr[mut ptr[mut u8]]?, base : i32) -> u64 {
+strtoul #export #calling_convention(.c) :: fn(
+    text #escaping : ptr[u8],
+    end : ptr[mut ptr[mut u8]]?,
+    base : i32
+) -> u64 {
     return strtoull(text, end, base)
 }
 
@@ -211,7 +228,11 @@ strtoul #export #calling_convention(.c) :: fn(text #escaping : ptr[u8], end : pt
  * @param base As strtoull's.
  * @return As strtoull's.
  */
-strtoumax #export #calling_convention(.c) :: fn(text #escaping : ptr[u8], end : ptr[mut ptr[mut u8]]?, base : i32) -> u64 {
+strtoumax #export #calling_convention(.c) :: fn(
+    text #escaping : ptr[u8],
+    end : ptr[mut ptr[mut u8]]?,
+    base : i32
+) -> u64 {
     return strtoull(text, end, base)
 }
 
@@ -354,7 +375,15 @@ read_hex_float :: fn(text : ptr[u8], at : usize, negative : bool) -> (value : f6
         return zero, i, false
     }
     // mantissa × 2^exponent, its top bit made bit 63; what was dropped past 64 bits is all below it, in sticky
-    clamped := if exponent > 10000 { cast[i64](10000) } else if exponent < -10000 { cast[i64](-10000) } else { exponent }
+    clamped := if exponent > 10000 {
+        cast[i64](10000)
+    }
+    else if exponent < -10000 {
+        cast[i64](-10000)
+    }
+    else {
+        exponent
+    }
     loop {
         if mantissa >> 63 != 0 {
             break

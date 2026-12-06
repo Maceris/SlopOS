@@ -1,9 +1,9 @@
 package events
 
+import slop_os_abi from "base:slop_os_abi"
 import os from "std:os"
 import slop_os from "std:os/slop_os"
 import dir from "std:os/slop_os/dir"
-import slop_os_abi from "base:slop_os_abi"
 
 /*
  * The events service's protocol (roadmap 9a, decisions/0093, design/observability.md §2). Who starts a program asks for

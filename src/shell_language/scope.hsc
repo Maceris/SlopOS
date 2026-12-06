@@ -79,18 +79,12 @@ interpolate :: fn(scope : ptr[Scope], text : string) -> string {
             start :: at + 1
             end := start
             loop {
-                if end >= bytes.count
-                    || (!is_letter(bytes[end]) && !is_digit(bytes[end]) && bytes[end] != '-') {
+                if end >= bytes.count || (!is_letter(bytes[end]) && !is_digit(bytes[end]) && bytes[end] != '-') {
                     break
                 }
                 end += 1
             }
-            name :: if start <= end && end <= bytes.count {
-                string_of(&bytes[start], end - start)
-            }
-            else {
-                ""
-            }
+            name :: if start <= end && end <= bytes.count { string_of(&bytes[start], end - start) } else { "" }
             match lookup(scope, name) {
                 case Some(value) => {
                     storage : u8[1024]

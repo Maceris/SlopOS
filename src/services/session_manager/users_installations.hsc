@@ -3,15 +3,15 @@ package session_manager
 import runtime from "base:runtime"
 import os from "std:os"
 import slop_os from "std:os/slop_os"
-import process_manager from "std:os/slop_os/process_manager"
 import dir from "std:os/slop_os/dir"
+import process_manager from "std:os/slop_os/process_manager"
+import slices from "std:slices"
 import bundle from "../../bundle"
 import config from "../../protocols/config"
 import powerbox from "../../protocols/powerbox"
 import programs from "../../protocols/programs"
 import session from "../../protocols/session"
 import system_records from "../../system_records"
-import slices from "std:slices"
 
 /*
  * What a session's shell asks of its own session (decisions/0179, 11e4): its programs running, an installation of it
@@ -553,14 +553,18 @@ check_finders :: fn(sessions : ptr[mut Manager], number : u32, into : ptr[mut os
     }
     match os.message_of[programs.Response](&answer)^ {
         case Refused(why) => if why == .NotAllowed {
-            runtime.log_info("test_finders: a GUI program's finding connection was refused a powerbox's connection as files")
+            runtime.log_info(
+                "test_finders: a GUI program's finding connection was refused a powerbox's connection as files"
+            )
         }
         else {
             runtime.log_info("test_finders: refused, but not as not allowed")
         }
         case PowerboxGiven(given) => {
             _ = slop_os.handle_close(cast[slop_os.Handle](given.end))
-            runtime.log_info("test_finders: a GUI program's finding connection was given a powerbox's connection as files")
+            runtime.log_info(
+                "test_finders: a GUI program's finding connection was given a powerbox's connection as files"
+            )
         }
         case _ => runtime.log_info("test_finders: another answer came")
     }
@@ -722,7 +726,10 @@ serve_finders :: fn(sessions : ptr[mut Manager], into : ptr[mut os.Incoming]) {
                         response^ = powerbox_answer(sessions, sessions.finders[i].session, asked)
                     }
                     else {
-                        runtime.log_info("refused a powerbox's connection named % to a connection that can't name one", asked)
+                        runtime.log_info(
+                            "refused a powerbox's connection named % to a connection that can't name one",
+                            asked
+                        )
                         response^ = .Refused(.NotAllowed)
                     }
                 }
@@ -1041,7 +1048,9 @@ steer_own :: fn(sessions : ptr[mut Manager], from_powerbox : bool, process : slo
         }
         case Error(why) => {
             runtime.log_info("couldn't steer a program: %", why)
-            return .Refused(if why == .NoProgram { programs.InstallProblem.NotRunning } else { programs.InstallProblem.NotAllowed })
+            return .Refused(
+                if why == .NoProgram { programs.InstallProblem.NotRunning } else { programs.InstallProblem.NotAllowed }
+            )
         }
     }
 }

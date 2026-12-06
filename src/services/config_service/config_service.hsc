@@ -244,7 +244,12 @@ serve :: fn(service : ptr[mut Store], index : usize, into : ptr[mut os.Incoming]
                     continue
                 }
                 response :: os.begin[config.Response](&out)
-                response^ = if forget(service, string_of_bytes(os.items(into, owner))) { .Done } else { .Failed(.NotKept) }
+                response^ = if forget(service, string_of_bytes(os.items(into, owner))) {
+                    .Done
+                }
+                else {
+                    .Failed(.NotKept)
+                }
             }
             case UseDirectory(directory) => {
                 if !client.admin {

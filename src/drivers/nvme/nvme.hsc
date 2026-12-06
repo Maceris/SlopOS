@@ -83,8 +83,8 @@ IO_QUEUE : u16 : 1
 /** Where in the driver's DMA memory each thing is, in pages. */
 ADMIN_SUBMISSIONS_PAGE : u64 : 0
 ADMIN_COMPLETIONS_PAGE : u64 : 1
-IO_SUBMISSIONS_PAGE : u64 : 2
-IO_COMPLETIONS_PAGE : u64 : 3
+IO_SUBMISSIONS_PAGE    : u64 : 2
+IO_COMPLETIONS_PAGE    : u64 : 3
 /** The page Identify writes into. */
 IDENTIFY_PAGE : u64 : 4
 /** The slots' PRP lists, a page each. */
@@ -178,13 +178,15 @@ Driver :: struct {
     /** The admin queues, and the I/O queues. */
     admin_submissions : Queue,
     admin_completions : Queue,
-    io_submissions : Queue,
-    io_completions : Queue,
+    io_submissions    : Queue,
+    io_completions    : Queue,
     /** The namespace's size, in block.BLOCK_BYTES blocks. */
     block_count : u64,
     /** How many BLOCK_BYTES blocks one of the namespace's is: 1, or more for a larger block. */
     per_block : u64,
-    /** Whether the controller has a volatile write cache, which Flush writes back; without one, Flush is Done at once. */
+    /**
+     * Whether the controller has a volatile write cache, which Flush writes back; without one, Flush is Done at once.
+     */
     flushes : bool,
     /** The requests in flight, each the command whose identifier is its index. */
     slots : Slot[SLOTS],
@@ -247,7 +249,11 @@ main :: fn(
         return 2
     }
     driver.registers = bars[0]
-    mmio.write_u16_le(config_at, pci.COMMAND, mmio.read_u16_le(config_at, pci.COMMAND) | pci.COMMAND_MEMORY | pci.COMMAND_BUS_MASTER)
+    mmio.write_u16_le(
+        config_at,
+        pci.COMMAND,
+        mmio.read_u16_le(config_at, pci.COMMAND) | pci.COMMAND_MEMORY | pci.COMMAND_BUS_MASTER
+    )
 
     // The queues, Identify's page and the slots' PRP lists
     bytes :: MEMORY_PAGES * PAGE
@@ -390,8 +396,10 @@ identify :: fn(driver : ptr[mut Driver]) -> bool {
     if !admin(driver, ADMIN_IDENTIFY, NAMESPACE, data_device, IDENTIFY_NAMESPACE, 0) {
         return false
     }
-    // NSZE (bytes 0 to 7), FLBAS (byte 26, its format in bits 3:0) and that LBA format (from byte 128, 4 bytes each,
-    // its LBADS, the block size's log 2, in bits 23:16)
+    /*
+     * NSZE (bytes 0 to 7), FLBAS (byte 26, its format in bits 3:0) and that LBA format (from byte 128, 4 bytes each,
+     * its LBADS, the block size's log 2, in bits 23:16)
+     */
     blocks :: intrinsics.volatile_load_u64(cast[ptr[u64]](data))
     format :: cast[u64](intrinsics.volatile_load_u8(cast[ptr[u8]](data + 26)) & 0xf)
     shift :: (intrinsics.volatile_load_u32(cast[ptr[u32]](data + 128 + format * 4)) >> 16) & 0xff
@@ -419,7 +427,11 @@ create_io_queues :: fn(driver : ptr[mut Driver]) -> bool {
     }
     // CDW11: physically contiguous, the completion queue it sends to (bits 31:16)
     return admin(
-        driver, ADMIN_CREATE_SUBMISSION, 0, driver.io_submissions.device, size | cast[u32](IO_QUEUE),
+        driver,
+        ADMIN_CREATE_SUBMISSION,
+        0,
+        driver.io_submissions.device,
+        size | cast[u32](IO_QUEUE),
         (cast[u32](IO_QUEUE) << 16) | 1
     )
 }
@@ -703,7 +715,12 @@ send_slot :: fn(
         return finished(tag, .Busy)
     }
     generation :: if client < driver.generations.count { driver.generations[client] } else { cast[u32](0) }
-    memory :: if client < driver.buffers.count { driver.buffers[client].memory } else { cast[slop_os.Memory](slop_os.NO_HANDLE) }
+    memory :: if client < driver.buffers.count {
+        driver.buffers[client].memory
+    }
+    else {
+        cast[slop_os.Memory](slop_os.NO_HANDLE)
+    }
     driver.slots[slot] = Slot.{used = true, client = client, tag = tag, generation = generation, memory = memory}
     submit(&driver.io_submissions, command)
     return null
@@ -797,4 +814,3 @@ buffer_for :: fn(driver : ptr[mut Driver], client : usize) -> block.Response? {
         or_return block.Response.Unsupported
     return block.Response.Buffer(window)
 }
-

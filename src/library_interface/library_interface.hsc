@@ -152,7 +152,12 @@ image_of :: fn(file : u8[]) -> Image? {
     else if machine == MACHINE_AARCH64 {
         AARCH64_RELATIVE
     }
-    else if machine == MACHINE_RISCV { RISCV_RELATIVE } else { 0 }
+    else if machine == MACHINE_RISCV {
+        RISCV_RELATIVE
+    }
+    else {
+        0
+    }
     if image.headers > cast[u64](file.count) || image.count * 56 > cast[u64](file.count) - image.headers {
         return null
     }

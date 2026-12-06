@@ -442,7 +442,9 @@ View :: struct {
     ask : Asked,
     /** A connection of its own to the session's home, for the grants view and the share form; NONE without one. */
     home_end : slop_os.Channel,
-    /** Its session's volume, as last set on the secure attention key's screen: 0 to sound.FULL_VOLUME, full at first. */
+    /**
+     * Its session's volume, as last set on the secure attention key's screen: 0 to sound.FULL_VOLUME, full at first.
+     */
     volume : u16,
 }
 
@@ -1009,12 +1011,7 @@ answer_empty :: fn(service : ptr[mut Service], end : slop_os.Channel) {
     no_text : u8[1]
     out := os.Outgoing.{}
     answer :: os.begin[terminal.Response](&out)
-    answer^ = .Input(
-        terminal.Events.{
-            events = os.append(&out, none[0..<0]),
-            text = os.append(&out, no_text[0..<0]),
-        }
-    )
+    answer^ = .Input(terminal.Events.{events = os.append(&out, none[0..<0]), text = os.append(&out, no_text[0..<0])})
     _ = terminal.send_response(end, service.port, &out)
 }
 
@@ -1103,9 +1100,7 @@ hide_input :: fn(service : ptr[mut Service]) {
  *     off kept in the view, and queued for the serial line if the view's shown.
  */
 show_input :: fn(service : ptr[mut Service]) {
-    if view(service).input_drawn
-        || view(service).input_count == 0
-        || view(service).screen.using_whole {
+    if view(service).input_drawn || view(service).input_count == 0 || view(service).screen.using_whole {
         return void
     }
     grid :: &view(service).screen.lines
@@ -1634,7 +1629,12 @@ draw_panel :: fn(service : ptr[mut Service]) {
         said :: if !service.shutting_down {
             "P shuts the system down, R restarts it."
         }
-        else if service.restarting { "Restarting." } else { "Shutting down." }
+        else if service.restarting {
+            "Restarting."
+        }
+        else {
+            "Shutting down."
+        }
         screen.write_at(panel, help + 3, 2, said, plain)
     }
     // The SSH service's host key, for a user to check before trusting it from another computer (decisions/0191)
@@ -1701,7 +1701,12 @@ change_volume :: fn(service : ptr[mut Service], up : bool) {
         min(sound.FULL_VOLUME, shown.volume + VOLUME_STEP)
     }
     else {
-        if shown.volume < VOLUME_STEP { cast[u16](0) } else { shown.volume - VOLUME_STEP }
+        if shown.volume < VOLUME_STEP {
+            cast[u16](0)
+        }
+        else {
+            shown.volume - VOLUME_STEP
+        }
     }
     set := false
     match ask_session(service, .SetVolume(session.SessionVolume.{session = shown.session, volume = volume})) {
@@ -2954,10 +2959,7 @@ start_session :: fn(service : ptr[mut Service], home : os.Channel[dir.Dir]?) -> 
             prompts = prompt_pair.a
             request^ = .Start(
                 session.SessionStart.{
-                    user = os.append(
-                        &out,
-                        view(service).user[0..<view(service).user_count]
-                    ),
+                    user = os.append(&out, view(service).user[0..<view(service).user_count]),
                     layout = os.append(&out, string_bytes(service.layout)),
                     home = root,
                     terminal = os.Channel[terminal.Terminal].{end = pair.b},
@@ -3266,7 +3268,12 @@ setup_enter :: fn(service : ptr[mut Service]) {
                     else if view(service).ask.kind == .AddKey {
                         "a key added"
                     }
-                    else if view(service).ask.kind == .RemoveKey { "a key removed" } else { "a debugger" }
+                    else if view(service).ask.kind == .RemoveKey {
+                        "a key removed"
+                    }
+                    else {
+                        "a debugger"
+                    }
                 )
                 end_elevation(service, true)
             }
@@ -3538,7 +3545,12 @@ draw_setup :: fn(service : ptr[mut Service], whole : bool) {
     panel.row = if service.setup == .Name {
         name_row
     }
-    else if service.setup == .Password { name_row + 1 } else { name_row + 2 }
+    else if service.setup == .Password {
+        name_row + 1
+    }
+    else {
+        name_row + 2
+    }
     shown :: if service.setup == .Name {
         cast[u16](min(service.field_count, 40))
     }

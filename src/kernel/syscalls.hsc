@@ -360,10 +360,12 @@ sys_channel_peer_owned_by :: fn(
     end : slop_os.Channel,
     process : slop_os.Process
 ) -> Result[bool, slop_os.ControlError] {
-    found :: cast[ptr[mut Channel]](
-        object_of[slop_os.ControlError](process_of(thread), cast[slop_os.Handle](end), slop_os.ObjectKind.Channel,
-            cast[slop_os.Rights](0))?
-    )
+    found :: cast[ptr[mut Channel]](object_of[slop_os.ControlError](
+        process_of(thread),
+        cast[slop_os.Handle](end),
+        slop_os.ObjectKind.Channel,
+        cast[slop_os.Rights](0)
+    )?)
     target :: target_of(thread, process, slop_os.RIGHT_PROCESS_INSPECT)?
     core :: core_of(found)
     lock_at(&core.lock, .ChannelCore)
@@ -1226,14 +1228,7 @@ sys_channel_write :: fn(
     found :: end_of(thread, end, cast[slop_os.Rights](0))?
     mark_used(found, cast[u64](process_of(thread)))
     return channel_done(
-        channel_write(
-            per_cpu().kernel,
-            thread,
-            found,
-            bytes.address,
-            cast[u32](min(bytes.count, 0xffffffff)),
-            batch
-        )
+        channel_write(per_cpu().kernel, thread, found, bytes.address, cast[u32](min(bytes.count, 0xffffffff)), batch)
     )
 }
 
@@ -1666,7 +1661,12 @@ sys_memory_kind :: fn(
         else if found.boot_module {
             slop_os.MemoryKind.BootModule
         }
-        else if found.physical != 0 { slop_os.MemoryKind.Device } else { slop_os.MemoryKind.Anonymous }
+        else if found.physical != 0 {
+            slop_os.MemoryKind.Device
+        }
+        else {
+            slop_os.MemoryKind.Anonymous
+        }
     )
 }
 
@@ -2177,7 +2177,12 @@ sys_controller_register :: fn(
             if error == .TooManyControllers {
                 slop_os.DeviceError.TooManyControllers
             }
-            else if error == .NoMapping { slop_os.DeviceError.OutOfMemory } else { slop_os.DeviceError.NoController }
+            else if error == .NoMapping {
+                slop_os.DeviceError.OutOfMemory
+            }
+            else {
+                slop_os.DeviceError.NoController
+            }
         )
     }
 }

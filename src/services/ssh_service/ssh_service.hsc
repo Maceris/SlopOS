@@ -588,7 +588,9 @@ opened_home :: fn(
             "ssh_service: %'s home is locked until a password login",
             string_of_bytes(name)
         )
-        case RateLimited(wait) => log_line.write(service.log, "ssh_service: too many tries for %", string_of_bytes(name))
+        case RateLimited(
+            wait
+        ) => log_line.write(service.log, "ssh_service: too many tries for %", string_of_bytes(name))
         case _ => log_line.write(service.log, "ssh_service: % refused", how)
     }
     return false
@@ -619,7 +621,8 @@ close_remote :: fn(service : ptr[mut Service], remote : ptr[mut Remote]) {
  */
 same_address :: fn(a : net_address.Address, b : net_address.Address) -> bool {
     width :: if a.family == .V6 { cast[usize](8) } else { cast[usize](16) }
-    return a.family == b.family && slices.equal(ssh.range(a.bytes[0..<16], 0, width), ssh.range(b.bytes[0..<16], 0, width))
+    return a.family == b.family
+        && slices.equal(ssh.range(a.bytes[0..<16], 0, width), ssh.range(b.bytes[0..<16], 0, width))
 }
 
 /** Zero a connection's memory, its keys among it, before it's given back. */

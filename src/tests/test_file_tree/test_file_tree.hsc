@@ -5,12 +5,12 @@
 package test_file_tree
 
 import runtime from "base:runtime"
+import audio as pcm from "std:audio"
+import math from "std:math"
 import os from "std:os"
 import dir from "std:os/slop_os/dir"
 import schema from "std:schema"
 import strings from "std:strings"
-import audio as pcm from "std:audio"
-import math from "std:math"
 
 /** tone.wav's rate, in frames a second. */
 TONE_RATE : u32 : 16000
@@ -163,8 +163,7 @@ make_reading :: fn(directory : os.Directory) -> bool {
             runtime.array_add(&long, byte)
         }
     }
-    if long.count == 0
-        || (os.write_entire_file_in(directory, "reading/long.txt", string_of_bytes(long)) is_some) {
+    if long.count == 0 || (os.write_entire_file_in(directory, "reading/long.txt", string_of_bytes(long)) is_some) {
         return false
     }
     if os.write_entire_file_in(directory, "reading/todo.txt", "first\nTODO: water the plants\nlast\n") is_some {

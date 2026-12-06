@@ -40,8 +40,8 @@ import network from "std:os/slop_os/network"
 import read_only_dir from "std:os/slop_os/read_only_dir"
 import text_buffer from "std:text_buffer"
 import tls from "std:tls"
-import service_kit from "../../libraries/service_kit"
 import libc from "../../libc"
+import service_kit from "../../libraries/service_kit"
 import connector from "../../protocols/connector"
 
 /** The libc's sockets from C (decisions/0202, 21h), c/sockets.c, test_network_c's library. */
@@ -103,7 +103,10 @@ main :: fn(
             service_kit.word_after(text, "tcp_echo=") or_else "",
             service_kit.word_after(text, "udp_echo=") or_else ""
         ]
-        return libc.run(libc.Start.{name = "test_network", arguments = arguments, log = log, network = service}, c_sockets)
+        return libc.run(
+            libc.Start.{name = "test_network", arguments = arguments, log = log, network = service},
+            c_sockets
+        )
     }
     peer :: net_address.v4(10, 0, 2, 2)
     echo_tcp(service, net_address.Endpoint.{address = peer, port = tcp_echo})

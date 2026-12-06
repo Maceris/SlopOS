@@ -524,8 +524,12 @@ end_forgotten :: fn(server : ptr[mut Server], next_object : u64) {
         if connection.kind == .Free || connection.past != 0 || connection.object < next_object {
             continue
         }
-        if connection.kind == .Dir || connection.kind == .ReadOnlyDir || connection.kind == .File
-            || connection.kind == .ReadOnlyFile || connection.kind == .FileSet || connection.kind == .TransactionFile
+        if connection.kind == .Dir
+            || connection.kind == .ReadOnlyDir
+            || connection.kind == .File
+            || connection.kind == .ReadOnlyFile
+            || connection.kind == .FileSet
+            || connection.kind == .TransactionFile
             || connection.kind == .Replacement {
             // What drop gives back for it is gone already, so its release finds nothing and changes nothing
             drop(server, i)

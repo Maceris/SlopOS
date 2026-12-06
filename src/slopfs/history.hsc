@@ -212,7 +212,18 @@ kind_of_change :: fn(kind : u32) -> ChangeKind {
     else if kind == 3 {
         .Removed
     }
-    else if kind == 4 { .MovedOut } else if kind == 5 { .MovedIn } else if kind == 6 { .Replaced } else { .Written }
+    else if kind == 4 {
+        .MovedOut
+    }
+    else if kind == 5 {
+        .MovedIn
+    }
+    else if kind == 6 {
+        .Replaced
+    }
+    else {
+        .Written
+    }
 }
 
 // Orphans

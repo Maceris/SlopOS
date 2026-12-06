@@ -259,8 +259,10 @@ receive_udp4 :: fn(stack : ptr[mut Stack], source : Ipv4, destination : Ipv4, da
     if u16_at(whole, 0) == DHCP_SERVER_PORT && u16_at(whole, 2) == DHCP_CLIENT_PORT {
         receive_dhcp(stack, part(whole, UDP_HEADER, length))
     }
-    // To the interface's address, or to a loopback one, which only the stack's own packets have (receive_looped_v4)
-    else if (!is_zero_ipv4(stack.ipv4) && same_ipv4(destination, stack.ipv4)) || is_loopback_v4(destination) {
+    else /*
+     * To the interface's address, or to a loopback one, which only the stack's own packets have (receive_looped_v4)
+     */
+    if (!is_zero_ipv4(stack.ipv4) && same_ipv4(destination, stack.ipv4)) || is_loopback_v4(destination) {
         deliver_datagram(stack, .V4(source), u16_at(whole, 0), u16_at(whole, 2), part(whole, UDP_HEADER, length))
     }
 }

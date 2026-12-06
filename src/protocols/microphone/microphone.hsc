@@ -60,7 +60,8 @@ Request :: union {
     Revoke(u32),
     /**
      * Hear when a grant's gone, taken back or its connection closed by the program. Answered with Released then, at
-     * once if it's gone already; another WaitReleased for the same grant replaces the first, which is answered Released.
+     * once if it's gone already; another WaitReleased for the same grant replaces the first, which is answered
+     * Released.
      */
     WaitReleased(u32),
     /**

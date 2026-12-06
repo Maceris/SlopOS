@@ -26,6 +26,7 @@ package events_service
 
 import intrinsics from "base:intrinsics"
 import runtime from "base:runtime"
+import slop_os_abi from "base:slop_os_abi"
 import os from "std:os"
 import slop_os from "std:os/slop_os"
 import dir from "std:os/slop_os/dir"
@@ -34,7 +35,6 @@ import schema from "std:schema"
 import service_kit from "../../libraries/service_kit"
 import log_line from "../../log_line"
 import events from "../../protocols/events"
-import slop_os_abi from "base:slop_os_abi"
 
 /** The most sources the service keeps records of; Open and Adopt for a new name past it are refused. */
 MAX_SOURCES :: 32
@@ -569,9 +569,7 @@ source_named :: fn(service : ptr[mut Service], name : u8[]) -> usize {
         return NOWHERE
     }
     for byte in name {
-        if !((byte >= 'a' && byte <= 'z')
-            || (byte >= '0' && byte <= '9')
-            || byte == '_') {
+        if !((byte >= 'a' && byte <= 'z') || (byte >= '0' && byte <= '9') || byte == '_') {
             return NOWHERE
         }
     }
@@ -921,7 +919,18 @@ level_name :: fn(level : u8) -> string {
     else if level < 20 {
         "debug"
     }
-    else if level < 30 { "info" } else if level < 40 { "warn" } else if level < 50 { "error" } else { "fatal" }
+    else if level < 30 {
+        "info"
+    }
+    else if level < 40 {
+        "warn"
+    }
+    else if level < 50 {
+        "error"
+    }
+    else {
+        "fatal"
+    }
 }
 
 /**
@@ -1010,8 +1019,7 @@ room_to_drain :: fn(
         return false
     }
     header :: header_bound(service, source)
-    return runtime.array_try_reserve(&source.pending, max(header, PENDING_BYTES))
-        == null
+    return runtime.array_try_reserve(&source.pending, max(header, PENDING_BYTES)) == null
 }
 
 /**
@@ -1605,9 +1613,7 @@ find :: fn(service : ptr[mut Service], bytes : u8[], scan : ptr[mut Scan], from 
                 )
             }
         }
-        else if kind == slop_os_abi.EVENTS_RECORD
-            && size >= size_of(slop_os_abi.EventsRecord)
-            && scan.boot_matches {
+        else if kind == slop_os_abi.EVENTS_RECORD && size >= size_of(slop_os_abi.EventsRecord) && scan.boot_matches {
             number :: scan.number
             scan.number += 1
             if number >= from && cast[ptr[slop_os_abi.EventsRecord]](address_in(bytes, at)).level >= level {

@@ -12,10 +12,10 @@
 package virtio_sound
 
 import runtime from "base:runtime"
+import audio as pcm from "std:audio"
 import mmio from "std:memory/mmio"
 import os from "std:os"
 import slop_os from "std:os/slop_os"
-import audio as pcm from "std:audio"
 import driver_kit from "../../driver_kit"
 import service_kit from "../../libraries/service_kit"
 import pci from "../../pci"
@@ -37,12 +37,12 @@ RX_QUEUE : u16 : 3
 /** The device-specific configuration: its jacks, streams and channel maps, each a le32. */
 CONFIG_STREAMS : uintptr : 4
 /** virtio-sound's request codes. */
-R_PCM_INFO : u32 : 0x0100
+R_PCM_INFO       : u32 : 0x0100
 R_PCM_SET_PARAMS : u32 : 0x0101
-R_PCM_PREPARE : u32 : 0x0102
-R_PCM_RELEASE : u32 : 0x0103
-R_PCM_START : u32 : 0x0104
-R_PCM_STOP : u32 : 0x0105
+R_PCM_PREPARE    : u32 : 0x0102
+R_PCM_RELEASE    : u32 : 0x0103
+R_PCM_START      : u32 : 0x0104
+R_PCM_STOP       : u32 : 0x0105
 /** Its status that a request or a transfer went as asked (VIRTIO_SND_S_OK). */
 S_OK : u32 : 0x8000
 /** Its events of a stream running out (VIRTIO_SND_EVT_PCM_XRUN). */
@@ -103,9 +103,9 @@ Driver :: struct {
     transport : virtio.Transport,
     /** The control, event, transmit and receive queues. */
     control : virtio.Queue,
-    events : virtio.Queue,
-    tx : virtio.Queue,
-    rx : virtio.Queue,
+    events  : virtio.Queue,
+    tx      : virtio.Queue,
+    rx      : virtio.Queue,
     /** The device memory, mapped here, and where the device sees it. */
     memory_at : u64,
     memory_device : u64,
@@ -265,7 +265,11 @@ main :: fn(
             if set_up_stream(driver, input.stream, input.format) {
                 driver.capture_stream = input.stream
                 driver.capture_format = input.format
-                runtime.log_info("capturing from stream %, 48 kHz stereo, as %", input.stream, format_name(input.format))
+                runtime.log_info(
+                    "capturing from stream %, 48 kHz stereo, as %",
+                    input.stream,
+                    format_name(input.format)
+                )
             }
         }
         case None => runtime.log_info("no input stream takes 48 kHz stereo: nothing to capture")
@@ -387,8 +391,16 @@ take_events :: fn(driver : ptr[mut Driver]) {
 control :: fn(driver : ptr[mut Driver], request_bytes : u64, answer_bytes : u64) -> u32 {
     mmio.write_u32_le(here(driver, MESSAGE_PAGE, ANSWER_AT), 0, 0)
     parts :: virtio.Part.[
-        virtio.Part.{address = there(driver, MESSAGE_PAGE, 0), length = cast[u32](request_bytes), device_writes = false},
-        virtio.Part.{address = there(driver, MESSAGE_PAGE, ANSWER_AT), length = cast[u32](answer_bytes), device_writes = true},
+        virtio.Part.{
+            address = there(driver, MESSAGE_PAGE, 0),
+            length = cast[u32](request_bytes),
+            device_writes = false,
+        },
+        virtio.Part.{
+            address = there(driver, MESSAGE_PAGE, ANSWER_AT),
+            length = cast[u32](answer_bytes),
+            device_writes = true,
+        }
     ]
     _ = virtio.offer_chain(&driver.control, parts[0..<parts.count])
     deadline :: (slop_os.clock_monotonic() or_else 0) + CONTROL_WAIT
@@ -547,7 +559,11 @@ serve :: fn(driver : ptr[mut Driver], index : usize, into : ptr[mut os.Incoming]
         response :: os.begin[audio.Response](&out)
         match os.message_of[audio.Request](into)^ {
             case Describe => response^ = .Described(
-                audio.Info.{device_format = driver.format, capture_format = driver.capture_format, streams = driver.streams}
+                audio.Info.{
+                    device_format = driver.format,
+                    capture_format = driver.capture_format,
+                    streams = driver.streams,
+                }
             )
             case GetBuffer => response^ = buffer_for(driver, index)
             case Play(period) => match play(driver, index, period) {
@@ -646,7 +662,7 @@ play :: fn(driver : ptr[mut Driver], index : usize, period : u32) -> audio.Refus
             length = cast[u32](device_period_bytes(driver)),
             device_writes = false,
         },
-        virtio.Part.{address = there(driver, TRANSFER_PAGE, header + 8), length = 8, device_writes = true},
+        virtio.Part.{address = there(driver, TRANSFER_PAGE, header + 8), length = 8, device_writes = true}
     ]
     head :: virtio.offer_chain(&driver.tx, parts[0..<parts.count])
     if head == virtio.NO_DESCRIPTOR {
@@ -797,8 +813,12 @@ record :: fn(driver : ptr[mut Driver], index : usize, period : u32) -> audio.Ref
     mmio.write_u32_le(here(driver, CAPTURE_TRANSFER_PAGE, header), 8, 0)
     parts :: virtio.Part.[
         virtio.Part.{address = there(driver, CAPTURE_TRANSFER_PAGE, header), length = 4, device_writes = false},
-        virtio.Part.{address = there(driver, CAPTURE_FRAMES_PAGE, frames_at), length = cast[u32](bytes), device_writes = true},
-        virtio.Part.{address = there(driver, CAPTURE_TRANSFER_PAGE, header + 8), length = 8, device_writes = true},
+        virtio.Part.{
+            address = there(driver, CAPTURE_FRAMES_PAGE, frames_at),
+            length = cast[u32](bytes),
+            device_writes = true,
+        },
+        virtio.Part.{address = there(driver, CAPTURE_TRANSFER_PAGE, header + 8), length = 8, device_writes = true}
     ]
     head :: virtio.offer_chain(&driver.rx, parts[0..<parts.count])
     if head == virtio.NO_DESCRIPTOR {
@@ -839,7 +859,10 @@ take_recorded :: fn(driver : ptr[mut Driver]) {
                  */
                 written :: if cast[u64](used.length) >= 8 { cast[u64](used.length) - 8 } else { cast[u64](0) }
                 heard :: min(written, bytes)
-                from :: view_of(cast[ptr[u8]](here(driver, CAPTURE_FRAMES_PAGE, cast[u64](slot) * bytes)), cast[usize](heard))
+                from :: view_of(
+                    cast[ptr[u8]](here(driver, CAPTURE_FRAMES_PAGE, cast[u64](slot) * bytes)),
+                    cast[usize](heard)
+                )
                 samples :: cast[usize](audio.PERIOD_FRAMES * audio.CHANNELS)
                 into :: view_of(
                     cast[ptr[mut f32]](driver.capture_ring_at + cast[u64](slot) * cast[u64](audio.PERIOD_BYTES)),

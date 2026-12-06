@@ -80,11 +80,7 @@ main :: fn(log : slop_os.DebugLog?, compositor : os.Channel[connector.Connector]
             }
             if submitted {
                 held :: name[0..<name.count]
-                runtime.log_info(
-                    "submitted %, % bytes of password",
-                    string_of_bytes(held),
-                    password.count
-                )
+                runtime.log_info("submitted %, % bytes of password", string_of_bytes(held), password.count)
                 runtime.array_reset(&name)
                 runtime.array_reset(&password)
                 log_latencies(latencies[0..<latencies.count])

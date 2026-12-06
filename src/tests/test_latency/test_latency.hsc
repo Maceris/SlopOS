@@ -18,8 +18,8 @@ import os from "std:os"
 import slop_os from "std:os/slop_os"
 import process_manager from "std:os/slop_os/process_manager"
 import testing from "std:testing"
-import test_kit from "../../test_kit"
 import log_line from "../../log_line"
+import test_kit from "../../test_kit"
 
 NAME :: "test_latency"
 /** A millisecond, in nanoseconds. */
@@ -61,10 +61,10 @@ Spinning :: struct {
 
 /** One run's lateness: its worst, 99.9th percentile and median, in nanoseconds, and whether any wake came early. */
 Lateness :: struct {
-    worst : u64,
-    high : u64,
+    worst  : u64,
+    high   : u64,
     median : u64,
-    early : bool,
+    early  : bool,
 }
 
 /**
@@ -132,12 +132,7 @@ summed :: fn(late : mut u64[]) -> Lateness {
     if last >= late.count || high >= late.count || middle >= late.count {
         return Lateness.{}
     }
-    return Lateness.{
-        worst = late[last],
-        high = late[high],
-        median = late[middle],
-        early = late[last] == ~cast[u64](0),
-    }
+    return Lateness.{worst = late[last], high = late[high], median = late[middle], early = late[last] == ~cast[u64](0)}
 }
 
 /**
@@ -149,7 +144,12 @@ summed :: fn(late : mut u64[]) -> Lateness {
  * @param cpus The CPUs the waker's kept to, a bit for each, as cpu_budget_set_cpus takes them; 0 for any.
  * @return Its numbers; an error if the budget couldn't be made or the waits couldn't be.
  */
-run :: fn(t : ptr[mut testing.T], given : ptr[Given], what : string, cpus : u64 = 0) -> Result[Lateness, testing.Stopped] {
+run :: fn(
+    t : ptr[mut testing.T],
+    given : ptr[Given],
+    what : string,
+    cpus : u64 = 0
+) -> Result[Lateness, testing.Stopped] {
     root :: testing.require_some(t, given.cpu_budget, "the root task grants the root CPU budget")?
     block :: slop_os.startup_block()
     waking :: testing.require_ok(
@@ -159,7 +159,11 @@ run :: fn(t : ptr[mut testing.T], given : ptr[Given], what : string, cpus : u64 
     )?
     defer slop_os.handle_close(cast[slop_os.Handle](waking))
     if cpus != 0 {
-        testing.require_ok(t, slop_os.cpu_budget_set_cpus(waking, u64.[cpus]), "the waker's budget is kept to its CPUs")?
+        testing.require_ok(
+            t,
+            slop_os.cpu_budget_set_cpus(waking, u64.[cpus]),
+            "the waker's budget is kept to its CPUs"
+        )?
     }
     testing.require_ok(t, slop_os.thread_use_cpu_budget(waking), "the waker runs on its budget")?
     late, made :: runtime.new_array(u64, WAKES)
@@ -258,7 +262,12 @@ wakes_for_its_deadlines_with_every_cpu_busy #test :: fn(t : ptr[mut testing.T]) 
     }
     measured :: numbers?
     testing.expect(t, !measured.early, "no wake comes before its deadline")
-    testing.expect_lt(t, measured.high, LOADED_BOUND, "999 wakes in 1000 come within half a tick, the spinners preempted")
+    testing.expect_lt(
+        t,
+        measured.high,
+        LOADED_BOUND,
+        "999 wakes in 1000 come within half a tick, the spinners preempted"
+    )
     return .Ok
 }
 
