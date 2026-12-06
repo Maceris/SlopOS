@@ -50,7 +50,8 @@ From the survey of Hemera's docs against its compiler (2026-10-24):
 - **Variadic foreign functions**: Hemera has none, so `std/os/mac.hsc` declares `openat` and `fcntl` with padding
   parameters, since Apple's AArch64 ABI passes variadic arguments on the stack. A possible language proposal: a
   `#foreign` function declared variadic. SlopOS doesn't need it, as its libc's C calls Hemera, not the other way
-  (2026-12-05).
+  (2026-12-05). Decided in principle: a `#variadic_after(n)` marker on a fixed `#foreign` prototype, to be proposed
+  for the owner's approval.
 - **Signals**: `multitasking.md` describes per-carrier alternate signal stacks, but the runtime installs no signal
   handlers on Linux. This doesn't affect SlopOS (section 2, *Fibers*).
 
