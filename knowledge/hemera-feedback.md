@@ -423,6 +423,17 @@ after a `:`, and an `@tag`'s second and later continuation lines; three joins we
 label before a list, a path broken at its `/`). About 160 lone words went, in 168 files. Two frictions: an `@tag`
 continuation line past 120 columns, other than the tag's first, isn't broken (two were in SlopOS, at 162 and 200
 columns, rewrapped by hand; two at 121 are still there), and neither is a list item's line (`* - name: ...`).
+Hemera f4f7c234 (2026-12-07) fixes all three. hemera-format breaks an `@tag`'s continuation lines past 120 wherever they
+are (a line indented 4 under the tag counts as one), and list items (`- `, `* `, `+ `, `12. `) too, lining the rest up
+after the marker; a line indented 4 right under a numbered item now joins it, so a code example after an item wants a
+blank line before it. `hemera --list` takes `arch`, `subarch`, `env` and `obj` as well as the long names. Formatting
+SlopOS with it changed only the two lines at 121 (symbols.hsc's `@param queries`, test_file_tree.hsc's
+`@param reading`); "16 kHz", split at its space, was moved down whole by hand. No list item in SlopOS was over 120.
+The same commit makes `slices.sort` a pdqsort and adds `slices.sort_stable_buffered` (merging through scratch the
+caller passes) and `std:slices/allocating`'s `sort_stable`. SlopOS's calls need no change: echo's `sort_by` and slopfs verify's
+`sort_by_key` now run pdqsort, and the stable sorts (profiling, tracing, shell stages) still merge in place. Unit tests, boot tests and the formatter
+round trips pass with it; the boot tests' three flakes (AArch64's guided fuzzer ending with 134, seen on 2026-12-05 too;
+RISC-V's latency and Ctrl-C jobs tests) are SlopOS's own, passing when run again.
 
 ## 4. Features That Look Like a Strong Fit
 

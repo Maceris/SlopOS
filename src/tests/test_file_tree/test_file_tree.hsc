@@ -67,9 +67,9 @@ TreeError :: union {
  * @param here The shell's directory, given without asking, which they're made beneath.
  * @param reading Whether reading is made too: long.txt, of 60 lines, "line 1" to "line 60"; todo.txt, of three, the
  *     second "TODO: water the plants"; bytes.bin, the 32 bytes 0 to 31; made.value, a typed file of this program's
- *     TreeMade, of 3 files and 1 directory; Café.txt, its é one code point, for "did you mean" to find from a name typed
- *     in capitals with a combining accent; and tone.wav, half a second of 440 Hz at a quarter of full scale, 16 kHz
- *     mono 16-bit integers, for the viewer to play.
+ *     TreeMade, of 3 files and 1 directory; Café.txt, its é one code point, for "did you mean" to find from a name
+ *     typed in capitals with a combining accent; and tone.wav, half a second of 440 Hz at a quarter of full scale,
+ *     16 kHz mono 16-bit integers, for the viewer to play.
  * @param scripts Whether four scripts are made too (decisions/0179, 11e6): report.shell, which takes here, a pattern
  *     and a count, says them, lists here and searches it; into.shell, which takes here and into, two directories, and
  *     lists into; escape.shell, which takes here and tries to view ../notes.txt, beyond it; and steer.shell, which

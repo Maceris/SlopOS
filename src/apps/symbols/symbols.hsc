@@ -45,8 +45,8 @@ SYMBOL_SIZE : u64 : 24
  * @param names Functions' names, as the symbol table has them ("program.main"), each ending in a newline, each
  *     answered with its offset after the offsets' lines; at most MAX_OFFSETS. None for none.
  * @param queries Queries of the debug file's DWARF, each ending in a newline, answered after the names' lines, in
- *     order: "line <offset>", "where <file>:<line>" and "locals <offset>", offsets in hex with 0x or in decimal; at most
- *     MAX_OFFSETS. Each is answered "?" without DWARF, as from a program's file. None for none.
+ *     order: "line <offset>", "where <file>:<line>" and "locals <offset>", offsets in hex with 0x or in decimal; at
+ *     most MAX_OFFSETS. Each is answered "?" without DWARF, as from a program's file. None for none.
  * @return 0 once the names are sent; 1 if the file couldn't be read, 2 if it isn't an ELF64 file with a symbol table,
  *     3 if the reply couldn't be sent.
  */
