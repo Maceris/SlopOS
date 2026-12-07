@@ -89,6 +89,8 @@ level_of :: fn(thread : ptr[Thread], now : u64) -> u32 {
  * can steal it. Takes the target's run-queue lock, at rank RunQueue, so it's called with no lock held of that rank or
  * above.
  *
+ * A thread being destroyed, by another CPU meanwhile, isn't queued (queue_unless_dying).
+ *
  * @param kernel The kernel: kernel.per_cpus and kernel.cpus find the target and its interrupt ID, and the target's
  *     run-queue lock is taken, at rank RunQueue.
  * @param thread The thread, on no run queue, not running, and not being destroyed by the caller.
@@ -105,8 +107,11 @@ make_ready :: fn(kernel : ptr[mut Kernel], thread : ptr[mut Thread], asked : u32
     trace_event(kernel, .Wake, thread.id, cast[u64](cpu_index))
     lock_at(&target.run_queue.lock, .RunQueue)
     intrinsics.atomic_store_u32_release(&thread.cpu, cpu_index)
-    enqueue(&target.run_queue, thread, level)
+    queued :: queue_unless_dying(&target.run_queue, thread, level)
     unlock_at(&target.run_queue.lock, .RunQueue)
+    if !queued {
+        return void
+    }
     running :: intrinsics.atomic_load_u32_acquire(&target.current_level)
     if target != per_cpu() && (running == IDLE_LEVEL || level > running) {
         cpus :: kernel.cpus
@@ -228,12 +233,15 @@ schedule :: fn(tick : bool) #never_returns {
             continue
         }
         if current != 0 {
-            // Saved before it's queued, where another CPU may take it
+            /*
+             * Saved before it's queued, where another CPU may take it. One destroyed since it was found not dying,
+             * above, was seen running by destroy_thread, which left it to this CPU: it's dropped, not queued
+             */
             thread :: cast[ptr[mut Thread]](current)
             arch.save_vector_state(cast[ptr[mut arch.VectorState]](thread.vector))
             thread.state = .Ready
             lock_at(&cpu.run_queue.lock, .RunQueue)
-            enqueue(&cpu.run_queue, thread, current_level)
+            _ = queue_unless_dying(&cpu.run_queue, thread, current_level)
             unlock_at(&cpu.run_queue.lock, .RunQueue)
             cpu.current = 0
         }
@@ -282,8 +290,11 @@ account :: fn(cpu : ptr[mut PerCpu], thread : ptr[mut Thread], now : u64) {
  * A woken thread finishes its port wait first, and may stop at its call's exit; a held one is parked. This is a
  * quiescent point (pass_quiescent), passed only once the thread is known not to be dying.
  *
- * It returns only when the thread doesn't run after all: it's dying, its wait blocked it again, it stopped, or it
- * was parked. The caller then looks for another.
+ * It returns only when the thread doesn't run after all: it or its address space is dying, its wait blocked it again,
+ * it stopped, or it was parked. The caller then looks for another.
+ *
+ * Neither is used once it's found dying: a dying space's tables may be released as soon as this CPU's next quiescent
+ * point has passed, and its root is 0 then, which the CPU couldn't run on, even in the kernel.
  *
  * @param kernel The kernel, whose epoch is read for the quiescent point, and whose objects past their grace period
  *     this CPU frees there.
@@ -292,13 +303,14 @@ account :: fn(cpu : ptr[mut PerCpu], thread : ptr[mut Thread], now : u64) {
  * @param now The counter's value now, in ticks, from which its running is charged.
  */
 run :: fn(kernel : ptr[mut Kernel], cpu : ptr[mut PerCpu], thread : ptr[mut Thread], now : u64) {
+    epoch :: intrinsics.atomic_load_u64(&kernel.epoch)
+    // A space that's dying destroys its threads, so one found here goes with it
+    if is_dying(cast[u64](thread)) || is_dying(cast[u64](thread.space)) {
+        return void
+    }
     if cpu.space != cast[u64](thread.space) {
         arch.activate(&thread.space.table)
         cpu.space = cast[u64](thread.space)
-    }
-    epoch :: intrinsics.atomic_load_u64(&kernel.epoch)
-    if is_dying(cast[u64](thread)) {
-        return void
     }
     // A woken thread finishes its wait first, or blocks again; then stops at its call's exit, if it's intercepted
     if thread.wait_port != 0 {
@@ -516,6 +528,30 @@ enqueue :: fn(queue : ptr[mut RunQueue], thread : ptr[mut Thread], level : u32) 
     queue.nonempty[index / 64 % 5] |= cast[u64](1) << cast[u64](index % 64)
     thread.queued = true
     intrinsics.atomic_store_u32_release(&queue.count, queue.count + 1)
+}
+
+/**
+ * Append a thread that's on no run queue to a level's list, unless it's being destroyed. Takes the lock as held.
+ *
+ * destroy_thread takes the thread off the run queue of its CPU, thread.cpu, under that queue's lock, after the thread's
+ * dying is set; so a thread queued here once its destroy has looked would stay queued, dying, with nothing to take it
+ * off again until it ran, after its address space and the thread itself may have been released. Checked under the
+ * lock, after thread.cpu says this queue's CPU, either the destroy has set dying and it isn't queued, or the destroy
+ * looks after and takes it off. The fence keeps the check from being read before thread.cpu is written, which the
+ * destroy reads after it sets dying.
+ *
+ * @param queue The run queue, of the CPU thread.cpu names, whose lock the caller holds.
+ * @param thread The thread, on no run queue and not running.
+ * @param level Its level, as enqueue takes it.
+ * @return True if it's queued; false if it's dying, and wasn't.
+ */
+queue_unless_dying :: fn(queue : ptr[mut RunQueue], thread : ptr[mut Thread], level : u32) -> bool {
+    intrinsics.fence_sequentially_consistent()
+    if is_dying(cast[u64](thread)) {
+        return false
+    }
+    enqueue(queue, thread, level)
+    return true
 }
 
 /**
