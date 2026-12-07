@@ -133,8 +133,8 @@ write_byte :: fn(base : uintptr, byte : u8) {
 }
 
 /**
- * Ask QEMU to exit with a code, through semihosting's SYS_EXIT (arch_interface.test_exit), which tools/boot.py
- * turns on.
+ * Ask QEMU to exit with a code, through semihosting's SYS_EXIT (arch_interface.test_exit), which tools/boot.py turns
+ * on.
  *
  * QEMU exits with (code << 1) | 1, as x86-64's debug exit device makes it, so an even code is still QEMU's own.
  * Only called when the command line asks for it (test_exit).
@@ -248,8 +248,7 @@ mask_interrupts :: fn() {
 
 /**
  * Let the calling CPU take every interrupt again (arch_interface.unmask_interrupts): the priority mask at
- * PRIORITY_MASK,
- * and DAIF's I and F clear.
+ * PRIORITY_MASK, and DAIF's I and F clear.
  */
 unmask_interrupts :: fn() {
     aarch64.write_system_register(.ICC_PMR_EL1, PRIORITY_MASK)

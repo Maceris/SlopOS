@@ -66,8 +66,7 @@ Resolving :: struct {
     /** The number the link was issued under in that volume, as Issued said. */
     number : u64,
     /**
-     * The path beneath what the link leads to, as UTF-8, at most files.PATH_BYTES; empty for what it leads to
-     * itself.
+     * The path beneath what the link leads to, as UTF-8, at most files.PATH_BYTES; empty for what it leads to itself.
      */
     path : slop_os.Relative[u8],
     /** How it's opened. */

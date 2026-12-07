@@ -214,8 +214,7 @@ show_crash :: fn(shell : ptr[mut Shell], crash : ptr[Crash]) {
  * Show the crash reports in the system's log (decisions/0185, 12g), for crashes system: the supervisor's, of the
  * system's services, and the session manager's, of sessions' programs. Reading the log takes an administrator: the
  * session's powerbox asks on the trusted path, and once they've allowed it, the shell's given a connection to the
- * events
- * service, whose records' typed arguments a report's read back from.
+ * events service, whose records' typed arguments a report's read back from.
  *
  * @param shell The shell, whose session's powerbox is asked.
  * @param tree The Call node of crashes.

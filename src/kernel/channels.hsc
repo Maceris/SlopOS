@@ -98,8 +98,7 @@ CoreSide :: struct {
     /** The ports bound to this end's signals, at most MAX_END_BINDINGS at once. */
     bindings : EndBinding[MAX_END_BINDINGS],
     /**
-     * Batches of handles sent to it: a HandleBatch's address, RESERVED while the sender fills it in, 0
-     * for none.
+     * Batches of handles sent to it: a HandleBatch's address, RESERVED while the sender fills it in, 0 for none.
      */
     batches : u64[16],
 }
@@ -1385,8 +1384,8 @@ TakeOutcome :: union {
  * @param thread The calling thread, whose process takes the handles.
  * @param end The caller's end, which the batch was sent to; no right is needed.
  * @param batch The batch number, below slop_os.HANDLE_BATCHES.
- * @param handles Where the handles go: a user virtual address in the thread's space, room for capacity
- *     slop_os.Handle values.
+ * @param handles Where the handles go: a user virtual address in the thread's space, room for capacity slop_os.Handle
+ *     values.
  * @param capacity How many handles fit at handles.
  * @return Taken with the batch's count once they're taken and the batch freed; or Failed with: NoSuchBatch if the
  *     number is out of range or the batch is empty or still being filled; BufferTooSmall with the count, BadBuffer, or

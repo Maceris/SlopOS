@@ -310,8 +310,7 @@ run_pair :: fn(pair : ptr[mut Pair], nanoseconds : u64, until_ended : bool) {
 }
 
 /**
- * Connect the first stack's application to the second's, exchange bytes each way, and check them, and that both
- * close.
+ * Connect the first stack's application to the second's, exchange bytes each way, and check them, and that both close.
  *
  * @param t The test's state.
  * @param seed The seed.

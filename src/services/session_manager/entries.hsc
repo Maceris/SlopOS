@@ -13,8 +13,7 @@ import system_records from "../../system_records"
  * data directory, apps/<name> in the session's apps directory; one of a Config[T] its value of that parameter's name in
  * the config store, of its owner, user:<user>:<name>, which the program declares; the clock and the locale as every
  * program the session manager starts has them. Any other parameter has to be optional, and is given nothing: the
- * program asks the powerbox for more as it runs. A program with another parameter it can't go without isn't
- * installed.
+ * program asks the powerbox for more as it runs. A program with another parameter it can't go without isn't installed.
  */
 
 /** The most Config parameters an installation's entry has that are given their values. */

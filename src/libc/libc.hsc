@@ -398,8 +398,8 @@ close_all :: fn(state : ptr[mut State]) {
  * End the program at once with a code, after what stdout and stderr have of a line is written: C's exit calls it, after
  * running what atexit registered and flushing every stream; so does _exit, without those.
  *
- * @param code The exit code, any int: the program's is its low 8 bits, as POSIX's exit status, so -1 is 255 and 256
- *     is 0.
+ * @param code The exit code, any int: the program's is its low 8 bits, as POSIX's exit status, so -1 is 255 and 256 is
+ *     0.
  */
 exit_now #export #link_name("_Exit") #calling_convention(.c) :: fn(code : i32) #never_returns {
     match state_of() {

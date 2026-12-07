@@ -1140,8 +1140,7 @@ evaluate_buffer :: fn(
  * @param frame The frame.
  * @param cursor Just past the opcode; moved past the term.
  * @param variable Whether it's a VarPackage, whose count is a term rather than a byte.
- * @return The package, in the arena: its count's elements, or as many as given if they're more, the rest
- *     Uninitialized.
+ * @return The package, in the arena: its count's elements, or as many as given if they're more, the rest Uninitialized.
  */
 evaluate_package :: fn(
     interpreter : ptr[mut Interpreter],

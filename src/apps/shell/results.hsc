@@ -64,8 +64,8 @@ result_grant :: fn(call : ptr[mut Call]) -> slop_os.Memory? {
 }
 
 /**
- * Read what a call's program gave back, once it's ended: an Ok's value kept as the call's, or an Error made the
- * call's error.
+ * Read what a call's program gave back, once it's ended: an Ok's value kept as the call's, or an Error made the call's
+ * error.
  *
  * @param shell The shell, whose programs connection gives the program's documentation, for the hint.
  * @param call The call, its program ended; its returned is set from an Ok.
@@ -165,8 +165,7 @@ error_message :: fn(shell : ptr[mut Shell], call : ptr[Call], place : usize, err
 }
 
 /**
- * Find the parameter an error names: the name in a field of the variant's payload whose type is std's
- * os.ParameterName.
+ * Find the parameter an error names: the name in a field of the variant's payload whose type is std's os.ParameterName.
  *
  * @param manifest The program's manifest, whose types say which field it is.
  * @param place The entry's result type's place, a Result whose Error holds the error.

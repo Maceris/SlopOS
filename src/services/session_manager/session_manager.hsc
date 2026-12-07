@@ -409,8 +409,7 @@ Session :: struct {
     programs_end : slop_os.Channel,
     /**
      * Its CPU budget, a child of the sessions' (decisions/0187), the owning handle, which every one of its programs
-     * runs
-     * on, destroyed when it ends; NO_HANDLE for none, when they run on the session manager's.
+     * runs on, destroyed when it ends; NO_HANDLE for none, when they run on the session manager's.
      */
     cpu_budget : slop_os.CpuBudget,
     /** Its share of a CPU, in millionths, as asked for; 0 for the default. */
@@ -449,8 +448,7 @@ Program :: struct {
     /** The session manager's end of its lifecycle channel, for Ping and Stop; closed once it's ended. */
     lifecycle : slop_os.Channel,
     /**
-     * Its log records' ring, the owning handle, kept to give back once it's ended (events' Retire); NO_HANDLE for
-     * none.
+     * Its log records' ring, the owning handle, kept to give back once it's ended (events' Retire); NO_HANDLE for none.
      */
     ring : slop_os.Memory,
     /** Whether it's running; a place whose program isn't is free for the next. */
@@ -1114,8 +1112,8 @@ serve :: fn(
  * Its locale is its user's (locale_for). If test_installations is still to come and the session has a user, it's the
  * session the test is run in, once this has been answered.
  *
- * @param sessions The session manager, which takes the first free session's place, and starts and keeps the
- *     session's programs.
+ * @param sessions The session manager, which takes the first free session's place, and starts and keeps the session's
+ *     programs.
  * @param user The user's name, copied; empty for a boot with no accounts, a session with no user, no locale and no
  *     powerbox. One longer than USER_BYTES is refused.
  * @param layout The keyboard layout they logged in with, like "uk", which suggests their locale if they have none.
@@ -1765,8 +1763,8 @@ check_session_cpu :: fn(sessions : ptr[mut Manager]) {
 }
 
 /**
- * End a session: each of its programs asked to stop and, if it hasn't once STOP_GRACE is over, killed; then the
- * session closed.
+ * End a session: each of its programs asked to stop and, if it hasn't once STOP_GRACE is over, killed; then the session
+ * closed.
  *
  * @param sessions The session manager, whose session's programs are ended, waiting on its port up to STOP_GRACE
  *     each, and whose session's place is freed.
@@ -1839,8 +1837,7 @@ close_session :: fn(sessions : ptr[mut Manager], number : u32) {
 
 /**
  * Start the session's first program, its end watched and its lifecycle channel kept: the shell, or echo with use_echo
- * or
- * when the shell can't start, as without a bundle store.
+ * or when the shell can't start, as without a bundle store.
  *
  * @param sessions The session manager, which launches through its process manager connection and keeps the
  *     program in its programs; echo's program it holds is duplicated, not given away.
@@ -3270,8 +3267,7 @@ locale_of :: fn(made : ptr[Session]) -> string {
  *
  * The page is made the first time and kept by the session, since closing it would take the copies with it.
  *
- * @param made The session, whose locale_page is made the first time it's asked for, kept until the session's
- *     closed.
+ * @param made The session, whose locale_page is made the first time it's asked for, kept until the session's closed.
  * @return The copy, the caller's to give; null for a session with no locale, or if the page or copy couldn't be made.
  */
 locale_page :: fn(made : ptr[mut Session]) -> slop_os.Memory? {
@@ -3298,8 +3294,8 @@ locale_page :: fn(made : ptr[mut Session]) -> slop_os.Memory? {
 // Memory pressure (decisions/0153)
 
 /**
- * Note the session the console shows now, its time shown counted; test_pressure's pressure brought on once two
- * sessions are.
+ * Note the session the console shows now, its time shown counted; test_pressure's pressure brought on once two sessions
+ * are.
  *
  * test_pressure charges a budget split off the session manager's own up to its pressure threshold, once.
  *
@@ -3425,8 +3421,7 @@ start_installations :: fn(sessions : ptr[mut Manager], number : u32) {
 /**
  * Read the system's installations, as the config store has them.
  *
- * @param sessions The session manager, whose list connection to the config store is read, waiting for its
- *     answer.
+ * @param sessions The session manager, whose list connection to the config store is read, waiting for its answer.
  * @return The list; empty without the list's connection, before it's written, or if it can't be read or isn't valid.
  */
 read_installations :: fn(sessions : ptr[mut Manager]) -> system_records.Installations {
@@ -3526,8 +3521,7 @@ start_installation :: fn(sessions : ptr[mut Manager], number : u32, entry : syst
  * @tparam T The settings' type.
  * @param sessions The session manager, whose config store is asked for the value, waiting for its answer.
  * @param number The session's number, whose user owns the installation's values.
- * @param name The installation's name, put after the user's in the owner (owner_of); not checked to be
- *     installed.
+ * @param name The installation's name, put after the user's in the owner (owner_of); not checked to be installed.
  * @return The connection, the caller's to give; null without the config store, for a number past MAX_SESSIONS, or if
  *     the store didn't open it.
  */
@@ -3704,8 +3698,7 @@ program_of :: fn(sessions : ptr[mut Manager], bundle_hash : bundle.Hash, expecte
 /**
  * Ask the bundle store something, and wait for its answer.
  *
- * @param sessions The session manager, on whose bundle store connection the request is sent and the answer
- *     waited for.
+ * @param sessions The session manager, on whose bundle store connection the request is sent and the answer waited for.
  * @param request The request, which can't carry items: Root or Get, as it's used here.
  * @return The store's answer; Unsupported without the store. Handles in it are the caller's.
  */
@@ -3764,8 +3757,7 @@ let_go_of_object :: fn(object : StoredObject) {
  * Open a session's apps directory: its home's apps, made if it isn't there, or for a session without a home, a
  * connection of its own to the system volume's.
  *
- * @param sessions The session manager, whose system apps directory a session without a home gets a connection
- *     to.
+ * @param sessions The session manager, whose system apps directory a session without a home gets a connection to.
  * @param home The session's home volume's root, which stays the caller's; null for none.
  * @return The directory, the caller's; NONE without either, or if it couldn't be opened.
  */
@@ -4229,8 +4221,7 @@ SOURCE_NAME :: 32
  * Give an ended program's log ring back to the events service (Retire), which reads what's left in it; or close it,
  * without the service or if it doesn't take it.
  *
- * @param sessions The session manager, on whose events service connection Retire is sent and its answer waited
- *     for.
+ * @param sessions The session manager, on whose events service connection Retire is sent and its answer waited for.
  * @param ring The ring's owning handle, which moves; NO_HANDLE for none, which does nothing.
  */
 retire_ring :: fn(sessions : ptr[mut Manager], ring : slop_os.Memory) {

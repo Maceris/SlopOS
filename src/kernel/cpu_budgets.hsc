@@ -88,8 +88,7 @@ CpuBudget :: struct #align(16) {
  *
  * @param period_ns The period, in nanoseconds.
  * @param time_ns The time each period, in nanoseconds; more than period_ns is more than one CPU.
- * @return The share, in millionths of a CPU, rounded down; null if period_ns is 0, or time_ns is 2^32 or more
- *     periods.
+ * @return The share, in millionths of a CPU, rounded down; null if period_ns is 0, or time_ns is 2^32 or more periods.
  */
 share_of :: fn(period_ns : u64, time_ns : u64) -> u64? {
     if period_ns == 0 {
@@ -109,8 +108,8 @@ share_of :: fn(period_ns : u64, time_ns : u64) -> u64? {
  * Called once at boot, after the other CPUs have started and before the root task does, which is given it.
  *
  * @param kernel The kernel, whose online_cpus sets its share and time.
- * @return The budget, as an address, owned by the kernel and charged to no memory budget; 0 if there was no memory
- *     for it.
+ * @return The budget, as an address, owned by the kernel and charged to no memory budget; 0 if there was no memory for
+ *     it.
  */
 make_root_cpu_budget :: fn(kernel : ptr[mut Kernel]) -> u64 {
     object :: new_object(kernel, .CpuBudget, 0, 0) or_else 0
@@ -160,8 +159,8 @@ CpuBudgetError :: enum {
  * @param parent The budget it's a child of, which keeps the share it takes until it's destroyed.
  * @param priority Its threads' priority while it has time, from 0 to the parent's.
  * @param period_ns Its period, in nanoseconds, above 0.
- * @param time_ns Its time each period, in nanoseconds, above 0; with period_ns, a share that fits in what's left of
- *     the parent's.
+ * @param time_ns Its time each period, in nanoseconds, above 0; with period_ns, a share that fits in what's left of the
+ *     parent's.
  * @return The budget, on its owner's list, with nothing running on it.
  * @error InvalidArgument A priority above TOP_PRIORITY, a time or period of 0, or a share too big to count.
  * @error OutOfMemory No memory for the object.
@@ -522,8 +521,8 @@ join_creators_budget :: fn(kernel : ptr[mut Kernel], process : ptr[mut Process],
  *
  * Takes kernel.cpu_budgets_lock. Its threads on other budgets, lent them, stay there.
  *
- * @param kernel The kernel, whose cpu_budgets_lock is taken at LockRank CpuBudgets. Runs in a system call, with no
- *     lock held.
+ * @param kernel The kernel, whose cpu_budgets_lock is taken at LockRank CpuBudgets. Runs in a system call, with no lock
+ *     held.
  * @param process The process to move, a live object; if it's being destroyed, nothing changes.
  * @param budget The budget it goes on.
  * @return True if it moved; false, with nothing changed, if the budget or the process is being destroyed.
@@ -689,10 +688,10 @@ release_cpu_budget :: fn(kernel : ptr[mut Kernel], budget : ptr[mut CpuBudget]) 
  *
  * Takes kernel.cpu_budgets_lock, so its fields are of one moment.
  *
- * @param kernel The kernel, whose cpu_budgets_lock is taken at LockRank CpuBudgets. Runs in a system call, with no
- *     lock held.
- * @param budget The budget, looked up from the caller's handle, so its memory stays good for the call; read under
- *     the lock.
+ * @param kernel The kernel, whose cpu_budgets_lock is taken at LockRank CpuBudgets. Runs in a system call, with no lock
+ *     held.
+ * @param budget The budget, looked up from the caller's handle, so its memory stays good for the call; read under the
+ *     lock.
  * @return Its slop_os.CpuBudgetInfo, the whole of it, size its own.
  */
 cpu_budget_info_of :: fn(kernel : ptr[mut Kernel], budget : ptr[CpuBudget]) -> slop_os.CpuBudgetInfo {
@@ -715,8 +714,8 @@ cpu_budget_info_of :: fn(kernel : ptr[mut Kernel], budget : ptr[CpuBudget]) -> s
  *
  * Takes kernel.cpu_budgets_lock.
  *
- * @param kernel The kernel, whose cpu_budgets_lock is taken at LockRank CpuBudgets. Runs in a system call, with no
- *     lock held.
+ * @param kernel The kernel, whose cpu_budgets_lock is taken at LockRank CpuBudgets. Runs in a system call, with no lock
+ *     held.
  * @param budget The budget, looked up from the caller's handle, so its memory stays good for the call.
  * @return A bit per CPU's index, the root's all ones; its bits may include CPUs not online or not there.
  */

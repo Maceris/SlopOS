@@ -902,8 +902,8 @@ give_domain_id :: fn(registered : ptr[mut RegisteredIommu], id : u32) {
 /**
  * Fill a set of IOMMU table frames with zeroed frames, from this CPU's frame cache.
  *
- * Each frame is charged to what owner is charged to, unless it's 0; filling stops at the first that can't be charged
- * or had.
+ * Each frame is charged to what owner is charged to, unless it's 0; filling stops at the first that can't be charged or
+ * had.
  *
  * @param kernel The kernel, whose frames come from this CPU's frame cache.
  * @param tables The table frames, filled as far as possible.

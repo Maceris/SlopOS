@@ -24,8 +24,7 @@ import frames from "frames"
  * decisions/0021), or the lowest such boundary with no_kaslr.
  *
  * Its addresses are handed out first fit, in pages, from a sorted list of free extents. Unmapping
- * shoots down the TLB entries on every CPU before the addresses, and any tables it emptied, are used
- * again.
+ * shoots down the TLB entries on every CPU before the addresses, and any tables it emptied, are used again.
  */
 
 /** The window's size in bytes: 64 GiB of kernel virtual addresses. */

@@ -313,8 +313,8 @@ PerCpu :: struct #align(64) {
     /** When its next tick is due, in counter ticks (timer.hsc). */
     next_tick : u64,
     /**
-     * 1 while it's idle without ticking, which only an interrupt ends (decisions/0128), 0 otherwise; read by other
-     * CPUs atomically.
+     * 1 while it's idle without ticking, which only an interrupt ends (decisions/0128), 0 otherwise; read by other CPUs
+     * atomically.
      */
     tickless : u32,
     /** How many timer interrupts this CPU has taken, ticks or not (timer.hsc, tickless_test.hsc). */
@@ -357,8 +357,8 @@ per_cpu :: fn() -> ptr[mut PerCpu] {
  * disabled, the boot context pushed, and the bootloader's page tables (docs/specs/boot_info.md, Handoff).
  *
  * It sets up the frame allocator, the kernel's state, the boot CPU, the kernel's own page tables, the timer and the
- * other CPUs, runs the tests the command line asks for, starts the root task unless no_root_task says not to, and
- * goes idle.
+ * other CPUs, runs the tests the command line asks for, starts the root task unless no_root_task says not to, and goes
+ * idle.
  *
  * @param info The boot information, in boot memory: read while boot memory is there, and what the kernel needs of
  *     it is copied out (keep_boot_info) before boot memory is reclaimed.

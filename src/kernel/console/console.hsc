@@ -60,8 +60,8 @@ FOREGROUND_BLUE : u32 : 0xaa
  *
  * @param framebuffer The framebuffer, as the boot information describes it; read only while this runs.
  * @param direct_map_offset What's added to a physical address to reach it through the direct map.
- * @return The console, which refers to the framebuffer's memory through the direct map, and to the font in the
- *     kernel image.
+ * @return The console, which refers to the framebuffer's memory through the direct map, and to the font in the kernel
+ *     image.
  * @error Font The built-in font didn't parse.
  * @error UnsupportedFramebuffer Pixels that aren't 2, 3 or 4 bytes, or a framebuffer narrower or shorter than one
  *     character; nothing is written to it.

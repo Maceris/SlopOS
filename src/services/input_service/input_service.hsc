@@ -116,8 +116,8 @@ Service :: struct {
     /** How many of text's bytes are in use. */
     text_count #at_most(text.count) : usize,
     /**
-     * The client that reads, the first to send a Read, by its index among the clients; null until one has, and after
-     * it goes.
+     * The client that reads, the first to send a Read, by its index among the clients; null until one has, and after it
+     * goes.
      */
     reader : usize?,
     /** How many events the reader's Read held asks for, at least 1; 0 when it holds none. */
@@ -137,8 +137,8 @@ Service :: struct {
  * never as a key. A keyboard that's new, found after it started, has to have the code it makes, shown on the status
  * line, typed on it, and Enter, before anything it types reaches anyone.
  *
- * @param log The kernel's debug log. The service writes its lines through base's logger instead, so it's taken but
- *     not used.
+ * @param log The kernel's debug log. The service writes its lines through base's logger instead, so it's taken but not
+ *     used.
  * @param keyboard0 The connector to the first keyboard's driver, dialed for the input protocol, and dialed again when
  *     the driver restarts. Without it, the seat has no first keyboard.
  * @param keyboard1 The connector to the second keyboard's driver, as keyboard0's.

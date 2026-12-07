@@ -297,8 +297,7 @@ Call :: struct {
     budget : u64,
     /**
      * Once it's started: the CPU budget it runs on, a child of the session's (decisions/0187), the owning handle,
-     * closed
-     * by end_call; NO_HANDLE when it runs on the shell's.
+     * closed by end_call; NO_HANDLE when it runs on the shell's.
      */
     cpu_budget : slop_os.CpuBudget,
     /**

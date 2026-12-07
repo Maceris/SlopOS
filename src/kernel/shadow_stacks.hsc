@@ -19,11 +19,9 @@ import frames from "frames"
  * Shadow stacks for user threads (decisions/0186): a process built for them gives the kernel a region of its address
  * space (process_set_control_flow), and every thread made in it from then on gets a shadow stack of its own there,
  * before its first instruction: a slot of SHADOW_STACK_STRIDE bytes, a guard page and then slop_os.SHADOW_STACK_BYTES
- * of
- * memory the kernel makes, charged to the thread's budget and mapped as shadow-stack pages, which user code can't
+ * of memory the kernel makes, charged to the thread's budget and mapped as shadow-stack pages, which user code can't
  * write. Nothing else has a handle to it. The slot is given back when the thread ends. The thread's shadow-stack
- * pointer
- * is kept in its Thread while it's out of user mode, read as it enters the kernel and loaded as it leaves.
+ * pointer is kept in its Thread while it's out of user mode, read as it enters the kernel and loaded as it leaves.
  */
 
 /**
@@ -126,8 +124,7 @@ give_kernel_shadow_stack :: fn(kernel : ptr[mut Kernel], cpu : ptr[mut PerCpu]) 
  * @param process Its process.
  * @param memory_budget The budget, as an address, the memory is charged to: the thread's.
  * @return Null once it has one, or needs none; OutOfMemory if the region's slots are all taken or the memory couldn't
- *     be
- *     made or mapped, BudgetExceeded if the budget can't pay for it.
+ *     be made or mapped, BudgetExceeded if the budget can't pay for it.
  */
 give_shadow_stack :: fn(
     kernel : ptr[mut Kernel],

@@ -444,8 +444,7 @@ translate :: fn(
  * next go on. The kernel half's tables, shared, aren't freed.
  *
  * @param table A user address space, not the kernel's own (asserted), no longer active on any CPU.
- * @param freed Where the tables' frames go. At least one has to be free: the first table is freed before it's
- *     checked.
+ * @param freed Where the tables' frames go. At least one has to be free: the first table is freed before it's checked.
  * @return True once only the root is left; false when freed filled first, so it has to be emptied and this called
  *     again.
  */
@@ -749,8 +748,7 @@ protection_bits :: fn(protection : arch_interface.Protection) -> u64 {
  *
  * @param cache The cache mode: WriteBack picks entry 0, WriteCombining entry 5, Device entry 3, uncached.
  * @param large Whether it's for a large page's entry, whose PAT bit is bit 12.
- * @return The bits to OR into the entry: none for WriteBack, PAT and PWT for WriteCombining, PCD and PWT for
- *     Device.
+ * @return The bits to OR into the entry: none for WriteBack, PAT and PWT for WriteCombining, PCD and PWT for Device.
  */
 cache_bits :: fn(cache : arch_interface.CacheMode, large : bool) -> u64 {
     pat :: if large { ENTRY_PAT_LARGE } else { ENTRY_PAT_SMALL }

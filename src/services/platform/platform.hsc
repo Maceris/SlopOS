@@ -183,8 +183,7 @@ WINDOWS_WAIT : u64 : 5_000_000_000
  * @param platform The platform capability, which device memory, devices, DMA domains, I/O ports and IOMMU
  *     registrations are made with.
  * @param firmware The firmware tables' copy, mapped read-only for the service's life.
- * @param clients The listener its first client, the supervisor, connects on; further clients come as Connect
- *     requests.
+ * @param clients The listener its first client, the supervisor, connects on; further clients come as Connect requests.
  * @param command_line The kernel's command line; with test_reassign on it, virtio BARs and bridges' bus numbers are
  *     reassigned. Without one, firmware's are kept where they hold.
  * @return Only on failing to start: 99 without memory for its state, 2 if the firmware tables can't be mapped, 3 if the
@@ -1078,8 +1077,8 @@ reissue :: fn(
 /**
  * Give a client the next unclaimed function that matches what it wants, with what its driver holds of it.
  *
- * Bridges and host bridges are never given out. A function whose bundle can't be made is logged and passed over,
- * left unclaimed.
+ * Bridges and host bridges are never given out. A function whose bundle can't be made is logged and passed over, left
+ * unclaimed.
  *
  * @param to The debug log, NO_HANDLE for none; each claim, and each function that can't be given out, is logged.
  * @param platform The platform capability, which the bundle is made with.

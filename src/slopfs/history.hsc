@@ -294,8 +294,8 @@ create_orphan :: fn(volume : ptr[mut Volume], directory : u64) -> Result[u64, Er
  * @param directory The directory the name is in, and the orphan goes in.
  * @param name The name, which may name nothing yet.
  * @param replacement The orphan, from create_orphan.
- * @return The file replaced, an orphan now, for whoever has it to give back with release_orphan; null if the name
- *     named nothing.
+ * @return The file replaced, an orphan now, for whoever has it to give back with release_orphan; null if the name named
+ *     nothing.
  * @error NotFound The directory isn't there, or replacement isn't an orphan.
  * @error NotADirectory The directory is a file.
  * @error IsALink The directory is a stored link.

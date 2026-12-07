@@ -627,8 +627,8 @@ release_domain :: fn(
 }
 
 /**
- * Let go of one table below a table, as SMMUv3's does: the first, depth first, whose entries are pages or that has
- * none left.
+ * Let go of one table below a table, as SMMUv3's does: the first, depth first, whose entries are pages or that has none
+ * left.
  *
  * @param iommu The IOMMU, its direct_map_offset set; only read, to reach the tables.
  * @param table The physical address of the table to look below.

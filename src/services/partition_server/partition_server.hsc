@@ -44,8 +44,8 @@ DRIVER_GONE :: 7
 NONE : slop_os.Channel : cast[slop_os.Channel](slop_os.NO_HANDLE)
 
 /**
- * A connection narrowed to a partition: the client's end, the driver's, and the partition's blocks and what the
- * driver says.
+ * A connection narrowed to a partition: the client's end, the driver's, and the partition's blocks and what the driver
+ * says.
  */
 Narrowed :: struct {
     /** The client's end, the server's own; NO_HANDLE once it's closed. */
@@ -289,8 +289,7 @@ read_blocks :: fn(context : rawptr, first : u64, count : u64, into : mut u8[]) -
 }
 
 /**
- * Answer a client's requests, until it has none, or it's gone: its partitions described, and connections to them
- * made.
+ * Answer a client's requests, until it has none, or it's gone: its partitions described, and connections to them made.
  *
  * Describe and Open of a partition the table hasn't are answered NoPartition, as an Open that can't be made is.
  * Connect adds a client, with no answer. A client whose end fails is dropped.

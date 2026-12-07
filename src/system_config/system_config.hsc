@@ -114,8 +114,7 @@ CpuShare :: struct {
     /** Its time each period, in nanoseconds, at most period_ns. */
     time_ns : u64,
     /**
-     * The CPUs its threads run on, and its IRQs are routed to, a bit per CPU's index; 0 for every CPU
-     * (decisions/0099).
+     * The CPUs its threads run on, and its IRQs are routed to, a bit per CPU's index; 0 for every CPU (decisions/0099).
      */
     cpus : u64,
 }
@@ -436,8 +435,7 @@ SERVICES :: Service.[
     },
     /*
      * The compositor (decisions/0192, 15c), started with gui or test_compositor on the kernel's command line and a
-     * display:
-     * its clients' windows, mapped, and the frame's canvas in its budget
+     * display: its clients' windows, mapped, and the frame's canvas in its budget
      */
     Service.{
         name = "compositor",
@@ -834,8 +832,8 @@ SERVICES :: Service.[
     },
     /*
      * Remote login (decisions/0191, 14d), started whenever there's a network; it runs only when the system
-     * configuration
-     * enables it, or ssh is on the kernel's command line. Each connection's state is some 900 KiB, made as it comes
+     * configuration enables it, or ssh is on the kernel's command line. Each connection's state is some 900 KiB, made
+     * as it comes
      */
     Service.{
         name = "ssh",
@@ -911,8 +909,8 @@ SUPERVISOR_SERVES :: type.[
 ]
 
 /**
- * What the storage manager serves itself: each volume server's stored links, on a connection it makes for each
- * (roadmap 8f).
+ * What the storage manager serves itself: each volume server's stored links, on a connection it makes for each (roadmap
+ * 8f).
  */
 STORAGE_MANAGER_SERVES :: type.[os.Listener[links.Links]]
 

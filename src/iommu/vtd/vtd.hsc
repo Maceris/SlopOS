@@ -314,8 +314,8 @@ identify :: fn(
  * @param iommu The unit, identified.
  * @param memory The physical address of four zeroed, contiguous pages: the root table, the invalidation queue, the
  *     status word invalidation waits write, and the interrupt remapping table. The unit keeps them for good.
- * @param direct_map_offset The virtual address of physical 0 in the direct map, through which tables and the queue
- *     are reached.
+ * @param direct_map_offset The virtual address of physical 0 in the direct map, through which tables and the queue are
+ *     reached.
  * @error Timeout A command's status didn't follow within SPINS spins, or a wait didn't complete or met a queue
  *     error; the unit may be left partly set up.
  */
@@ -511,8 +511,8 @@ attach :: fn(
 /**
  * Block a stream's DMA again, with nothing cached of it left when this returns.
  *
- * Its context entry is made not present and invalidated, with the domain's IOTLB entries. A stream without one is
- * left alone.
+ * Its context entry is made not present and invalidated, with the domain's IOTLB entries. A stream without one is left
+ * alone.
  *
  * @param iommu The unit, enabled.
  * @param domain The domain it was attached to, whose IOTLB entries are invalidated by its ID.
@@ -622,8 +622,8 @@ unmap :: fn(iommu : ptr[Iommu], domain : ptr[mut Domain], address : u64) {
  *
  * The domain's IOTLB entries and cached tables are invalidated by its ID; after mapping, only in caching mode, and
  * otherwise the write buffer is flushed where the unit needs it. A wait that fails stops the kernel (an assertion),
- * as the old translations may still be in use; a flush after mapping that fails is ignored, as it only delays the
- * new ones.
+ * as the old translations may still be in use; a flush after mapping that fails is ignored, as it only delays the new
+ * ones.
  *
  * @param iommu The unit, enabled, its invalidation queue on.
  * @param domain The domain whose tables changed; only its ID, whose IOTLB entries go, is read.
@@ -838,8 +838,8 @@ submit :: fn(iommu : ptr[mut Iommu], lower : u64, upper : u64) {
 }
 
 /**
- * Wait for everything submitted to be done: a wait descriptor that writes the next status, fenced after what's
- * before it.
+ * Wait for everything submitted to be done: a wait descriptor that writes the next status, fenced after what's before
+ * it.
  *
  * @param iommu The unit, its queue on; its waits count goes up by one.
  * @return True once the status word has the new count; false at an invalidation queue error, or after SPINS spins.

@@ -196,8 +196,7 @@ ArchSystem :: struct {
     /** The lock that guards routes. */
     routes_lock : concurrency.SpinLock,
     /**
-     * Whether test_device_interrupts is on: the hart that started it pends the test line TEST_DEVICE_HZ times a
-     * second.
+     * Whether test_device_interrupts is on: the hart that started it pends the test line TEST_DEVICE_HZ times a second.
      */
     test_interrupts : bool,
     /** The hart test_device_interrupts was started on, which pends the test line. */

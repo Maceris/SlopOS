@@ -747,8 +747,8 @@ lend_seat :: fn(service : ptr[mut Service]) {
  *
  * @param service The service's state, from its main loop: the client's view is the one in use while it's served and
  *     the active one after, and its screen model, input owner and line, and the serial queue change as requests say.
- * @param connected The service's clients: a failing client is dropped from it, its end closed, and a Connect's new
- *     end added.
+ * @param connected The service's clients: a failing client is dropped from it, its end closed, and a Connect's new end
+ *     added.
  * @param index The client's index in connected; one past its ends or with no end is skipped.
  * @param into Where requests are received, reused for each.
  */
@@ -986,8 +986,8 @@ own_input :: fn(service : ptr[mut Service], index : usize, most : u32) {
 }
 
 /**
- * Give the view in use's input, which no one owns now, to the client whose Read was held while another owned it, if
- * one was.
+ * Give the view in use's input, which no one owns now, to the client whose Read was held while another owned it, if one
+ * was.
  *
  * @param service The service's state: the view in use's waiting client, if any, becomes its owner, as own_input says,
  *     and none waits after.
@@ -1863,8 +1863,8 @@ session_answer :: fn(service : ptr[mut Service], into : ptr[mut os.Incoming], li
  * Keep the first line of the boot before's panic record to show, without where in the kernel (from " at " on), as the
  * root task logs it; at most PANIC_TEXT bytes.
  *
- * @param service The service's state, at its start: the line is added to panic after any bytes it already holds, up
- *     to PANIC_TEXT.
+ * @param service The service's state, at its start: the line is added to panic after any bytes it already holds, up to
+ *     PANIC_TEXT.
  * @param last_panic The panic record, a memory object of text, which stays the caller's; null if the boot before
  *     didn't panic, which keeps nothing, as does a record that can't be read.
  */

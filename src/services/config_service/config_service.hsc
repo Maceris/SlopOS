@@ -569,8 +569,7 @@ roll_back :: fn(service : ptr[mut Store], value : ptr[mut Value], version : u64)
  *
  * The owner's directory and the value's are made again first if they're gone, as after a Forget. The version's file
  * is written and closed before newest is, so a store stopped between them has the version before as the newest,
- * whole; a version written but not named is written over by the next. A failed delete of the oldest version is
- * ignored.
+ * whole; a version written but not named is written over by the next. A failed delete of the oldest version is ignored.
  *
  * @param service The service's state, in whose directory the owner's and the value's directories are made again if
  *     gone, the version and newest written, and the oldest version deleted.

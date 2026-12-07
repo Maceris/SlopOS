@@ -448,8 +448,8 @@ wrap_associated :: fn(what : string, container : u8[16], volume : u64) -> u8[48]
  *
  * @param passphrase The passphrase, secret.
  * @param record The wrap record, its parameters and salt.
- * @return The key, secret; the caller zeroes it when done. Null if Argon2id's memory couldn't be had, or it refused
- *     the parameters.
+ * @return The key, secret; the caller zeroes it when done. Null if Argon2id's memory couldn't be had, or it refused the
+ *     parameters.
  */
 passphrase_key #constant_time :: fn(passphrase : u8[], record : ptr[WrapRecord]) -> crypto.Key256? {
     parameters :: crypto.Argon2Parameters.{
@@ -670,8 +670,7 @@ start_generation #constant_time :: fn(
 }
 
 /**
- * Forget the newest generation, one start_generation made whose record couldn't be kept, so the one before seals
- * again.
+ * Forget the newest generation, one start_generation made whose record couldn't be kept, so the one before seals again.
  *
  * @param keys The volume's keys; the newest generation's key is zeroed and dropped.
  * @param previous The number of the generation current before it.

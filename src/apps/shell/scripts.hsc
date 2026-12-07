@@ -396,8 +396,8 @@ another_connection :: fn(
 }
 
 /**
- * Make another connection to the shell's session for a script's shell, its powerbox asks served under the script's
- * name (ConnectScript).
+ * Make another connection to the shell's session for a script's shell, its powerbox asks served under the script's name
+ * (ConnectScript).
  *
  * @param shell The shell, whose programs connection asks.
  * @param name The script's file name, without its directory.

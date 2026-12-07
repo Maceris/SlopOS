@@ -52,8 +52,8 @@ key_owner_of :: fn(id : u64, record : ptr[VolumeRecord]) -> u64 {
  *
  * @param container The container, mounted: what it reads includes its transaction's changes not yet committed.
  * @param id The volume whose Snapshot records are listed; not checked, so a volume that isn't there lists none.
- * @param found Where they're added, with context's allocator; the caller's to free, even on an error, when it may
- *     hold some.
+ * @param found Where they're added, with context's allocator; the caller's to free, even on an error, when it may hold
+ *     some.
  * @error Corrupt A record isn't a SnapshotRecord, or a node couldn't be read or didn't check out.
  * @error OutOfMemory No memory for the list or a node.
  */

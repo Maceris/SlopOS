@@ -277,8 +277,7 @@ packets_at :: fn(address : u64, count : usize) -> mut slop_os.Packet[] #no_conte
 /**
  * View memory as bytes, for a call that takes a slice, from a #no_context thread that can't make one another way.
  *
- * @param address Where the bytes are, which has to be mapped for count bytes and outlast the view; nothing is
- *     checked.
+ * @param address Where the bytes are, which has to be mapped for count bytes and outlast the view; nothing is checked.
  * @param count How many bytes the view has.
  * @return A slice of count bytes at address, which doesn't own them.
  */
@@ -306,10 +305,9 @@ TAMPERING_FRAME_REACH : u64 : 64 * 1024
  * Change this function's own saved return address, where its frame keeps it, and return through it, which the
  * hardware's control-flow integrity refuses (decisions/0186). On AArch64 a bit of its pointer authentication code is
  * flipped, so it fails to authenticate; on x86-64 and RISC-V the address is moved on by one, which the shadow stack
- * doesn't hold.
- * Its return address is found with capture_stack_trace, which gives it without its authentication code, and its saved
- * copy by looking up from a local for the word whose address bits match, in a frame record: after a frame pointer to a
- * little further up, its caller's, so a copy of the address among its locals isn't taken for it.
+ * doesn't hold. Its return address is found with capture_stack_trace, which gives it without its authentication code,
+ * and its saved copy by looking up from a local for the word whose address bits match, in a frame record: after a frame
+ * pointer to a little further up, its caller's, so a copy of the address among its locals isn't taken for it.
  *
  * @param data Nothing.
  */

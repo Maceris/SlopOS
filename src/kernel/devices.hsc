@@ -132,8 +132,7 @@ DmaDomain :: struct #align(16) {
  *     block comes from its frames, and the device joins its list of devices under devices_lock.
  * @param owner The Process to own it, as its address, or 0 for the kernel.
  * @param budget The MemoryBudget it's charged to, as its address, or 0 for the kernel's own.
- * @param address Its address (slop_os.device_address): its segment in the upper 16 bits, its requester ID in the
- *     lower.
+ * @param address Its address (slop_os.device_address): its segment in the upper 16 bits, its requester ID in the lower.
  * @param msi_source The source its MSIs come from as the interrupt controller sees them; unused where it uses none.
  * @param config The physical address of its configuration space, CONFIG_BYTES of it: page aligned, not 0, and not
  *     RAM the kernel owns. It's mapped, so its DMA can be turned off when it's destroyed.
@@ -251,8 +250,8 @@ PCI_COMMAND : uintptr : 0x04
 PCI_COMMAND_BUS_MASTER : u16 : 1 << 2
 
 /**
- * Attach a device to a DMA domain, so its DMA reaches the domain's memory from now on, and nothing else where its
- * IOMMU translates.
+ * Attach a device to a DMA domain, so its DMA reaches the domain's memory from now on, and nothing else where its IOMMU
+ * translates.
  *
  * The domain is bound to the device's IOMMU by its first device, or by its first DMA memory to none; a device behind
  * another isn't attached. A device attached elsewhere is detached first. Where the IOMMU translates and the domain
@@ -324,8 +323,7 @@ attach_device :: fn(
 destroy_device :: fn(kernel : ptr[mut Kernel], device : ptr[mut Device]) {
     /*
      * Its DMA off first, Bus Master Enable cleared: what its driver gave it to read and write, like its queues, goes
-     * with
-     * the driver, and no grace period ends while this destroy runs, so before any of that memory is used again
+     * with the driver, and no grace period ends while this destroy runs, so before any of that memory is used again
      */
     if device.config != 0 {
         config :: cast[uintptr](device.config)

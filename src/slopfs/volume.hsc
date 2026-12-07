@@ -389,8 +389,7 @@ make_first_keys :: fn(
  * @param name Its name, 1 to VOLUME_NAME_BYTES bytes.
  * @param hash_key The key its names hash with.
  * @param now When it's made.
- * @param keys Its keys, which it then owns, freed with it, or here on an error; null for a volume that isn't
- *     encrypted.
+ * @param keys Its keys, which it then owns, freed with it, or here on an error; null for a volume that isn't encrypted.
  * @return The volume, the container's.
  * @error InvalidName The name is empty or too long.
  * @error OutOfMemory No memory for the volume, its place among the open ones, or a node.
@@ -600,8 +599,8 @@ attach_volume :: fn(
 }
 
 /**
- * Make a volume's record as it is now: its root as it was last written, its cipher and newest key generation, and
- * the rest.
+ * Make a volume's record as it is now: its root as it was last written, its cipher and newest key generation, and the
+ * rest.
  *
  * @param volume The volume, open: what it reads includes its transaction's changes not yet committed.
  * @return The record, a copy; what the volume doesn't change, as a clone's origin, as it was opened.
@@ -704,8 +703,7 @@ free_volume :: fn(volume : ptr[mut Volume]) {
 
 /**
  * Register a new volume in the container with nothing in it yet (decisions/0141): its record, with no root and no
- * keys, which the volume server that serves it first fills, making the keys of one with a cipher and writing its
- * root.
+ * keys, which the volume server that serves it first fills, making the keys of one with a cipher and writing its root.
  *
  * It's how the container service makes a volume, without holding what opens it. The record is durable with the
  * container's next commit.
@@ -1050,8 +1048,7 @@ directory_record :: fn(volume : ptr[mut Volume], object : u64) -> Result[ObjectR
 }
 
 /**
- * Mark an object changed now: its modified time the volume's now, its changed transaction this one, and its record
- * put.
+ * Mark an object changed now: its modified time the volume's now, its changed transaction this one, and its record put.
  *
  * @param volume The volume, open: what it reads includes its transaction's changes not yet committed.
  * @param object The ID record is put under, the object's own; not checked, nor read, so record has to be its.
@@ -1863,8 +1860,8 @@ ChunkBuffer :: struct {
  * @param buffer Where it goes, CHUNK_BYTES of it: its bytes that were written, then zeros.
  * @return How many of its bytes were written, 0 to CHUNK_BYTES; 0 for a chunk that isn't there.
  * @error DeviceError A failed write was for the chunk (decisions/0112), or its blocks couldn't be read.
- * @error Corrupt Its record doesn't hold together, its seal doesn't hold, or a node couldn't be read or didn't
- *     check out.
+ * @error Corrupt Its record doesn't hold together, its seal doesn't hold, or a node couldn't be read or didn't check
+ *     out.
  * @error OutOfMemory No memory for a buffer or a node.
  */
 read_chunk :: fn(volume : ptr[mut Volume], file : u64, index : u64, buffer : mut u8[]) -> Result[usize, Error] {
@@ -1950,8 +1947,7 @@ read_chunk :: fn(volume : ptr[mut Volume], file : u64, index : u64, buffer : mut
  * record.
  *
  * @param volume The volume, marked dirty.
- * @param file The ID of the file; not checked to be one or to be there. Its size isn't changed: that's the
- *     caller's.
+ * @param file The ID of the file; not checked to be one or to be there. Its size isn't changed: that's the caller's.
  * @param index The chunk's index in the file, its byte offset / CHUNK_BYTES; one held inline has to be 0.
  * @param buffer The chunk's bytes, at least used rounded up to whole blocks, zeros past used.
  * @param used How many of its bytes were written, 0 to CHUNK_BYTES (at most INLINE_BYTES inline).
@@ -2075,8 +2071,7 @@ file_record :: fn(volume : ptr[mut Volume], object : u64) -> Result[ObjectRecord
  * Read bytes of a file. Nothing is changed.
  *
  * @param volume The volume, open: what it reads includes its transaction's changes not yet committed.
- * @param file The ID of the file; its record is read first, so one that isn't there, or isn't a file, is
- *     an error.
+ * @param file The ID of the file; its record is read first, so one that isn't there, or isn't a file, is an error.
  * @param offset The byte offset to read from; at or past the file's size, nothing is read.
  * @param into Where the bytes go; at most its count are read.
  * @return How many were read: fewer than into holds only at the file's end, 0 at or past it. Bytes never written
@@ -2119,8 +2114,7 @@ read :: fn(volume : ptr[mut Volume], file : u64, offset : u64, into : mut u8[]) 
  * as that commit had it.
  *
  * @param volume The volume, open: what it reads includes its transaction's changes not yet committed.
- * @param file The ID of the file; its record is read first, so one that isn't there, or isn't a file, is
- *     an error.
+ * @param file The ID of the file; its record is read first, so one that isn't there, or isn't a file, is an error.
  * @param offset The byte offset to write at; past the file's end, the gap reads as zeros.
  * @param from The bytes, copied; none writes nothing but the time and the change.
  * @error NotFound No object has the ID.
@@ -2204,8 +2198,7 @@ move_inline :: fn(volume : ptr[mut Volume], file : u64, chunk : mut u8[]) -> Res
  * The file is touched and a Written change noted. It's durable with the volume's next commit.
  *
  * @param volume The volume, open: what it reads includes its transaction's changes not yet committed.
- * @param file The ID of the file; its record is read first, so one that isn't there, or isn't a file, is
- *     an error.
+ * @param file The ID of the file; its record is read first, so one that isn't there, or isn't a file, is an error.
  * @param size The new size in bytes.
  * @error NotFound No object has the ID.
  * @error IsADirectory It's a directory.
@@ -2370,8 +2363,8 @@ volume_wraps :: fn(container : ptr[mut Container], id : u64, found : ptr[mut Wra
  * @param container The container, mounted: what it reads includes its transaction's changes not yet committed.
  * @param id The ID of the volume whose key records they are.
  * @param found Where they're added, with context's allocator; the caller's to free, even on an error.
- * @error Corrupt A record is the wrong size or numbered 0 or past a u32, or a node couldn't be read or didn't
- *     check out.
+ * @error Corrupt A record is the wrong size or numbered 0 or past a u32, or a node couldn't be read or didn't check
+ *     out.
  * @error OutOfMemory No memory for the list or a node.
  */
 volume_generations :: fn(

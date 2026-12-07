@@ -225,10 +225,9 @@ Scan :: struct {
  * It serves for good, reading each ring when its doorbell rings, and adopted rings, which have none, every
  * ADOPTED_POLL; a ring whose entries it hadn't the memory to read is read again then too, not at once.
  *
- * @param log The debug log records are shown on as they're read, each after its source's name; without one they're
- *     only kept.
- * @param clients The listener its first client, the supervisor, connects on; further clients come as Connect
- *     requests.
+ * @param log The debug log records are shown on as they're read, each after its source's name; without one they're only
+ *     kept.
+ * @param clients The listener its first client, the supervisor, connects on; further clients come as Connect requests.
  * @return Only on failing to start: 99 without memory for its state, 1 without a port, and 2 if its first client can't
  *     be added. Serving, it doesn't return.
  */
@@ -989,9 +988,8 @@ keep :: fn(service : ptr[mut Service], source : ptr[mut Source], entries : u8[],
  *
  * Each list gets as much as entries that size could add to it, and the pending bytes all they may hold: at most
  * PENDING_BYTES, or a file header alone if it's more, as add_pending takes nothing past PENDING_BYTES. The bounds are
- * the
- * entries' own, each format string's and schema's entry at least its header, as what's reserved stays for the source's
- * life, and every source's comes from the one budget (decisions/0104).
+ * the entries' own, each format string's and schema's entry at least its header, as what's reserved stays for the
+ * source's life, and every source's comes from the one budget (decisions/0104).
  *
  * @param service The events service's state, whose schemas may grow.
  * @param source The ring's source, whose format strings, schemas used and pending entries may grow.
@@ -1115,8 +1113,7 @@ padded :: fn(count : usize) -> usize {
 /**
  * Pad a list with zeros to a multiple of 8 bytes, the end of an entry.
  *
- * @param into The list padded, grown with context's allocator; nothing's added if its count's already a multiple of
- *     8.
+ * @param into The list padded, grown with context's allocator; nothing's added if its count's already a multiple of 8.
  */
 pad :: fn(into : ptr[mut u8[..]]) {
     loop {

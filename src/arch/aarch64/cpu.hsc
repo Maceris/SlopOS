@@ -197,12 +197,12 @@ stack_limit_of :: fn(stack : arch_interface.StackRange) -> rawptr {
  * and the ITS's registers mapped through the direct map (paging.hsc) and the distributor on.
  *
  * Called once, on the boot CPU, before init_cpu, on the bootloader's page tables. Without a device tree, or with a
- * GIC whose registers couldn't be mapped, there's no GIC (its addresses stay 0) and the timers' interrupts keep
- * their defaults.
+ * GIC whose registers couldn't be mapped, there's no GIC (its addresses stay 0) and the timers' interrupts keep their
+ * defaults.
  *
  * @param system The shared state to fill, L2's, which must not move afterwards.
- * @param firmware The firmware's tables, reached through the bootloader's direct map, which say where the device
- *     tree is.
+ * @param firmware The firmware's tables, reached through the bootloader's direct map, which say where the device tree
+ *     is.
  * @param direct_map_offset Where physical address 0 is in the bootloader's direct map.
  */
 init_system :: fn(system : ptr[mut ArchSystem], firmware : ptr[boot_info.FirmwareTables], direct_map_offset : u64) {
@@ -308,8 +308,8 @@ devicetree_address :: fn(firmware : ptr[boot_info.FirmwareTables], direct_map_of
  * @param hardware_id Unused: the CPU reads its own.
  * @param carrier The CPU's carrier block, kept in cpu for entries; it must outlive the CPU.
  * @param context The context entries push, kept in cpu; it must outlive the CPU.
- * @param stacks The CPU's stacks: only the kernel stack is used, since AArch64 has no separate stacks for
- *     critical events.
+ * @param stacks The CPU's stacks: only the kernel stack is used, since AArch64 has no separate stacks for critical
+ *     events.
  */
 init_cpu :: fn(
     system : ptr[ArchSystem],

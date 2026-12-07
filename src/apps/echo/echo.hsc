@@ -109,8 +109,8 @@ main :: fn(
 }
 
 /**
- * Show a number and a date as the session's locale writes them, the last day of 2026 for the date, and log the
- * locale's name.
+ * Show a number and a date as the session's locale writes them, the last day of 2026 for the date, and log the locale's
+ * name.
  *
  * @param echo The program's state, whose terminal the line is written to.
  */

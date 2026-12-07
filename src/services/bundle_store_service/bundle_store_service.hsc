@@ -130,8 +130,7 @@ Store :: struct {
     reads : u64,
     /**
      * How many of files it uses, from the first: MAX_FILES, or fewer with store_files=N on the kernel's command line,
-     * so a
-     * test can have it open and close them far more often.
+     * so a test can have it open and close them far more often.
      */
     file_limit : usize,
     /** Pages wanted that couldn't be read, kept until there's a directory to read them through again. */
@@ -851,8 +850,7 @@ supply_wanted :: fn(service : ptr[mut Store], slot : usize) {
  * and is asked for again by the next fault on it.
  *
  * @param service The store's state: the slot's file may be opened, in place of another, the page is added to resident
- *     once supplied,
- *     and a page is evicted first when its budget refuses the supply.
+ *     once supplied, and a page is evicted first when its budget refuses the supply.
  * @param slot The object's slot in service.objects; one past MAX_OBJECTS, or one not used, supplies nothing and gives
  *     true.
  * @param offset The page's offset in the object's memory, in bytes, a multiple of PAGE.
@@ -1172,8 +1170,8 @@ marked_from :: fn(service : ptr[Store], path : string) -> Result[bundle.Hash?, o
  * Anything not marked is removed, so a root or a pin that can't be read, or read through, or a pins directory that
  * can't be listed, stops the collection before anything's removed; so does a pin or root file that doesn't hold a hash,
  * since what it was meant to keep isn't known.
- * Every file in objects/ whose name isn't a marked or open object's hash is removed, .part files left by a crash
- * among them.
+ * Every file in objects/ whose name isn't a marked or open object's hash is removed, .part files left by a crash among
+ * them.
  *
  * @param service The store's state: the boot root, pins/ and objects are read, and objects/ files removed, through its
  *     directory; its objects' used slots are kept, and what Read keeps is forgotten, so a removed object isn't read.

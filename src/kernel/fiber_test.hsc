@@ -23,8 +23,7 @@ import frames from "frames"
  * and Resuming a Fiber). Each suspends at the bottom of a chain of calls, and again from a frame the
  * resume loop has already re-entered.
  *
- * Each fiber's block is a frame of its own, and its root context points at the test's state through
- * user_data.
+ * Each fiber's block is a frame of its own, and its root context points at the test's state through user_data.
  */
 FiberTest :: struct {
     /** The letters the fibers wrote, in order, as mark writes them; count of them are written. */

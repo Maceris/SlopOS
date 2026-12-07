@@ -321,8 +321,8 @@ Manager :: struct {
 
 /**
  * Hold every disk, start a partition server for each, and serve their partitions: block connections narrowed to one,
- * FAT partitions' files, and a SlopOS container's volumes, each through a server of its own started as it's first
- * asked for.
+ * FAT partitions' files, and a SlopOS container's volumes, each through a server of its own started as it's first asked
+ * for.
  *
  * Runs until it's stopped. Servers that end are started again, up to RESTARTS times in RESTART_WINDOW.
  *
@@ -657,7 +657,8 @@ kill_and_restart :: fn(state : ptr[mut Manager], index : usize) -> bool {
  * @param index Which disk, counted from 0, whose connector in connectors is dialed and whose disks and disk_running
  *     slots are set; one at MAX_DISKS or past gives false with nothing done.
  * @return Whether it started; false if the driver couldn't be dialed, says its disk has no blocks (as a controller with
- *     no disk on it does), a channel or a port for it made, or the launch failed. The port is made before the launch, so a server that's launched is always kept.
+ *     no disk on it does), a channel or a port for it made, or the launch failed. The port is made before the launch,
+ *     so a server that's launched is always kept.
  */
 start_partition_server :: fn(state : ptr[mut Manager], index : usize) -> bool {
     startup :: slop_os.startup_block()
@@ -749,8 +750,8 @@ has_blocks :: fn(end : slop_os.Channel) -> bool {
  *
  * @param state The storage manager's state.
  * @param key The key the server's end is signalled under on the storage manager's port.
- * @return The options, with a read-only copy of the clock page the storage manager was given, if it was and it could
- *     be duplicated.
+ * @return The options, with a read-only copy of the clock page the storage manager was given, if it was and it could be
+ *     duplicated.
  */
 watched :: fn(state : ptr[Manager], key : u64) -> os.LaunchOptions {
     options := os.LaunchOptions.{watch = os.LaunchWatch.{port = state.port, key = key}}
@@ -2155,8 +2156,8 @@ serve_links :: fn(state : ptr[mut Manager], index : usize, into : ptr[mut os.Inc
  * @param state The storage manager's state.
  * @param container The volume's container's ID.
  * @param id The volume's ID in its container.
- * @return Its place in served: not a snapshot, and unlocked if it's encrypted; null if there's none, which a link
- *     calls Unavailable.
+ * @return Its place in served: not a snapshot, and unlocked if it's encrypted; null if there's none, which a link calls
+ *     Unavailable.
  */
 linked_volume :: fn(state : ptr[mut Manager], container : u8[16], id : u64) -> ptr[mut Served]? {
     for i in 0..<state.served_count {

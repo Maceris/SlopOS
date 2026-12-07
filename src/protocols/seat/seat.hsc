@@ -14,8 +14,7 @@ import slop_os from "std:os/slop_os"
  *
  * The reader can lend the seat (decisions/0192, 15c): while it's lent, keys and the pointer go to the borrower, the
  * client that said it borrows (Borrow), the compositor, instead; the pointer goes only to a borrower. The secure
- * attention key
- * ends the lending, and goes to the reader as itself, the events waiting for the borrower dropped.
+ * attention key ends the lending, and goes to the reader as itself, the events waiting for the borrower dropped.
  */
 
 /**
@@ -46,8 +45,8 @@ EventKind :: enum #backed_by(u8) {
     /** Ctrl+Alt+Delete, the secure attention key, on keyboard, given as itself whether it's accepted or not. */
     SecureAttention = 2,
     /**
-     * Keyboard is new: nothing reads it until the event's waiting_code is typed on it, and Enter. Sent at its first
-     * key press.
+     * Keyboard is new: nothing reads it until the event's waiting_code is typed on it, and Enter. Sent at its first key
+     * press.
      */
     Waiting = 3,
     /** Keyboard's code was typed: its keys come as Key events from now on. */

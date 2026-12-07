@@ -44,9 +44,8 @@ Options :: struct {
     test_branch : bool,
     /**
      * test_shadow_write: once the boot CPU has gone idle, write to its kernel shadow stack with an ordinary store,
-     * which
-     * its pages refuse, stopping the kernel with a page fault (decisions/0186, Hd); skipped, said so, where it has
-     * none.
+     * which its pages refuse, stopping the kernel with a page fault (decisions/0186, Hd); skipped, said so, where it
+     * has none.
      */
     test_shadow_write : bool,
     /** trace_boot: the trace is on from the kernel's start, for a boot's timeline (decisions/0183, tracing.hsc). */
@@ -71,8 +70,7 @@ Options :: struct {
     test_heap : bool,
     /**
      * no_kaslr: lay out the kernel's own regions, like the kernel window, at the same addresses on
-     * every boot (decisions/0021). The bootloader's configuration does the same for the image and the
-     * direct map.
+     * every boot (decisions/0021). The bootloader's configuration does the same for the image and the direct map.
      */
     no_kaslr : bool,
     /** test_clock: once booted, check the monotonic clock keeps time with the counter. */

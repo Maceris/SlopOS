@@ -97,8 +97,7 @@ FONTS :: Font.[
  * Make the font grants for one launch: a copy of each font's memory, read-only, under its label.
  *
  * @param fonts Each of FONTS' memory, in its order, which stays the caller's; NO_HANDLE for one the caller hasn't,
- *     which
- *     isn't given.
+ *     which isn't given.
  * @param into Where the grants are made, the first of them the count returned.
  * @return The grants made, a view of into's first: the program's once it's launched with them, the caller's to close
  *     otherwise (close_font_grants). One whose copy couldn't be made isn't among them.

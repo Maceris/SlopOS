@@ -105,8 +105,8 @@ has :: fn(features : ptr[slop_os.CpuFeatures], feature : slop_os.CpuFeature) -> 
 
 /**
  * Read the harts' features from the device tree (arch_interface.detect_features): the first cpu node's
- * riscv,isa-extensions, or without one its riscv,isa, and its mmu-type, Sv48 for riscv,sv48 or riscv,sv57, Sv57 for
- * the second.
+ * riscv,isa-extensions, or without one its riscv,isa, and its mmu-type, Sv48 for riscv,sv48 or riscv,sv57, Sv57 for the
+ * second.
  *
  * @param firmware The firmware's tables, which say where the device tree is.
  * @param direct_map_offset Where physical address 0 is in the bootloader's direct map; 0 means there's none.

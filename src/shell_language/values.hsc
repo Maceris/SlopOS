@@ -274,8 +274,8 @@ magnitude_of :: fn(number : i64) -> u64 {
 SIZE_UNITS :: string.["B", "KiB", "MiB", "GiB", "TiB"]
 
 /**
- * Append a size in the largest of SIZE_UNITS it reaches, with one decimal, truncated, when it isn't whole, like
- * "1.5 KiB".
+ * Append a size in the largest of SIZE_UNITS it reaches, with one decimal, truncated, when it isn't whole, like "1.5
+ * KiB".
  *
  * @param out The text appended to.
  * @param bytes The size, in bytes; past 1023 TiB it's still shown in TiB.

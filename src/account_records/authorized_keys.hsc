@@ -201,8 +201,8 @@ is_blank :: fn(byte : u8) -> bool {
 }
 
 /**
- * A key line's comment: what's after its kind and blob, trimmed, its bytes outside printable ASCII left out, and cut
- * at COMMENT_BYTES.
+ * A key line's comment: what's after its kind and blob, trimmed, its bytes outside printable ASCII left out, and cut at
+ * COMMENT_BYTES.
  *
  * @param line The line.
  * @param into Where it goes.

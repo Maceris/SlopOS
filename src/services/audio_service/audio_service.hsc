@@ -739,8 +739,8 @@ open_stream :: fn(service : ptr[mut Service], index : usize, format : sound.Form
 
 /**
  * Give a client a window onto its stream's ring, made the first time; or for a recording stream, the ring itself, read
- * only, which outlives the grant, so a client reading a period it was answered isn't faulted by the grant's being
- * taken back.
+ * only, which outlives the grant, so a client reading a period it was answered isn't faulted by the grant's being taken
+ * back.
  *
  * @param service The service.
  * @param index The client's index.
@@ -1191,8 +1191,8 @@ somebody_records :: fn(service : ptr[mut Service]) -> bool {
 }
 
 /**
- * Start capturing the device's input: the driver asked for its capture ring the first time, its periods given once
- * it's mapped.
+ * Start capturing the device's input: the driver asked for its capture ring the first time, its periods given once it's
+ * mapped.
  *
  * @param service The service, its capture Asking or On.
  */

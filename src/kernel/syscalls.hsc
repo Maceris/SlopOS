@@ -2742,8 +2742,8 @@ sys_controller_set_source :: fn(
 // ---- Process control (control.hsc, intercepts.hsc): rights on a process cover its subtree (decisions/0017)
 
 /**
- * Find the process a handle in the caller's table names, if the handle has right; rights on a process cover its
- * subtree (decisions/0017).
+ * Find the process a handle in the caller's table names, if the handle has right; rights on a process cover its subtree
+ * (decisions/0017).
  *
  * @param thread The calling thread, whose process's handle table the process's handle is looked up in.
  * @param process The process's handle, as the caller passed it, untrusted.
@@ -3785,8 +3785,8 @@ read_debug :: fn(thread : ptr[mut Thread], debug : u64) -> Result[slop_os.Thread
 }
 
 /**
- * Set a parked thread's debugging state: single-stepping, and its hardware breakpoints and watchpoints
- * (arch.set_debug, decisions/0183).
+ * Set a parked thread's debugging state: single-stepping, and its hardware breakpoints and watchpoints (arch.set_debug,
+ * decisions/0183).
  *
  * Takes the thread's control lock while it sets them.
  *

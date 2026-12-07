@@ -167,8 +167,7 @@ list_empty :: fn(list : ptr[mut OwnedList]) -> bool {
 }
 
 /**
- * Empty an owned list without destroying what's on it, after a round left it torn, so the next round starts from
- * empty.
+ * Empty an owned list without destroying what's on it, after a round left it torn, so the next round starts from empty.
  *
  * @param list The list.
  */

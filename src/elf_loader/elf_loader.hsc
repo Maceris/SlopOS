@@ -357,8 +357,8 @@ file_offset_of :: fn(executable : ptr[Executable], address : u64, count : u64) -
  * to load and relocate after.
  *
  * @param file The whole ELF file; only read, and not kept.
- * @return The executable: its entry, size, loadable segments, relocations and RELRO range, all checked but the
- *     RELRO range.
+ * @return The executable: its entry, size, loadable segments, relocations and RELRO range, all checked but the RELRO
+ *     range.
  * @error NotElf The file isn't ELF, or its header is cut short.
  * @error Unsupported It isn't 64-bit little-endian ELF version 1 for this architecture's machine.
  * @error NotPositionIndependent It isn't ET_DYN.

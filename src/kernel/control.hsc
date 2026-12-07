@@ -496,8 +496,7 @@ read_registers :: fn(
 }
 
 /**
- * Set a parked thread's saved registers from user memory, each checked, so a bad value leaves all of them as they
- * were.
+ * Set a parked thread's saved registers from user memory, each checked, so a bad value leaves all of them as they were.
  *
  * @param kernel The kernel, for the direct map the registers are read through; space's lock is taken.
  * @param thread The thread, parked.

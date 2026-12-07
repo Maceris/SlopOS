@@ -289,8 +289,8 @@ msi_doorbell :: fn() -> arch_interface.MsiDoorbell? {
  * otherwise the local APIC timer counting down at the bus clock, whose frequency is measured against the TSC, another
  * 10 ms. The choice is kept in the CPU's TimerState, so it's called on each CPU, after init_cpu.
  *
- * @param hint The TSC's frequency in Hz as the bootloader measured it (BootInfo.counter_frequency_hint), or null if
- *     it didn't.
+ * @param hint The TSC's frequency in Hz as the bootloader measured it (BootInfo.counter_frequency_hint), or null if it
+ *     didn't.
  * @return The TSC's frequency in Hz, the rate counter() counts at.
  */
 init_timer :: fn(hint : u64?) -> u64 {

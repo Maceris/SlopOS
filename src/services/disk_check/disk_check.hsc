@@ -637,8 +637,7 @@ starts_with :: fn(disk : ptr[Disk], offset : u32, text : string) -> bool {
 
 /**
  * Check the EFI system partition beneath std's files, through the protocols: open EFI/SlopOS, narrow it to read only,
- * select a set of its files by a pattern, which FAT matches ignoring case, and be refused a file made through that
- * set.
+ * select a set of its files by a pattern, which FAT matches ignoring case, and be refused a file made through that set.
  *
  * The connections it makes aren't closed; the process ends soon after.
  *

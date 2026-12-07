@@ -301,8 +301,7 @@ take :: fn(
 }
 
 /**
- * Give an object back to the calling CPU's magazine, emptying MAGAZINE_BATCH objects of it into the cache if it's
- * full.
+ * Give an object back to the calling CPU's magazine, emptying MAGAZINE_BATCH objects of it into the cache if it's full.
  *
  * Takes no lock unless the magazine is full: then the cache's, as free_batch does. The object isn't checked here; a
  * wrong one is caught, if at all, when the magazine empties into the cache.
@@ -310,8 +309,8 @@ take :: fn(
  * @param magazine The calling CPU's own magazine for this cache, which nothing else uses meanwhile.
  * @param cache The cache the object came from.
  * @param allocator The frame allocator the cache's slabs come from.
- * @param object The object's direct-map address, handed out by this cache and not given back since; the caller gives
- *     it up.
+ * @param object The object's direct-map address, handed out by this cache and not given back since; the caller gives it
+ *     up.
  */
 give_back :: fn(
     magazine : ptr[mut Magazine],

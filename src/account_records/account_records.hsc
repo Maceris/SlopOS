@@ -368,8 +368,8 @@ set_keys #constant_time :: fn(record : ptr[mut AccountRecord], home : ptr[crypto
  * @param home The home volume's secret, read only.
  * A record sealed before the key pair had a nonce of its own, with the zero nonce, is opened with that.
  *
- * @return The secret key, which the caller wipes once it's done with it; null if the record has none, or home isn't
- *     its secret.
+ * @return The secret key, which the caller wipes once it's done with it; null if the record has none, or home isn't its
+ *     secret.
  */
 secret_key #constant_time :: fn(record : ptr[AccountRecord], home : ptr[crypto.Key256]) -> crypto.X25519SecretKey? {
     zero_nonce : crypto.Nonce96
@@ -878,8 +878,8 @@ key_pair_nonce :: fn(record : ptr[AccountRecord]) -> crypto.Nonce96 {
 /**
  * Wipe Argon2id's memory, every block zeroed, before it's freed.
  *
- * @param blocks Argon2id's working memory, every block's 128 words overwritten with zeros in place; the caller frees
- *     it after.
+ * @param blocks Argon2id's working memory, every block's 128 words overwritten with zeros in place; the caller frees it
+ *     after.
  */
 zero_argon2 #constant_time :: fn(blocks : mut crypto.Argon2Block[]) {
     for i in 0..<blocks.count {
@@ -958,8 +958,8 @@ recovery_text #constant_time :: fn(code : ptr[RecoveryCode]) -> u8[RECOVERY_TEXT
 }
 
 /**
- * Read a recovery code as its owner types it: 25 symbols, any case, hyphens and spaces ignored, I and L read as 1, O
- * as 0.
+ * Read a recovery code as its owner types it: 25 symbols, any case, hyphens and spaces ignored, I and L read as 1, O as
+ * 0.
  *
  * @param text What was typed.
  * @return The code, which the caller wipes once it's used; null for any other character, U among them, or more or

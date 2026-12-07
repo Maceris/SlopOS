@@ -417,6 +417,12 @@ target flag (`--arch`, `--subarchitecture`, `--vendor`, `--os`, `--environment`,
 `--os=none` (boot.py; the `--arch` in its scripts is their own option). A friction: `hemera --list=arch` and
 `--list=obj` answer "Nothing to list", as `--list` takes only the long names `architecture` and `object-format`, not
 the flags' own short ones.
+With that formatter, SlopOS's lone-word comment lines were joined by hand (2026-12-06): each comment line of one or two
+words after a longer line of the same comment was joined to it and the formatter run again, all but list items, lines
+after a `:`, and an `@tag`'s second and later continuation lines; three joins were undone by eye (a `TODO` line, a
+label before a list, a path broken at its `/`). About 160 lone words went, in 168 files. Two frictions: an `@tag`
+continuation line past 120 columns, other than the tag's first, isn't broken (two were in SlopOS, at 162 and 200
+columns, rewrapped by hand; two at 121 are still there), and neither is a list item's line (`* - name: ...`).
 
 ## 4. Features That Look Like a Strong Fit
 

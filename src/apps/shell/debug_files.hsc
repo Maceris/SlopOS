@@ -57,8 +57,8 @@ DebugLocal :: struct {
  *
  * @param shell The shell, whose programs connection is asked, waiting for its answer.
  * @param name The program's name, 1 to programs.MAX_NAME bytes.
- * @return The file, a handle the caller owns and closes; null without a programs connection, or for a program
- *     without one.
+ * @return The file, a handle the caller owns and closes; null without a programs connection, or for a program without
+ *     one.
  */
 debug_memory :: fn(shell : ptr[mut Shell], name : string) -> slop_os.Memory? {
     found :: debug_file_of(shell, name) or_return null
@@ -434,8 +434,7 @@ show_struct :: fn(showing : ptr[mut Showing], type : ptr[schema.Type], value : u
 }
 
 /**
- * Show a union: an optional as None or Some(value), anything else as its variant, with what it holds,
- * "Variant(a, b)".
+ * Show a union: an optional as None or Some(value), anything else as its variant, with what it holds, "Variant(a, b)".
  */
 show_union :: fn(showing : ptr[mut Showing], type : ptr[schema.Type], value : u8[], depth : int) {
     if type.null_is_none {

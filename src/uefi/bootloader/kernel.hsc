@@ -53,8 +53,8 @@ LoadedKernel :: struct {
     /** The image's physical address, 4096-aligned, in KERNEL_MEMORY pages. */
     physical : u64,
     /**
-     * The image's size in bytes, from its lowest segment's page to its highest's end: a multiple of 4096, at most
-     * 1 GiB.
+     * The image's size in bytes, from its lowest segment's page to its highest's end: a multiple of 4096, at most 1
+     * GiB.
      */
     size : u64,
     /** The virtual address the image's first byte runs at: its lowest link address, page-aligned, plus the slide. */

@@ -13,8 +13,7 @@ import slopfs from ".."
  * mounted and used as far as it goes: checked whole, read, written and committed. Nothing may crash or hang; errors
  * are expected. Damage comes three ways: bytes flipped anywhere, blocks copied over others or zeroed, and nodes
  * changed somewhere down a tree with every seal from there to the checkpoint made again, as someone who can compute
- * BLAKE3 could, so what's behind the seals is fuzzed too. SLOPOS_FUZZ_ROUNDS asks for more rounds than the
- * default.
+ * BLAKE3 could, so what's behind the seals is fuzzed too. SLOPOS_FUZZ_ROUNDS asks for more rounds than the default.
  *
  * The same, as property tests hemera --fuzz guides by coverage (decisions/0186, He): each case's damage is drawn,
  * on an image set up once (testing.fixture).
@@ -304,8 +303,8 @@ number_of :: fn(text : string) -> u64? {
 }
 
 /**
- * Mount a damaged image and use it as far as it goes, every error taken: verified, volumes 1 and 2 opened and used,
- * and committed.
+ * Mount a damaged image and use it as far as it goes, every error taken: verified, volumes 1 and 2 opened and used, and
+ * committed.
  *
  * @param device The device over the damaged image.
  * @param survived The counts, updated.

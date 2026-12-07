@@ -258,8 +258,7 @@ state_digest :: fn(volume : ptr[mut slopfs.Volume]) -> slopfs.Seal? {
  *
  * @param volume The volume under test, open.
  * @param hasher The hash, updated.
- * @param directory The directory whose entries are hashed, in the volume; anything that isn't one fails the
- *     listing.
+ * @param directory The directory whose entries are hashed, in the volume; anything that isn't one fails the listing.
  * @param buffer Where files are read to, overwritten; a file bigger than it fails.
  * @param depth How deep the directory is, from 0 for the root; past 8 fails.
  * @return True if it was all hashed; false if anything couldn't be listed or read.
@@ -471,8 +470,7 @@ replay :: fn(
 /**
  * Apply a recorded write to an image: whole, or torn, its first half only.
  *
- * @param image The disk image the write lands in, changed in place; bytes the write would put past its end are
- *     skipped.
+ * @param image The disk image the write lands in, changed in place; bytes the write would put past its end are skipped.
  * @param recorded The disk that recorded the write, its logged bytes.
  * @param entry The write; a flush applies nothing.
  * @param torn Whether only its first half is applied.
@@ -494,8 +492,7 @@ apply :: fn(image : mut u8[], recorded : ptr[mut Disk], entry : Recorded, torn :
 
 /**
  * Check an image a crash could leave: it mounts and checks out whole, and holds the state after the last commit the
- * log through `durable` made durable, or the one after it; and, with usable, takes another commit and still checks
- * out.
+ * log through `durable` made durable, or the one after it; and, with usable, takes another commit and still checks out.
  *
  * @param device The device over the image.
  * @param acknowledged The states after each acknowledged commit.

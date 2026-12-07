@@ -127,8 +127,8 @@ RecordKind :: enum #backed_by(u8) {
     /** A volume: one change, keyed (0, Change, its sequence number from 1), and the history's own state at 0. */
     Change = 8,
     /**
-     * A volume: an object no name leads to, kept while it's open, keyed (0, Orphan, object), destroyed when nothing
-     * has it.
+     * A volume: an object no name leads to, kept while it's open, keyed (0, Orphan, object), destroyed when nothing has
+     * it.
      */
     Orphan = 9,
     /** The volumes: an encrypted volume's key wrapped, keyed (volume, KeyWrap, index) (keys.hsc). */

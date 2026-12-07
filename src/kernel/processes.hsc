@@ -94,8 +94,8 @@ Process :: struct #align(16) {
  * @param owner The Process that owns it, as an address, or 0 for the kernel, which puts it on the root CPU budget.
  * @param budget Its memory budget, a MemoryBudget's address, or 0 for the kernel's own: its slot and its table's
  *     pages are charged there, and what it takes with owning handles moves there (memory_budgets.hsc).
- * @return made The process, owned by owner, with no threads; destroyed with its owner, or when its last started
- *     thread goes.
+ * @return made The process, owned by owner, with no threads; destroyed with its owner, or when its last started thread
+ *     goes.
  * @error OutOfMemory No slot for it.
  * @error BudgetExceeded The budget can't pay for its slot.
  * @error OwnerGone The owner is being destroyed; the process was destroyed again.

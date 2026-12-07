@@ -67,8 +67,7 @@ Frame :: struct {
     flags : u32,
     /**
      * Sent, with OFFLOAD_SEND_CHECKSUM: where the checksummed part starts, in bytes from the frame's start; 0 for no
-     * checksum
-     * to complete, as for a frame without TCP or UDP. Received: 0.
+     * checksum to complete, as for a frame without TCP or UDP. Received: 0.
      */
     checksum_start : u16,
     /** Sent, with checksum_start: where the checksum goes, in bytes past checksum_start. Received: 0. */

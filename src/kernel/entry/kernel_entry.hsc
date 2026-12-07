@@ -26,8 +26,8 @@ import arch_interface from "../../arch_interface"
 /** What an interrupt interrupted: the kernel itself never is, as it runs with interrupts disabled. */
 Interrupted :: union {
     /**
-     * A thread in user mode: its registers, which the entry stub saved on this CPU's kernel stack, good until the
-     * entry leaves.
+     * A thread in user mode: its registers, which the entry stub saved on this CPU's kernel stack, good until the entry
+     * leaves.
      */
     User(ptr[mut arch.UserRegisters]),
     /** The CPU's idle loop, with no thread. */
@@ -85,8 +85,7 @@ user_fault #never_returns :: fn(registers : ptr[mut arch.UserRegisters], fault :
  * (decisions/0128). Then: a timer interrupt fires the deadlines due, and at a tick the next thread runs round robin;
  * a Stop IPI halts this CPU for good; a TlbFlush IPI flushes for the shootdown waiting on this CPU; a Reschedule IPI
  * only brings the CPU here (and serves test_shootdown, test_binding_reuse and test_ownership_race); a device interrupt
- * is routed
- * (handle_device_interrupt).
+ * is routed (handle_device_interrupt).
  * Otherwise a thread that should run before the current one runs, or the current one goes on. Runs on the CPU's
  * kernel stack, interrupts disabled.
  *

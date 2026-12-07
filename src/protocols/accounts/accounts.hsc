@@ -177,8 +177,7 @@ Request :: union {
     ListKeys(slop_os.Relative[u8]),
     /**
      * Add a public key to an account. Answered with Done; KeyRefused for a line that isn't a key; AlreadyExists for a
-     * key
-     * it has, whatever its comment; Refused when it has account_records.MAX_KEYS; NoSuchAccount; or Failed.
+     * key it has, whatever its comment; Refused when it has account_records.MAX_KEYS; NoSuchAccount; or Failed.
      */
     AddKey(KeyChange),
     /**
@@ -194,8 +193,7 @@ Request :: union {
     OpenHomeByKey(KeyChange),
     /**
      * Mark this connection as a remote front end's, the SSH service's (decisions/0191): its wrong passwords count
-     * against
-     * an account apart from the console's, so guessing remotely slows only remote logins. Answered with Done.
+     * against an account apart from the console's, so guessing remotely slows only remote logins. Answered with Done.
      */
     Remote,
 }
@@ -227,8 +225,8 @@ Response :: union {
     /** The answer when there's no such account, or the wrong password or recovery code: which isn't said. */
     WrongCredentials,
     /**
-     * The answer after too many wrong attempts, for that account or from that client: the nanoseconds until the next
-     * is heard.
+     * The answer after too many wrong attempts, for that account or from that client: the nanoseconds until the next is
+     * heard.
      */
     RateLimited(u64),
     /** The answer when it's not allowed: Create once there's an account, or sharing a volume another owns. */
@@ -265,8 +263,7 @@ Response :: union {
  *
  * @param request The request, which isn't changed.
  * @return True for Describe, CheckAdministrator, OpenHome, Connect and ListKeys; false for the rest, which make or
- *     change
- *     something.
+ *     change something.
  */
 is_idempotent :: fn(request : ptr[Request]) -> bool {
     return match request^ {

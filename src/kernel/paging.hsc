@@ -323,8 +323,9 @@ page_wanted :: fn(memory : ptr[mut Memory]) -> Result[u64, slop_os.MemoryError] 
  * @param source The memory copied from, whose page is given a frame if it's anonymous and had none.
  * @param source_offset The page's offset in source, in bytes, page aligned, below its size.
  * @return Null once the page is there; NotPaged for memory that isn't paged, InvalidSize for an offset that isn't page
- *     aligned or is past either's end, or a source that's device memory or a framebuffer (which can't be copied from), OutOfMemory if source's page has no frame (as an unsupplied page of paged memory
- *     hasn't) or no frame is free for the copy, BudgetExceeded if the budget can't pay for the page.
+ *     aligned or is past either's end, or a source that's device memory or a framebuffer (which can't be copied
+ *     from), OutOfMemory if source's page has no frame (as an unsupplied page of paged memory hasn't) or no frame is
+ *     free for the copy, BudgetExceeded if the budget can't pay for the page.
  */
 supply_page :: fn(
     kernel : ptr[mut Kernel],
@@ -538,8 +539,7 @@ unmap_page_in :: fn(
 }
 
 /**
- * Count the mappings of a memory object, and of its windows, that cover a page: the spaces evict_page may take it
- * from.
+ * Count the mappings of a memory object, and of its windows, that cover a page: the spaces evict_page may take it from.
  *
  * Takes the memory's lock, then each window's.
  *

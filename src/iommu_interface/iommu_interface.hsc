@@ -261,8 +261,8 @@ unmap : fn(iommu : ptr[Iommu], domain : ptr[mut Domain], address : u64) : ---
 invalidate : fn(iommu : ptr[mut Iommu], domain : ptr[Domain], mapped : bool) : ---
 
 /**
- * Let go of a domain's tables, all but its root, as many as freed has room for each call. Nothing is attached to it
- * any more.
+ * Let go of a domain's tables, all but its root, as many as freed has room for each call. Nothing is attached to it any
+ * more.
  *
  * @param iommu The IOMMU the domain is on.
  * @param domain The domain, which nothing is attached to.

@@ -16,8 +16,8 @@ import trace from "../trace"
  * opens the chooser, which lists the home given, read only; it's answered once the user has chosen (a path beneath the
  * home, and whether it's a new file to make) or refused. One Ask waits at a time. An Ask that may be kept offers "keep
  * for next time", and the Choice says whether the user ticked it (decisions/0158). An Ask for an account is answered
- * on the trusted path's own screen, which asks for the administrator's password and the new account's, with the
- * account made.
+ * on the trusted path's own screen, which asks for the administrator's password and the new account's, with the account
+ * made.
  *
  * An account's public keys (decisions/0191, 14c): an Ask to add a key (its line as suggested) or remove one (its
  * fingerprint as suggested) is confirmed on the trusted path's own screen, which has the account service do it for the

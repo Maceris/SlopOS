@@ -226,8 +226,8 @@ main :: fn(
 }
 
 /**
- * Run as T or E, as D says in its first message: report where its things are, with its address space, then do what
- * D controls.
+ * Run as T or E, as D says in its first message: report where its things are, with its address space, then do what D
+ * controls.
  *
  * @param peer The copy's end of its peer channel to D.
  * @return For E, it ends itself with EXIT_VALUE once D writes to its page, so never returns. T never returns, as D
@@ -506,8 +506,7 @@ a_debugger_controls_a_process_in_its_subtree #test :: fn(t : ptr[mut testing.T])
         "T doesn't own the other end of a channel it was never given"
     )
     /*
-     * An end written on by D, then given to T, isn't T's alone (decisions/0195, 18e): what D wrote would be read as
-     * T's
+     * An end written on by D, then given to T, isn't T's alone (decisions/0195, 18e): what D wrote would be read as T's
      */
     written :: u8.[1, 2, 3, 4]
     testing.expect_ok(t, slop_os.channel_write(kept.b, written, 0), "D writes on an end it keeps")
@@ -947,10 +946,9 @@ a_launch_reports_faults_and_ends_a_program_left_stopped #test :: fn(t : ptr[mut 
 
 /**
  * Check that a tampered return address is caught (decisions/0186): P, a copy, changes its own on a thread of its own
- * and
- * returns through it, which stops it at a fault: on AArch64 with pointer authentication, its authentication failing; on
- * x86-64 with CET's shadow stacks and on RISC-V with Zicfiss, the shadow stack's. Where the CPU has none of it, the
- * test is skipped.
+ * and returns through it, which stops it at a fault: on AArch64 with pointer authentication, its authentication
+ * failing; on x86-64 with CET's shadow stacks and on RISC-V with Zicfiss, the shadow stack's. Where the CPU has none of
+ * it, the test is skipped.
  *
  * @param t The test's state.
  * @return Ok once it's run; Error if main wasn't given the process manager or its module, or the port, P or its
@@ -1030,9 +1028,8 @@ a_branch_to_no_landing_pad_is_caught #test :: fn(t : ptr[mut testing.T]) -> test
 
 /**
  * Check that a shadow stack refuses an ordinary write (decisions/0186): S, a copy, writes where its shadow-stack
- * pointer
- * says, which stops it at a fault: on AArch64, where the Guarded Control Stack is on, a write fault; on RISC-V, with
- * Zicfiss, a protection fault, as an ordinary store to a shadow stack's page is an access fault there. x86-64's is
+ * pointer says, which stops it at a fault: on AArch64, where the Guarded Control Stack is on, a write fault; on RISC-V,
+ * with Zicfiss, a protection fault, as an ordinary store to a shadow stack's page is an access fault there. x86-64's is
  * checked by a tampered return, as its pointer takes an instruction Hemera has no intrinsic for; it's skipped there,
  * and where the CPU has neither.
  *

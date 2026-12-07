@@ -56,8 +56,7 @@ SEED_PATH :: "EFI/SlopOS/SEED"
 
 // Memory kinds of the bootloader's, past UEFI's own, so the memory map says what each page holds
 /**
- * UEFI's EfiLoaderData memory type: the bootloader's own allocations, which the kernel gets as boot-reclaimable
- * memory.
+ * UEFI's EfiLoaderData memory type: the bootloader's own allocations, which the kernel gets as boot-reclaimable memory.
  */
 LOADER_DATA : u32 : 2
 /** The memory type of the kernel image's pages, in the OS-defined range; the kernel gets them as KernelImage. */
@@ -623,8 +622,7 @@ number_of :: fn(text : string) -> u64? {
  * until the kernel reclaims it.
  *
  * @return The copy's physical address, in loader-data pages, the whole blob as its header's totalsize says; 0 if
- *     there's
- *     no device tree, its magic is wrong, or no pages can be had.
+ *     there's no device tree, its magic is wrong, or no pages can be had.
  */
 copy_device_tree :: fn() -> u64 {
     address :: cast[u64](uefi.configuration_table(uefi.DEVICE_TREE_GUID) or_else null)
@@ -797,13 +795,11 @@ boot_cpu_id :: fn() -> u64 {
 #if TARGET_ARCH == .riscv64 {
     /**
      * Find the boot hart's ID, its mhartid, which supervisor mode can't read: from the firmware's
-     * RISCV_EFI_BOOT_PROTOCOL,
-     * which the RISC-V UEFI Protocol Specification has every RISC-V UEFI firmware give. Boot services have to be
-     * running.
+     * RISCV_EFI_BOOT_PROTOCOL, which the RISC-V UEFI Protocol Specification has every RISC-V UEFI firmware give. Boot
+     * services have to be running.
      *
      * @return The hart ID, as the SBI's HSM and the device tree's cpu nodes name harts; 0, logged, if the firmware
-     *     lacks
-     *     the protocol or it fails.
+     *     lacks the protocol or it fails.
      */
     boot_hart_id :: fn() -> u64 {
         id : usize = 0
@@ -899,11 +895,9 @@ random_u64 :: fn(random : ptr[Random]) -> u64 {
 
 /**
  * Choose the direct map's offset: the bottom of the higher half, a random number of GiB up, within its first 32 TiB,
- * and
- * never within 4 GiB below a 512 GiB boundary. So the first 4 GiB of physical addresses are under one top-level entry
- * of
- * the page tables, and devices below RAM, as QEMU's virt machine has its UART and GIC, are under the entry the RAM
- * above them fills, which the kernel maps them through before its own tables exist (map_early_device). Once in 512
+ * and never within 4 GiB below a 512 GiB boundary. So the first 4 GiB of physical addresses are under one top-level
+ * entry of the page tables, and devices below RAM, as QEMU's virt machine has its UART and GIC, are under the entry the
+ * RAM above them fills, which the kernel maps them through before its own tables exist (map_early_device). Once in 512
  * boots, a direct map in the last GiB left them under an empty entry, and the kernel without a console or interrupts.
  *
  * @param random Whether KASLR is on; without it the offset is HIGHER_HALF itself.

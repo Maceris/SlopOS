@@ -1198,8 +1198,7 @@ split_leaf :: fn(
 /**
  * Split a full branch for a new entry: half its entries, with the new one where it goes, moved to a new branch.
  *
- * @param nodes The transaction's nodes, whose space the new branch's blocks come from and whose dirty set keeps
- *     it.
+ * @param nodes The transaction's nodes, whose space the new branch's blocks come from and whose dirty set keeps it.
  * @param tree The tree the branch is in, whose owner the new branch is charged to.
  * @param node The branch, dirty and full.
  * @param index Where the new entry goes among the branch's.

@@ -71,8 +71,7 @@ Launcher :: struct {
  *
  * @param log Not used: its lines go through base's logger, to its session's ring.
  * @param surface Its connection to the compositor.
- * @param home The session's home, each program it starts given a connection of its own to; without it, it starts
- *     none.
+ * @param home The session's home, each program it starts given a connection of its own to; without it, it starts none.
  * @param programs Its session's own programs connection, which lists and starts programs.
  * @param open Not used: it's asked to open nothing.
  * @param terminal Not used: it serves no terminal.

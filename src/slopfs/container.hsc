@@ -81,8 +81,8 @@ new_container :: fn(device #escaping : Device, transaction : u64) -> Result[ptr[
 }
 
 /**
- * Make a new container on a whole device: its superblocks, and a first checkpoint whose space map frees everything
- * but itself.
+ * Make a new container on a whole device: its superblocks, and a first checkpoint whose space map frees everything but
+ * itself.
  *
  * The superblocks are written first, then the first commit: its nodes, a flush, the checkpoint, a flush. A crash
  * before the checkpoint is written leaves superblocks with no checkpoint, which doesn't mount (NotSlopfs). Nothing is

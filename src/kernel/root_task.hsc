@@ -279,8 +279,8 @@ random_bits :: fn(kernel : ptr[Kernel]) -> u64 {
  * Load the root task's image: the executable, loaded and relocated for base, in a memory object the process owns,
  * mapped in its space a segment at a time with each one's protection, and its RELRO pages read-only.
  *
- * The loading is done in a buffer from the kernel heap, freed before this returns, then copied into the memory
- * object's frames.
+ * The loading is done in a buffer from the kernel heap, freed before this returns, then copied into the memory object's
+ * frames.
  *
  * @param kernel The kernel, on the boot CPU at boot: the buffer comes from its heap, the image's frames from its
  *     frame allocator, charged to kernel.root_budget.

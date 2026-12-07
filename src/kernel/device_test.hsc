@@ -17,10 +17,9 @@ import testing from "std:testing"
  * test_ioapic: the emulator's test device (arch.test_device: QEMU's PIT on line 2 of its I/O APIC)
  * registered the way the platform service would, its line routed to the boot CPU and unmasked, a test run at boot.
  * Once DEVICE_TEST_INTERRUPTS of its interrupts have arrived, it's stopped, its line masked again, and the kernel
- * stops,
- * a second test run then saying they came. It waits for them up to DEVICE_TEST_TICKS of the boot CPU's ticks rather
- * than the boot's few, so an emulator slowed by its host still gets them in; if they don't all come, the second test is
- * run at the last of those ticks, and fails saying how many did.
+ * stops, a second test run then saying they came. It waits for them up to DEVICE_TEST_TICKS of the boot CPU's ticks
+ * rather than the boot's few, so an emulator slowed by its host still gets them in; if they don't all come, the second
+ * test is run at the last of those ticks, and fails saying how many did.
  */
 /** How many of the test device's interrupts test_ioapic waits for before it stops the kernel. */
 DEVICE_TEST_INTERRUPTS : u64 : 10

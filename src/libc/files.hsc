@@ -801,8 +801,8 @@ getcwd #export #calling_convention(.c) :: fn(into : ptr[mut u8], size : usize) -
 }
 
 /**
- * Change the working directory: SlopOS's is the one the program was given, so only "/" and paths that resolve to it
- * are taken.
+ * Change the working directory: SlopOS's is the one the program was given, so only "/" and paths that resolve to it are
+ * taken.
  *
  * @param path The path, a C string.
  * @return 0 for the directory itself; -1 with errno ENOSYS for anything else, or resolve's error.

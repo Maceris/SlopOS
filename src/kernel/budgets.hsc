@@ -6,8 +6,7 @@ import concurrency from "std:concurrency"
 /*
  * CPU time (roadmap M4, knowledge/design/scheduling.md §2, decisions/0011, 0037): a priority, and
  * how much CPU time per period its threads get at that priority, which a CPU budget (cpu_budgets.hsc)
- * holds. Once it's spent they run in the background band (Demote, the only kind so far) until it's
- * replenished.
+ * holds. Once it's spent they run in the background band (Demote, the only kind so far) until it's replenished.
  *
  * Replenishment follows the sporadic-server rule: time used from some moment comes back one period
  * after that moment, so a budget can't save time up across periods and burst past its share. Times are

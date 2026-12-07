@@ -38,8 +38,7 @@ SpaceChange :: enum {
 }
 
 /**
- * A change the space map and the owners still have to take, in the order they happened, and when what it's of was
- * born.
+ * A change the space map and the owners still have to take, in the order they happened, and when what it's of was born.
  */
 Change :: struct {
     /** What happened. */
@@ -83,8 +82,7 @@ RESERVE_PERCENT : u64 : 3
 RESERVE_FLOOR : u64 : 128
 
 /**
- * Work out the reserve of a container, the blocks a file's bytes may not take, kept free for what only changes a
- * tree.
+ * Work out the reserve of a container, the blocks a file's bytes may not take, kept free for what only changes a tree.
  *
  * @param block_count The container's size in blocks.
  * @return RESERVE_PERCENT hundredths of it, or RESERVE_FLOOR if that's more.
@@ -152,11 +150,11 @@ account_of :: fn(space : ptr[Space], owner : u64) -> Account {
 }
 
 /**
- * Make room in the space's lists for more entries in each, so recording a change can't fail halfway for want of
- * memory (decisions/0104).
+ * Make room in the space's lists for more entries in each, so recording a change can't fail halfway for want of memory
+ * (decisions/0104).
  *
- * It's reserved before anything changes. What the functions below add to a list fits in the room their callers made
- * for it.
+ * It's reserved before anything changes. What the functions below add to a list fits in the room their callers made for
+ * it.
  *
  * @param space The container's space in memory, whose lists' capacity may grow.
  * @param changes More entries for its changes.
@@ -429,8 +427,7 @@ pass_inside :: fn(extent : Extent, at : u64, blocks : u64) -> bool {
 }
 
 /**
- * Take blocks out of the free extent that holds them, leaving what's before and after it free, and count them
- * taken.
+ * Take blocks out of the free extent that holds them, leaving what's before and after it free, and count them taken.
  *
  * @param space The space; its free list may grow by one, in room the caller made.
  * @param index The free extent's index; past the end, nothing changes.

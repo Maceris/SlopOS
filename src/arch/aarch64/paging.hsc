@@ -173,8 +173,8 @@ kernel_half_frames :: fn() -> u32 {
 
 /**
  * Make the kernel's own table (arch_interface.init_kernel_page_table), mapping the device registers L1 uses (the
- * console's and the GIC's) as the bootloader's tables had them, at the direct map's address for them, as 2 MiB
- * Device blocks.
+ * console's and the GIC's) as the bootloader's tables had them, at the direct map's address for them, as 2 MiB Device
+ * blocks.
  *
  * @param table The table to fill; it maps the kernel half and nothing else.
  * @param root A zeroed 4 KiB frame, the root.
@@ -751,8 +751,8 @@ init_paging :: fn(system : ptr[ArchSystem]) {
  * Also sets MAIR_EL1's attribute 2, which the bootloader leaves unused, to Device-nGnRnE, until init_cpu sets all
  * of it. Runs before the kernel's own tables exist, on the boot CPU.
  *
- * @param direct_map_offset Where physical address 0 is in the bootloader's direct map, through which its tables
- *     are reached.
+ * @param direct_map_offset Where physical address 0 is in the bootloader's direct map, through which its tables are
+ *     reached.
  * @param physical The registers' physical address; the block or page holding it is mapped.
  * @return True if they're mapped now, or were mapped so already, as a Device block or page over the same address;
  *     false if they can't be: the root's entry for them is empty, the direct map isn't aligned to the gap's size, or
@@ -882,16 +882,14 @@ take_accessed :: fn(table : ptr[mut PageTable], virtual_address : arch_interface
  *
  * @param entry The descriptor, valid.
  * @param level Its level, 0 to 3.
- * @return True for a block at levels 1 to 3 (bit 1 clear); false for a table, and at level 0, whose entries are
- *     pages.
+ * @return True for a block at levels 1 to 3 (bit 1 clear); false for a table, and at level 0, whose entries are pages.
  */
 is_block :: fn(entry : u64, level : u64) -> bool {
     return level > 0 && entry & ENTRY_TABLE == 0
 }
 
 /**
- * Tell whether a table may map bytes at an address: user addresses in an address space, kernel ones in the
- * kernel's.
+ * Tell whether a table may map bytes at an address: user addresses in an address space, kernel ones in the kernel's.
  *
  * @param table The table, an address space or the kernel's own.
  * @param address The mapping's first virtual address, aligned to bytes by the callers.

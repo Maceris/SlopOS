@@ -335,8 +335,7 @@ arithmetic :: fn(at : usize, operator : string, left : Value, right : Value) -> 
  * changes its directory, help says what a command does, view gives a file as a value (viewing.hsc), jobs, wait and
  * stop work on jobs in the background, and processes, end, install, uninstall, installations and grants on the
  * session (system.hsc); a
- * shell function's name calls it; anything else is a program, through its manifest
- * (decisions/0170).
+ * shell function's name calls it; anything else is a program, through its manifest (decisions/0170).
  *
  * It fails for a variable or exit given arguments or a pipeline's stage used alone, or with an argument's error, or
  * the function's or program's.

@@ -593,8 +593,8 @@ made_account :: fn(
 /**
  * Open an account's home volume with its password, and what it shares (join_shares).
  *
- * A name that isn't an account's takes as long as a wrong password (dummy_record). The home's secret is wiped before
- * it returns.
+ * A name that isn't an account's takes as long as a wrong password (dummy_record). The home's secret is wiped before it
+ * returns.
  *
  * @param service The service, whose record for name is read, whose counts of wrong attempts change, and through
  *     whose storage manager the home and its shares are opened.
@@ -631,8 +631,7 @@ open_home :: fn(
  * each share it's a member of, its secret unsealed and kept, its volume opened, and its link in the home made if the
  * one there doesn't open.
  *
- * Nothing's answered: a share that can't be opened or linked is passed over. Its secret key is wiped before it
- * returns.
+ * Nothing's answered: a share that can't be opened or linked is passed over. Its secret key is wiped before it returns.
  *
  * @param service The service: its accounts volume is listed for shares' records, a record given keys is written
  *     there, each share's secret is kept, and each share's volume opened through its storage manager.
@@ -1178,8 +1177,7 @@ share_path :: fn(name : u8[], storage : ptr[mut u8[PATH_BYTES + 8]]) -> u8[] {
  *
  * It's kept for as long as the service runs; once MAX_OPENED_SHARES are kept, a new one isn't.
  *
- * @param service The service, whose opened shares take the secret: the place with the name, or else the first
- *     free one.
+ * @param service The service, whose opened shares take the secret: the place with the name, or else the first free one.
  * @param name The share's name, copied; one longer than MAX_NAME_BYTES isn't kept.
  * @param secret The secret, copied; the caller wipes its own.
  */
@@ -1233,8 +1231,8 @@ kept_secret #constant_time :: fn(service : ptr[mut Service], name : u8[], secret
  *
  * The secret goes to the storage manager as the volume's passphrase; the copies made to send it are wiped.
  *
- * @param service The service, whose storage manager makes the volume on its container; the root it answers with
- *     is closed.
+ * @param service The service, whose storage manager makes the volume on its container; the root it answers with is
+ *     closed.
  * @param name The share's name; the volume is shared-<name>, what doesn't fit cut.
  * @param secret The share's secret, read only.
  * @return True once it's made; false if the storage manager refused.
@@ -1471,8 +1469,7 @@ zero_x25519 #constant_time :: fn(key : ptr[mut crypto.X25519SecretKey]) {
  *
  * The new password is checked first, so a refused one costs no Argon2id. The home's secret is wiped before it returns.
  *
- * @param service The service, whose record for name is read and rewritten, and whose counts of wrong attempts
- *     change.
+ * @param service The service, whose record for name is read and rewritten, and whose counts of wrong attempts change.
  * @param client The client index of who asked, which a wrong attempt counts against.
  * @param name The account's name; one that isn't an account's is tried against dummy_record and counted as wrong.
  * @param password Its password now, read only, which has to unseal the home's secret.
@@ -1682,8 +1679,8 @@ succeeded :: fn(service : ptr[mut Service], client : usize, name : u8[]) {
  *
  * @param service The service, whose tracked names are searched and, with add, a place replaced: one not in use,
  *     or else the one counted longest ago.
- * @param name The account name, compared bytewise; it needn't be an account's. One longer than MAX_NAME_BYTES is
- *     never tracked.
+ * @param name The account name, compared bytewise; it needn't be an account's. One longer than MAX_NAME_BYTES is never
+ *     tracked.
  * @param add Whether to make a place for it if there's none, in place of the one counted longest ago.
  * @return What's counted for it, in service; null if there's none and add is false, or the name's too long.
  */
@@ -1722,8 +1719,8 @@ tracked_of :: fn(service : ptr[mut Service], name : u8[], add : bool) -> ptr[mut
  *
  * The secret goes to the storage manager as the volume's passphrase; the copies made to send it are wiped.
  *
- * @param service The service, whose storage manager makes the volume on its container; the root it answers with
- *     is closed.
+ * @param service The service, whose storage manager makes the volume on its container; the root it answers with is
+ *     closed.
  * @param name The account's name; the volume is home-<name>, what doesn't fit cut.
  * @param home The home volume's secret, read only.
  * @return True once it's made; false if the storage manager refused.
@@ -1909,8 +1906,7 @@ read_record :: fn(service : ptr[mut Service], name : u8[]) -> account_records.Ac
  *
  * @param service The service, on whose accounts volume <name>.new is written, then renamed over <name>.account,
  *     and the volume synced.
- * @param record The account's record, read only; its name names the file, and all of it is written as it's laid
- *     out.
+ * @param record The account's record, read only; its name names the file, and all of it is written as it's laid out.
  * @return True once it's in place and synced.
  */
 write_record :: fn(service : ptr[mut Service], record : ptr[account_records.AccountRecord]) -> bool {

@@ -191,8 +191,8 @@ write_manifest :: fn(target : ptr[compiler.BuildOptions], program : ptr[compiler
  *
  * @param target The target being built, a SlopOS program whose output ends in .elf.
  * @param program The target's program, whose root package's constant is read.
- * @return True once it's written; false, with an error reported, if PROGRAM_MEMORY isn't a u64 or the file couldn't
- *     be written.
+ * @return True once it's written; false, with an error reported, if PROGRAM_MEMORY isn't a u64 or the file couldn't be
+ *     written.
  */
 write_memory :: fn(target : ptr[compiler.BuildOptions], program : ptr[compiler.ProgramInfo]) -> bool {
     memory := cast[u64](0)

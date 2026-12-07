@@ -156,8 +156,7 @@ Connection :: struct {
 /**
  * How a tree's blocks are reached: a connection to the container service for its volume, or a snapshot of it, and the
  * block connection that gives, with its buffer mapped here. The live volume's and each snapshot's served
- * (snapshots.hsc)
- * have one each; a Device's context is one.
+ * (snapshots.hsc) have one each; a Device's context is one.
  */
 Reach :: struct {
     /** The connection to the container service. */
@@ -483,8 +482,8 @@ ask :: fn(server : ptr[mut Server], request : container.Request) -> container.Re
 /**
  * Send one request to the container service on a tree's connection, and wait for its answer.
  *
- * @param reached The tree's connection to the container service, and the port it's waited on, so nothing else is
- *     served meanwhile.
+ * @param reached The tree's connection to the container service, and the port it's waited on, so nothing else is served
+ *     meanwhile.
  * @param request The request, which holds no Relatives.
  * @return The answer, a copy, whose handles the caller owns, and which holds no Relatives the caller reads; Unsupported
  *     if it couldn't be sent or the connection failed.
@@ -669,8 +668,7 @@ done :: fn(response : block.Response) -> bool {
 /**
  * Read 4 KiB blocks of the container, for slopfs's Device; the container service checks the volume may.
  *
- * @param context The tree's Reach, a ptr[Reach] passed as slopfs's Device context; its block buffer is
- *     overwritten.
+ * @param context The tree's Reach, a ptr[Reach] passed as slopfs's Device context; its block buffer is overwritten.
  * @param first The first block in the container.
  * @param count How many blocks.
  * @param into Where they go, at least count blocks long.
@@ -685,8 +683,7 @@ read_blocks :: fn(context : rawptr, first : u64, count : u64, into : mut u8[]) -
  * Write 4 KiB blocks of the container, for slopfs's Device; the container service checks the volume allocated them
  * since its last commit. Durable only once a commit is.
  *
- * @param context The tree's Reach, a ptr[Reach] passed as slopfs's Device context; its block buffer is
- *     overwritten.
+ * @param context The tree's Reach, a ptr[Reach] passed as slopfs's Device context; its block buffer is overwritten.
  * @param first The first block in the container.
  * @param count How many blocks.
  * @param from What's written, at least count blocks long.
@@ -698,8 +695,7 @@ write_blocks :: fn(context : rawptr, first : u64, count : u64, from : u8[]) -> b
 }
 
 /**
- * Flush nothing, for slopfs's Device: the container service flushes when it commits; a volume server never does
- * itself.
+ * Flush nothing, for slopfs's Device: the container service flushes when it commits; a volume server never does itself.
  *
  * @param context Unused.
  * @return True.
@@ -766,8 +762,7 @@ move :: fn(reached : ptr[Reach], first : u64, count : u64, bytes : mut u8[], wri
  * Add a connection, in the first free slot, bound to the port under its slot.
  *
  * It's linked if it's added while serving a linked connection, in the snapshot pasting names, and has a copy of the
- * loan
- * of the connection being served, if that has one, at its priority.
+ * loan of the connection being served, if that has one, at its priority.
  *
  * @param server The server, whose added is set.
  * @param kind The protocol and role the connection has, kept in its slot and choosing the serve function that reads
@@ -873,8 +868,7 @@ open_connection :: fn[P](
 /**
  * Drop a connection whose client went: unbind it, close its end and its loan, let go of its buffer, and free its slot.
  *
- * A transaction's is aborted; a replacement never installed is given back, as is a file's orphan nothing else has
- * open.
+ * A transaction's is aborted; a replacement never installed is given back, as is a file's orphan nothing else has open.
  *
  * @param server The server: a transaction's connection ends its transaction, a replacement's gives its orphan back, and
  *     a file's gives back an orphan nothing else has open.
@@ -1759,8 +1753,8 @@ read_only_open :: fn(server : ptr[mut Server], directory : u64, path : string) -
 
 /**
  * Serve a read-only directory connection's request: files and directories opened read only, through links too,
- * listings, sets, change cursors, and Connect, which adds a connection with no answer. A connection whose end fails
- * is dropped.
+ * listings, sets, change cursors, and Connect, which adds a connection with no answer. A connection whose end fails is
+ * dropped.
  *
  * @param server The server, whose volume nothing here changes; once its handled is set, no further request is read.
  * @param index The connection's slot, a ReadOnlyDir; one past them is left alone. Its loan, if it has one, runs the

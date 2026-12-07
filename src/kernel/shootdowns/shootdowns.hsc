@@ -1,8 +1,7 @@
 /*
  * The TLB shootdown's handshake (roadmap M3, decisions/0187): how the CPU running a shootdown and the CPUs it asks to
  * flush agree on who has, without a lock. The kernel's shootdown (shootdown.hsc) is made of these steps, with its
- * batch,
- * IPIs and flushes; a package of its own, so a hosted test checks them under the model checker.
+ * batch, IPIs and flushes; a package of its own, so a hosted test checks them under the model checker.
  *
  * One shootdown runs at a time: its CPU starts it, writes its batch, expects a flush of each other CPU, and requests
  * them; it flushes its own TLB, and waits until every other has flushed, then finishes. A CPU asked to flush reads the

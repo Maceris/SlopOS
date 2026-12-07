@@ -274,8 +274,8 @@ scalbn #export #calling_convention(.c) :: fn(x : f64, exponent : i32) -> f64 {
  * Give a double's binary exponent, as an int.
  *
  * @param x The double.
- * @return e with 1 <= |x| / 2^e < 2; INT_MIN for 0, as Linux's FP_ILOGB0, and INT_MAX for ±infinity and NaN, as
- *     its FP_ILOGBNAN.
+ * @return e with 1 <= |x| / 2^e < 2; INT_MIN for 0, as Linux's FP_ILOGB0, and INT_MAX for ±infinity and NaN, as its
+ *     FP_ILOGBNAN.
  */
 ilogb #export #calling_convention(.c) :: fn(x : f64) -> i32 {
     if x == 0.0 {

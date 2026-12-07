@@ -585,8 +585,7 @@ TerminalGrants :: struct {
     ssh_public : os.Channel[read_only_dir.ReadOnlyDir]?,
     /**
      * Its connection to the framebuffer display, which it lends the framebuffer to while the seat's lent
-     * (decisions/0192,
-     * 15g); null without one, as when the GUI has a display of its own.
+     * (decisions/0192, 15g); null without one, as when the GUI has a display of its own.
      */
     framebuffer_display : os.Channel[screen.Screen]?,
     /** The listener for its clients; the supervisor keeps its other end, and dials it for connectors to it. */
@@ -1092,8 +1091,7 @@ Supervisor :: struct {
     clock_sync_dials : u32,
     /**
      * Its end of the terminal service's power connection (decisions/0180), bound under POWER_KEY, replaced each time
-     * the
-     * terminal service starts; null before it has, or once the terminal service's end is gone.
+     * the terminal service starts; null before it has, or once the terminal service's end is gone.
      */
     power : slop_os.Channel?,
     /** The supervisor's end of the greeter's power connection (GREETER_POWER); null before it's started. */
@@ -1252,8 +1250,7 @@ Supervisor :: struct {
     /** The port system's answers wake. */
     system_port : slop_os.Port,
     /**
-     * Programs read from the bundle store or the system volume, by their services' places in the system
-     * configuration.
+     * Programs read from the bundle store or the system volume, by their services' places in the system configuration.
      */
     loaded : Loaded[MAX_LOADED],
     /**
@@ -3958,8 +3955,8 @@ write_overrides :: fn(supervisor : ptr[mut Supervisor], overrides : system_recor
 }
 
 /**
- * Read the substitution policy the config store asks for, its value "substitutions" of owner "system"
- * (decisions/0123, 0125).
+ * Read the substitution policy the config store asks for, its value "substitutions" of owner "system" (decisions/0123,
+ * 0125).
  *
  * It's what the update service is told after a healthy boot, and stages a generation with if it's new. Nothing
  * applies it live; the root task applies a generation's policy at boot.
@@ -4164,8 +4161,8 @@ lent_directory :: fn(supervisor : ptr[mut Supervisor], name : string, service : 
 
 /**
  * Give the clock service the system volume's "clock" directory, made if it isn't there, to keep the time in across
- * boots
- * (decisions/0188, 13e): the clock's set forward to the time saved there, if it's behind it. What fails is logged.
+ * boots (decisions/0188, 13e): the clock's set forward to the time saved there, if it's behind it. What fails is
+ * logged.
  *
  * @param supervisor The supervisor, with a system volume and a connection to the clock service.
  */
@@ -4182,8 +4179,7 @@ keep_time :: fn(supervisor : ptr[mut Supervisor]) {
 /**
  * Have the clock keep the time from an NTS server (decisions/0188, 13g): the kernel's command line's nts=<name>, or
  * nts=<name>:<port> for an NTS-KE port other than 4460, given with a connection to the network service allowing what
- * NTS
- * needs, TCP to public addresses' NTS-KE port and UDP to public addresses, and the trust store.
+ * NTS needs, TCP to public addresses' NTS-KE port and UDP to public addresses, and the trust store.
  * nts_range=<address>/<bits> allows a range besides, TCP and UDP, for a test's
  * server on a private network. Nothing's done without nts=, a clock service, a network service or a system volume.
  * What fails is logged.
@@ -4648,8 +4644,7 @@ check_store :: fn(supervisor : ptr[mut Supervisor]) {
     read_back :: read_whole(supervisor, hash, program)
     /*
      * Again, twice, with only CACHE_TEST_BYTES of pages kept, which pressure on the store's budget gives the rest back
-     * of
-     * (decisions/0111): each page read again once it's given back
+     * of (decisions/0111): each page read again once it's given back
      */
     _ = store_request(supervisor, .CacheLimit(CACHE_TEST_BYTES))
     under_pressure :: read_whole(supervisor, hash, program) && read_whole(supervisor, hash, program)
@@ -4708,8 +4703,7 @@ check_store :: fn(supervisor : ptr[mut Supervisor]) {
 CACHE_TEST_BYTES : u64 : 64 * 1024
 
 /**
- * Get an object from the bundle store, read it, every page through its pager, and compare it with bytes, byte for
- * byte.
+ * Get an object from the bundle store, read it, every page through its pager, and compare it with bytes, byte for byte.
  *
  * @param supervisor The supervisor, which needs a bundle store; the object's copy is freed and its memory closed
  *     before it returns.
@@ -4955,8 +4949,7 @@ check_events :: fn(supervisor : ptr[mut Supervisor], waiting : Waiting) {
      * The clock service started again BUDGET_RESTARTS times, past its source's smallest budget, each time once the last
      * has logged that it's serving, and a pause after each for the events service to store what it wrote apart: so its
      * file's moved aside more than once, and its oldest records are dropped. Killed before it logged, as a loaded
-     * machine
-     * had it, a start wrote nothing, and nothing was dropped
+     * machine had it, a start wrote nothing, and nothing was dropped
      */
     // Its first start's second record says it's serving
     next := cast[u64](2)
@@ -6093,8 +6086,8 @@ UsbGrants :: struct[P] {
 
 /**
  * Start a USB class driver for an interface, with a new connection to it and a listener for its clients, into a new
- * entry or again into its own; its entry speaks its protocol, as a PCI driver's does, the first input device's
- * becoming first_keyboard.
+ * entry or again into its own; its entry speaks its protocol, as a PCI driver's does, the first input device's becoming
+ * first_keyboard.
  *
  * @param supervisor The supervisor.
  * @param index The class driver's service, by its index in the system configuration.
@@ -7444,8 +7437,7 @@ start_sessions :: fn(supervisor : ptr[mut Supervisor], again : usize) {
  *
  * @param supervisor The supervisor, whose events service connection the Connect is sent on, and whose budget pays for
  *     the new channel; nothing in it changes.
- * @return The other end, which moves to the caller; null without an events service, or if the Connect couldn't be
- *     sent.
+ * @return The other end, which moves to the caller; null without an events service, or if the Connect couldn't be sent.
  */
 events_connection :: fn(supervisor : ptr[mut Supervisor]) -> os.Channel[events.Events]? {
     if supervisor.events_end == NONE {

@@ -102,8 +102,8 @@ stop_with :: fn(options : ptr[Options], reason : StopReason) #never_returns {
 /**
  * Report why booting failed, and stop with BootFailed: for the boot adapter, when it can't build BootInfo.
  *
- * It runs before the kernel has any state of its own, on the boot CPU alone, so it parses the command line itself
- * for test_exit.
+ * It runs before the kernel has any state of its own, on the boot CPU alone, so it parses the command line itself for
+ * test_exit.
  *
  * @param command_line The command line the bootloader passed, or empty if it passed none.
  * @param message Why booting failed, logged as a fatal line.

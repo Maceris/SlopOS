@@ -115,10 +115,8 @@ Ring :: struct {
     /**
      * On SlopOS, a handle to a memory object holding the ring from at, with RIGHT_MEMORY_READ and RIGHT_MEMORY_WRITE,
      * the caller's while the connection lasts: copied with the kernel's memory_read and memory_write rather than
-     * mapped,
-     * so the memory's owner destroying it fails a copy, which ends the connection, rather than faulting. 0 for memory
-     * at
-     * the address at.
+     * mapped, so the memory's owner destroying it fails a copy, which ends the connection, rather than faulting. 0 for
+     * memory at the address at.
      */
     memory : u64,
 }

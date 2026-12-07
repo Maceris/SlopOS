@@ -131,8 +131,8 @@ NO_INTERRUPT : u32 : 0xffffffff
 
 /**
  * Let only SGI_NMI reach the calling CPU, in the kernel: the priority mask at KERNEL_PRIORITY_MASK, then IRQs unmasked
- * in PSTATE. A write to ICC_PMR_EL1 masks what it masks once it's executed (IHI 0069, §12.1.6), so nothing else
- * comes between.
+ * in PSTATE. A write to ICC_PMR_EL1 masks what it masks once it's executed (IHI 0069, §12.1.6), so nothing else comes
+ * between.
  */
 mask_for_kernel #no_context :: fn() {
     aarch64.write_system_register(.ICC_PMR_EL1, KERNEL_PRIORITY_MASK)

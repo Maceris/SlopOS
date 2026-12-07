@@ -10,8 +10,7 @@ import platform as protocol from "../../protocols/platform"
  * The real-time clock (roadmap 9a, decisions/0093), for the clock service, its driver. On x86-64 it's the MC146818 at
  * I/O ports 0x70 and 0x71, unless ACPI's FADT says there's no CMOS RTC. On AArch64 it's the device tree's PL031,
  * disabled or not: UEFI's runtime services keep it for themselves, but SlopOS doesn't call them. On RISC-V it's the
- * device
- * tree's Goldfish RTC, the same way.
+ * device tree's Goldfish RTC, the same way.
  */
 /*
  * SPEC: ACPI 6.5, §5.2.9 (FADT: IAPC_BOOT_ARCH's CMOS RTC Not Present)

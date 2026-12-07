@@ -200,8 +200,8 @@ page_array_bytes :: fn(size : u64) -> u64 {
 /**
  * Make anonymous memory, its pages filled with zeroed frames only as they're touched.
  *
- * It's charged for all of its size and its page array when it's made, so a touch can only fail if the machine is out
- * of frames.
+ * It's charged for all of its size and its page array when it's made, so a touch can only fail if the machine is out of
+ * frames.
  *
  * @param kernel The kernel, whose pools and frames it's made from.
  * @param owner The Process that owns it, as an address; 0 for the kernel.

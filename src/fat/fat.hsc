@@ -521,8 +521,8 @@ read_info :: fn(volume : ptr[mut Volume]) {
  * changed and the volume has an FSInfo.
  *
  * They're only a hint to whoever mounts the volume next, so a crash before they're written loses nothing but the
- * hint. Nothing is written for a read-only device, an unchanged count, no FSInfo, or an FSInfo whose signatures
- * aren't there.
+ * hint. Nothing is written for a read-only device, an unchanged count, no FSInfo, or an FSInfo whose signatures aren't
+ * there.
  *
  * @param volume The volume; its info_changed is cleared once both copies are written.
  * @return Null if they were written, or there was nothing to write; DeviceError if FSInfo couldn't be read or
@@ -1058,8 +1058,7 @@ next_entry :: fn(volume : ptr[mut Volume], directory : u32, slot : u32) -> Resul
 }
 
 /**
- * Read again the entry whose short entry is at a place, as it is now, so connections to one file see what each
- * writes.
+ * Read again the entry whose short entry is at a place, as it is now, so connections to one file see what each writes.
  *
  * @param volume The volume, as mount made it; reads go through its record of failed writes.
  * @param place Where the short entry was, from an Entry got earlier.

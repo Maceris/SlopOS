@@ -654,8 +654,8 @@ first_free :: fn(queue : ptr[Queue]) -> u16? {
  * already, is passed over (13h): the device's word alone would otherwise free a chain still in flight.
  *
  * @param queue The queue, set up, its device ring read and its finished descriptors freed.
- * @return The chain's first descriptor's index and how many bytes the device wrote; null if the device hasn't
- *     finished another.
+ * @return The chain's first descriptor's index and how many bytes the device wrote; null if the device hasn't finished
+ *     another.
  */
 take_used :: fn(queue : ptr[mut Queue]) -> Used? {
     used_index : u16 = bit_cast[u16le](intrinsics.volatile_load_u16(cast[ptr[u16]](queue.page + queue.device_ring + 2)))

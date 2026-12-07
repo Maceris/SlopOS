@@ -196,9 +196,8 @@ has_pointer_authentication :: fn() -> bool {
 
 /*
  * Permission indirection (FEAT_S1PIE) and the Guarded Control Stack (FEAT_GCS), decisions/0186: a descriptor's UXN,
- * PXN,
- * DBM and AP[1] bits read as a 4-bit index into PIR_EL1 for EL1's permissions and PIRE0_EL1 for EL0's, which can say
- * "a GCS page", as the plain bits can't. Each index leaf_entry makes:
+ * PXN, DBM and AP[1] bits read as a 4-bit index into PIR_EL1 for EL1's permissions and PIRE0_EL1 for EL0's, which can
+ * say "a GCS page", as the plain bits can't. Each index leaf_entry makes:
  *     0x5 user RX (PXN, AP[1]), 0x8 kernel RX (UXN), 0xa kernel GCS (UXN, DBM), 0xb user GCS (UXN, DBM, AP[1]),
  *     0xc kernel R (UXN, PXN),
  *     0xd user R (UXN, PXN, AP[1]), 0xe kernel RW (UXN, PXN, DBM), 0xf user RW (UXN, PXN, DBM, AP[1]);

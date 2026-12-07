@@ -510,8 +510,8 @@ parse_parameters :: fn(parser : ptr[mut Parser], made : ptr[mut Node], in_parent
  * Parse a pipeline: element (| element)*, then ? or `or { ... }`, or both.
  *
  * @param parser The parser, moved past it.
- * @return The element itself when there's one and nothing after it; else a Pipeline, wrapped in Try for ? and in Or
- *     for `or`.
+ * @return The element itself when there's one and nothing after it; else a Pipeline, wrapped in Try for ? and in Or for
+ *     `or`.
  */
 parse_pipeline :: fn(parser : ptr[mut Parser]) -> ptr[mut Node] {
     skip_spaces(parser)

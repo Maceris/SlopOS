@@ -448,8 +448,7 @@ start_sftp :: fn(service : ptr[mut Service], remote : ptr[mut Remote]) -> bool {
 
 /**
  * Serve a connection's SFTP program's pipe: its Writes onto the channel while there's room, and a Read it holds
- * answered
- * with what's come from the client, or Ended once the client's finished.
+ * answered with what's come from the client, or Ended once the client's finished.
  *
  * @return True if anything moved.
  */

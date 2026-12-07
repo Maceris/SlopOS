@@ -74,8 +74,7 @@ Thread :: struct #align(16) {
     page_generation : u32,
     /**
      * Its shadow stack's slot in its process's region plus 1, 0 for none (shadow_stacks.hsc, decisions/0186); its
-     * memory
-     * is what's mapped there.
+     * memory is what's mapped there.
      */
     shadow_slot : u32,
     /** Its shadow-stack pointer in user mode, kept while it's out of it. */
@@ -208,8 +207,8 @@ ThreadError :: enum {
  * @param config What vector state it has, which says how big that state is.
  * @param budget The CpuTime it runs on, as an address, as the kernel's tests give; or 0, when an owned thread joins
  *     its process's CPU budget, and one the kernel owns runs only in the background band.
- * @param memory_budget The MemoryBudget it's charged to, as an address, 0 for the kernel's own: its slot and its
- *     vector state.
+ * @param memory_budget The MemoryBudget it's charged to, as an address, 0 for the kernel's own: its slot and its vector
+ *     state.
  * @return The thread, owned by owner, on the kernel's list of threads, with an ID of its own.
  * @error OutOfMemory No slot for it, or no heap memory for its vector state.
  * @error BudgetExceeded memory_budget can't pay for it.

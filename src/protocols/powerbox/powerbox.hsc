@@ -236,8 +236,7 @@ Request :: union {
     RequestSteer(SteerRequest),
     /**
      * Ask to trace the whole system, which the administrator allows on the trusted path (decisions/0185, 12g), with
-     * why,
-     * as UTF-8, up to PURPOSE_BYTES. Answered with TraceGranted, or Refused; at once with Busy.
+     * why, as UTF-8, up to PURPOSE_BYTES. Answered with TraceGranted, or Refused; at once with Busy.
      */
     RequestTrace(slop_os.Relative[u8]),
     /**

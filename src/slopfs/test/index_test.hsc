@@ -270,8 +270,7 @@ IndexRecords :: struct {
  *
  * @param volume The volume, only read.
  * @param number The index's number.
- * @return Its buckets, their files, its spilled records and the files' records of it; or why the tree couldn't be
- *     read.
+ * @return Its buckets, their files, its spilled records and the files' records of it; or why the tree couldn't be read.
  */
 index_records :: fn(volume : ptr[mut slopfs.Volume], number : u64) -> Result[IndexRecords, slopfs.Error] {
     counted := IndexRecords.{ordered = true}

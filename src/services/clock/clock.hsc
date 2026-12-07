@@ -13,10 +13,10 @@
  *
  * The clock has a floor (decisions/0188, 13e): it starts no earlier than when the running generation was built, which
  * the kernel's command line says (built=<seconds>), nor than the time it saved last. A real-time clock behind its
- * floor,
- * as one whose battery's flat is, is set forward to it, so certificates are checked against a time that may be late,
- * but never decades early. The time's saved in the directory a Keep gives, once the system volume's there, as a file
- * of its seconds (SAVED_FILE): read then, every clock_setting.SAVE_MINUTES, after each Set, and as the service stops.
+ * floor, as one whose battery's flat is, is set forward to it, so certificates are checked against a time that may be
+ * late, but never decades early. The time's saved in the directory a Keep gives, once the system volume's there, as a
+ * file of its seconds (SAVED_FILE): read then, every clock_setting.SAVE_MINUTES, after each Set, and as the service
+ * stops.
  *
  * And it keeps the time from an NTS server (13g, nts.hsc), once the supervisor's Synchronize has given it one, with a
  * network connection allowing it and the trust store: stepped to it, or slewed.
@@ -277,8 +277,7 @@ time_now :: fn(service : ptr[Clock]) -> i64? {
 
 /**
  * Set the clock forward to a floor, if it's behind it: the page, and the real-time clock, which is logged if it won't
- * take
- * it.
+ * take it.
  *
  * @param service The clock service's state.
  * @param floor The floor, in seconds since 1970 UTC; 0 for none, which changes nothing.

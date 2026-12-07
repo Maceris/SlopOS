@@ -59,10 +59,10 @@ Scheduler :: struct {
  * order, restricted to the CPUs the share names; one that can't be made is logged, and its service gets the default.
  * Then the program serves BudgetFor requests until the system stops.
  *
- * @param log The debug log it writes its lines to: the budgets made, and each that couldn't be. Without one, it
- *     writes nothing.
- * @param cpu_budget The root CPU budget, from the root task, which every budget is split off; kept for the
- *     program's life.
+ * @param log The debug log it writes its lines to: the budgets made, and each that couldn't be. Without one, it writes
+ *     nothing.
+ * @param cpu_budget The root CPU budget, from the root task, which every budget is split off; kept for the program's
+ *     life.
  * @param clients The listener new clients' connections arrive on, from the root task; it's served as a client, its
  *     Connects each adding a client, up to service_kit's MAX_CLIENTS at once.
  * @param system The system configuration, the boot set's, from the root task; it's copied out and checked again, the

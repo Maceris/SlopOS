@@ -10,8 +10,7 @@ import kernel_entry from "../../kernel/entry"
  * vector, through x86_64.entry_points, and one for SYSCALL. Their generated code saves the
  * interrupted code's registers in a RegisterFrame, with swapgs first when it was in user mode.
  * These find the CPU through the gs base, load its carrier block with stack_limit set for the
- * stack they run on, push its context, and decode the cause into kernel_entry's portable
- * arguments.
+ * stack they run on, push its context, and decode the cause into kernel_entry's portable arguments.
  *
  * Every vector runs on an IST stack: the kernel stack's own slot for most, so an entry from idle
  * starts again at its top, and stacks of their own for the critical events, which can arrive

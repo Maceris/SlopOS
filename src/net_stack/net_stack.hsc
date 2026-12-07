@@ -208,8 +208,7 @@ NeighbourState :: enum {
 }
 
 /**
- * An IP packet waiting for its next hop's MAC address (send_to_hop), from its IP header; length 0 when the slot's
- * free.
+ * An IP packet waiting for its next hop's MAC address (send_to_hop), from its IP header; length 0 when the slot's free.
  */
 Held :: struct {
     bytes : u8[MAX_FRAME],

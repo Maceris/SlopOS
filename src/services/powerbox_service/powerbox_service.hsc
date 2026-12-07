@@ -626,8 +626,7 @@ ask :: fn(
  * @param connect What it would connect to.
  * @param listen What it would listen on.
  * @return The answer now: Busy, or Refused without a network connection to give from, or with rules past MAX_RULES;
- *     null
- *     once it's asked, to be answered when the user has.
+ *     null once it's asked, to be answered when the user has.
  */
 ask_network :: fn(
     box : ptr[mut Box],

@@ -61,8 +61,7 @@ Space :: struct {
 
 /**
  * Make a kernel table with nothing mapped, in a zeroed buffer standing in for physical memory: its root the first
- * frame,
- * its kernel half's tables the next.
+ * frame, its kernel half's tables the next.
  *
  * @param t The test's state, which a failure is recorded in.
  * @return The table and its memory, which the caller frees with free_space; Error if the buffer couldn't be allocated,

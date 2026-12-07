@@ -1926,8 +1926,8 @@ start_normal :: fn(driver : ptr[Driver], device : ptr[Device], endpoint : ptr[mu
  * @param value Its wValue.
  * @param where Its wIndex.
  * @param length Its wLength, at most 2048.
- * @return The bytes its data stage moved; null if it failed, stalled or didn't end within COMMAND_WAIT, a stall's
- *     halt reset.
+ * @return The bytes its data stage moved; null if it failed, stalled or didn't end within COMMAND_WAIT, a stall's halt
+ *     reset.
  */
 own_control :: fn(
     driver : ptr[mut Driver],

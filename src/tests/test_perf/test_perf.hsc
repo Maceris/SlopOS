@@ -167,8 +167,7 @@ ipc_round_trip_is_measured #test :: fn(t : ptr[mut testing.T]) -> testing.Outcom
  * @param t The test's state, which a failed round trip is recorded in.
  * @param end The measuring thread's end.
  * @param port The port end is bound to for Readable.
- * @param value Any value, sent as one 8-byte message; the round's index, so an echo of an earlier round doesn't
- *     match.
+ * @param value Any value, sent as one 8-byte message; the round's index, so an echo of an earlier round doesn't match.
  * @return Ok once the answer came back as value; Error(Failed), recorded, if writing failed, reading failed other than
  *     finding nothing, or the answer wasn't value.
  */

@@ -285,8 +285,8 @@ take_block :: fn(allocator : ptr[mut FrameAllocator], order : u64) -> Result[boo
  * @param allocator The frame allocator; its lock is taken, so the caller mustn't hold it, and a pass through its Frame
  *     fault point is counted.
  * @param order The block's order, 0 to MAX_ORDER; larger stops the kernel with an assertion.
- * @param limit The physical address the block may end at, at most (one past its last byte), or 0 for no limit, which
- *     is allocate.
+ * @param limit The physical address the block may end at, at most (one past its last byte), or 0 for no limit, which is
+ *     allocate.
  * @return The physical address of the block's first frame, aligned to the block's size. The caller owns the block until
  *     it frees it with free and the same order. Its contents are whatever was there before.
  * @error OutOfMemory No free block that big ends low enough, or fault injection failed the Frame point.

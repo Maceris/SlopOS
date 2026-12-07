@@ -40,8 +40,8 @@ before_device_write :: fn() {
  *
  * @param memory The device memory, such as a BAR or configuration space the driver was given, which stays the
  *     caller's; it's mapped whole, from its start.
- * @return The address it's mapped at, or null if its size couldn't be read, the free range hasn't room, or the
- *     mapping failed.
+ * @return The address it's mapped at, or null if its size couldn't be read, the free range hasn't room, or the mapping
+ *     failed.
  */
 map_device :: fn(memory : slop_os.Memory) -> uintptr? {
     block :: slop_os.startup_block()

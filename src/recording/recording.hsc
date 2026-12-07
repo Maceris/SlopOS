@@ -181,10 +181,8 @@ call_shapes :: fn() -> CallShape[] {
 is_answered :: fn(name : string) -> bool {
     /*
      * Those that make them run again; so does staging handles to send, which moves them out of the program's table as
-     * it
-     * did when recorded, so the handles it's given later are numbered as they were. Nothing staged goes anywhere
-     * without
-     * the write, which is answered
+     * it did when recorded, so the handles it's given later are numbered as they were. Nothing staged goes anywhere
+     * without the write, which is answered
      */
     if name == "channel_create" || name == "port_create" || name == "channel_send_handles" {
         return false

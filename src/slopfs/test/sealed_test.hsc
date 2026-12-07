@@ -118,8 +118,8 @@ sealed_disk :: fn(t : ptr[mut testing.T], cipher : slopfs.Cipher) -> Result[Seal
  *
  * @param t The test's state, which a failure is recorded in.
  * @param made The disk, formatted, and its cipher; the rest is set here.
- * @return Ok if it's all done, the container unmounted; Error(Failed), the failure recorded, if not, the container
- *     left mounted.
+ * @return Ok if it's all done, the container unmounted; Error(Failed), the failure recorded, if not, the container left
+ *     mounted.
  */
 seal :: fn(t : ptr[mut testing.T], made : ptr[mut Sealed]) -> testing.Outcome {
     mounting :: slopfs.mount(made.device)

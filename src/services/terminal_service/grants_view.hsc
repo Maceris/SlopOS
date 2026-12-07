@@ -206,8 +206,8 @@ draw_grants :: fn(service : ptr[mut Service]) {
  * @param end The directory connection, which stays the caller's.
  * @param port A port for end, the caller's, which the answer is waited on.
  * @param out The request, built by the caller; handles in it move to the server once it's sent.
- * @param into Where the answer's message is received; its items, such as names, stay readable there until into is
- *     used again.
+ * @param into Where the answer's message is received; its items, such as names, stay readable there until into is used
+ *     again.
  * @return The answer; Unsupported also when the request couldn't be sent or the connection failed.
  */
 ask_home :: fn(

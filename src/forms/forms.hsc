@@ -277,8 +277,7 @@ add_argument :: fn(line : ptr[mut u8[..]], value : u8[]) {
 /**
  * Tell whether a value is a word the shell reads bare, as a number or a path is: only ASCII letters, digits and
  * _ . / : + @ -, not starting with --, and not a keyword, alone or ahead of a dot (or.txt reads as or). Anything else
- * is
- * quoted, which the shell reads as text whatever it holds, so a value can't start a comment (#), make the line a try
+ * is quoted, which the shell reads as text whatever it holds, so a value can't start a comment (#), make the line a try
  * (?), or end the word for something after it.
  *
  * @param value The value's bytes.

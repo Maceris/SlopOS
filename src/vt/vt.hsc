@@ -213,8 +213,7 @@ append_margins :: fn(out : ptr[mut text_buffer.TextBuffer], first : u16, last : 
  * @param out The text appended to.
  * @param first The first row moved, from 0.
  * @param last The last row moved, from 0, included.
- * @param lines How many rows they're moved up, or down when negative. 0 is sent as SU's 0, which a terminal takes as
- *     1.
+ * @param lines How many rows they're moved up, or down when negative. 0 is sent as SU's 0, which a terminal takes as 1.
  */
 append_scroll :: fn(out : ptr[mut text_buffer.TextBuffer], first : u16, last : u16, lines : i16) {
     append_margins(out, first, last)
@@ -464,8 +463,8 @@ ground :: fn(decoder : ptr[mut Decoder], byte : u8, decoded : ptr[mut Decoded]) 
  *
  * In a paste, every byte but ESC is pasted text. Otherwise CR, or an LF not right after one, is Enter typing a line
  * feed; DEL and BS are Backspace; Tab types a tab; ETX is an Interrupt; other C0 bytes are Ctrl and a letter, or
- * nothing; ASCII types itself; and a UTF-8 code point's bytes are gathered to type it. A byte that can't start UTF-8
- * is dropped.
+ * nothing; ASCII types itself; and a UTF-8 code point's bytes are gathered to type it. A byte that can't start UTF-8 is
+ * dropped.
  *
  * @param decoder The decoder, in Ground: after_return is set by a CR and cleared by anything else, an ESC moves it to
  *     Escape, a UTF-8 lead byte starts gathering a code point in partial, and while pasting the byte goes to the

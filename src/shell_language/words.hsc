@@ -8,8 +8,8 @@ package shell_language
 TYPE_NAMES :: string.["int", "size", "duration", "bool", "string", "path", "list", "record"]
 
 /**
- * Read a bare word as a parameter's type: a number, a size or a duration as they're written in expressions, a bool,
- * or text.
+ * Read a bare word as a parameter's type: a number, a size or a duration as they're written in expressions, a bool, or
+ * text.
  *
  * @param type The type's name, "" for any; for any, string, list and record the word is text, and for path a path.
  * @param word The word, as written.

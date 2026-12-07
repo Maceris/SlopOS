@@ -37,17 +37,16 @@ Request :: union {
     Set(i64),
     /**
      * Keep the time in this directory, which moves to the clock service: the time saved there is read, and the clock
-     * set
-     * forward to it if it's later; the time's saved there now, every SAVE_MINUTES, after each Set, and as the service
-     * stops. Answered with Done, or Refused if the directory can't be used; a Keep replaces the one before.
+     * set forward to it if it's later; the time's saved there now, every SAVE_MINUTES, after each Set, and as the
+     * service stops. Answered with Done, or Refused if the directory can't be used; a Keep replaces the one before.
      */
     Keep(os.Channel[dir.Dir]),
     /**
      * Keep the time from an NTS server (RFC 8915): its NTS-KE server's name, a network connection allowing it and the
-     * NTP
-     * server it names, and the trust store its certificate's checked against, all of which move to the clock service.
-     * The clock's stepped to its time, or slewed to it, now and every so often. Answered with Done once it's taken,
-     * before the first exchange; or Refused, if the name's empty or too long. A Synchronize replaces the one before.
+     * NTP server it names, and the trust store its certificate's checked against, all of which move to the clock
+     * service. The clock's stepped to its time, or slewed to it, now and every so often. Answered with Done once it's
+     * taken, before the first exchange; or Refused, if the name's empty or too long. A Synchronize replaces the one
+     * before.
      */
     Synchronize(Synchronizing),
     /**
@@ -88,8 +87,7 @@ Response :: union {
  *
  * @param request The request, which isn't changed.
  * @return True for Set, which sets the time to the same time again, which has moved on since, and Connect; false for
- *     Keep
- *     and Synchronize, whose channels move.
+ *     Keep and Synchronize, whose channels move.
  */
 is_idempotent :: fn(request : ptr[Request]) -> bool {
     return match request^ {
@@ -170,8 +168,8 @@ keep :: fn(end : slop_os.Channel, port : slop_os.Port, directory : os.Channel[di
  * @param end A connection to the clock service, kept by the caller.
  * @param port A port bound to end, waited on for the answer and while end's ring is full.
  * @param server The NTS-KE server's name.
- * @param connection The network connection to reach it with, which moves to the clock service even if the request
- *     isn't answered.
+ * @param connection The network connection to reach it with, which moves to the clock service even if the request isn't
+ *     answered.
  * @param trust The trust store, which moves too.
  * @return True if the clock service took it; false if it refused, or the request couldn't be sent, or the connection's
  *     gone.

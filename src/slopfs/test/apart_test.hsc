@@ -64,8 +64,8 @@ Apart :: struct {
  *
  * @param container The container, which has to outlive what's made; the volume is closed in it first.
  * @param id The volume to take out, whose record has to be there; it's closed in the container if it's open.
- * @return What's made, the caller's to free with free_apart; null if the volume's record or memory for it couldn't
- *     be had.
+ * @return What's made, the caller's to free with free_apart; null if the volume's record or memory for it couldn't be
+ *     had.
  */
 apart :: fn(container #escaping : ptr[mut slopfs.Container], id : u64) -> ptr[mut Apart]? {
     record :: slopfs.volume_record(container, id) or_return null

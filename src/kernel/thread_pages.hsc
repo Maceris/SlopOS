@@ -47,8 +47,7 @@ running_fiber_of :: fn(kernel : ptr[mut Kernel], thread : ptr[Thread]) -> u64 {
  * Put a thread on the CPU budget its per-thread page binds it to, if the binding changed since it was last resolved:
  * the budget the handle names, if it's a CPU budget's with RIGHT_CPU_BUDGET_BIND in the thread's process's table, and
  * otherwise, or for 0, its process's own. A binding that's the same as last time changes nothing, so
- * thread_use_cpu_budget
- * holds until the page's changes.
+ * thread_use_cpu_budget holds until the page's changes.
  *
  * @param kernel The kernel, whose cpu_budgets_lock set_thread_budget takes. Called from schedule, on the thread's
  *     CPU, with no lock held.

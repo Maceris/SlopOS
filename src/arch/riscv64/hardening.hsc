@@ -155,8 +155,7 @@ has_user_shadow_stacks :: fn() -> bool {
  * (SENVCFG_CACHE_BLOCKS), which return_to_user writes, and user mode's ssp, which the return puts back
  * (riscv64.TrapScratch).
  *
- * @param landing_pads Whether its indirect branches must land on landing pads; taken only where the harts have
- *     Zicfilp.
+ * @param landing_pads Whether its indirect branches must land on landing pads; taken only where the harts have Zicfilp.
  * @param shadow_stack Its shadow-stack pointer, its latest entry; 0 for none, which leaves its SSE off.
  */
 load_user_control_flow :: fn(landing_pads : bool, shadow_stack : u64) {

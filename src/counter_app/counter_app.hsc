@@ -27,8 +27,7 @@ STOP_KEY : u64 : 1
  * Run the counter once: count the run in the data directory, say so in the log, then wait until asked to stop.
  *
  * The count is read from the file count in data, as decimal digits, 0 if there's no such file or it doesn't start
- * with a digit; step is added, and the new count written back before it's logged as "run <count>, version
- * <version>".
+ * with a digit; step is added, and the new count written back before it's logged as "run <count>, version <version>".
  *
  * @param data The installation's data directory, whose end the run takes over: it's closed when the run ends, or
  *     when the directory can't be opened.

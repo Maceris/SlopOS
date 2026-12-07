@@ -26,8 +26,8 @@ import network from "std:os/slop_os/network"
 import tcp_stream from "std:os/slop_os/tcp_stream"
 
 /*
- * The constants of sys/socket.h, netinet/in.h, poll.h and netdb.h this reads, with Linux's values, as the headers
- * have them.
+ * The constants of sys/socket.h, netinet/in.h, poll.h and netdb.h this reads, with Linux's values, as the headers have
+ * them.
  */
 AF_UNSPEC   : i32 : 0
 AF_INET     : i32 : 2

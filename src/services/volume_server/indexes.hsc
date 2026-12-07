@@ -40,8 +40,8 @@ root_refusal :: fn(server : ptr[Server], index : usize) -> files.FileError? {
  * Answer a DeclareIndex: the index declared and built, durable with the volume's next commit.
  *
  * It's built from every file of its type in this request (slopfs.declare_index), however many there are; the live
- * queries of its type then begin again (indexes_changed), as a file not holding its field drops out of the type's
- * other indexes.
+ * queries of its type then begin again (indexes_changed), as a file not holding its field drops out of the type's other
+ * indexes.
  *
  * @param server The server, whose volume's tree takes the index.
  * @param index The asking connection's slot; one that may not (root_refusal) is refused.
@@ -115,8 +115,8 @@ dropped :: fn(server : ptr[mut Server], index : usize, number : u32) -> dir.Resp
  * Answer an Indexes: the volume's index at or after a cursor.
  *
  * @param server The server, whose volume is only read.
- * @param index The asking connection's slot, any dir connection's; a transaction's is answered Unsupported before
- *     it's asked.
+ * @param index The asking connection's slot, any dir connection's; a transaction's is answered Unsupported before it's
+ *     asked.
  * @param cursor The least number the index may have: 0 for the first, or the last answer's next.
  * @param out The answer being built, which the field's name is appended to.
  * @return IndexListed, its next the number after it; End past the last; Failed with ReadOnly for a slot that isn't a

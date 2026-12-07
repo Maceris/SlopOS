@@ -32,8 +32,8 @@ Shown :: struct {
  * @param text The text the cluster is in.
  * @param at Where the cluster starts, a byte index into text.
  * @param end Where it ends, as std's unicode grapheme_end gives it; not before at.
- * @return True if the cluster starts with LF or CR and has at most 2 bytes, false otherwise, or when at is past
- *     text's end.
+ * @return True if the cluster starts with LF or CR and has at most 2 bytes, false otherwise, or when at is past text's
+ *     end.
  */
 is_line_break :: fn(text : u8[], at : usize, end : usize) -> bool {
     return at < text.count && (text[at] == 0x0a || text[at] == 0x0d) && end - at <= 2

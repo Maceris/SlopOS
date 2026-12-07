@@ -70,8 +70,7 @@ RegisteredIommu :: struct {
 }
 
 /**
- * A range of requester IDs behind one IOMMU: count of them from first (slop_os.device_address), as streams from
- * stream.
+ * A range of requester IDs behind one IOMMU: count of them from first (slop_os.device_address), as streams from stream.
  */
 IommuScope :: struct {
     /** The IOMMU's number, its index in kernel.iommus. */
@@ -259,8 +258,8 @@ kind_name :: fn(kind : iommu_interface.IommuKind) -> string {
  * Find the IOMMU interface's kind for a kind a system call names.
  *
  * @param kind A slop_os.IommuKind, as a call's raw value.
- * @return The interface's kind, or null for a value that's no kind; whether the kernel can drive it is found when
- *     it's identified.
+ * @return The interface's kind, or null for a value that's no kind; whether the kernel can drive it is found when it's
+ *     identified.
  */
 iommu_kind :: fn(kind : u32) -> iommu_interface.IommuKind? {
     if kind == cast[u32](slop_os.IommuKind.VtD) {

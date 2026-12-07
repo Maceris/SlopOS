@@ -811,8 +811,7 @@ info_of :: fn(out : ptr[mut os.Outgoing], kind : files.Kind, size : u64, name : 
 /**
  * Say what FAT's file system does: it ignores case.
  *
- * @return Always ignores_case true, and the rest false: no atomic Replace, transactions, snapshots or change
- *     cursors.
+ * @return Always ignores_case true, and the rest false: no atomic Replace, transactions, snapshots or change cursors.
  */
 features :: fn() -> files.Features {
     return files.Features.{ignores_case = true}

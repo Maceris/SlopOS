@@ -1,9 +1,8 @@
 /**
  * connect: open a TCP connection, send a message, and show what comes back until the other end finishes
- * (decisions/0188,
- * 13c). It reaches the network through the session's connection, which allows public addresses; for an address it
- * doesn't allow, as a private one, it asks the powerbox for a connection to that address and port, which the user
- * allows, or doesn't, on the trusted path.
+ * (decisions/0188, 13c). It reaches the network through the session's connection, which allows public addresses; for an
+ * address it doesn't allow, as a private one, it asks the powerbox for a connection to that address and port, which the
+ * user allows, or doesn't, on the trusted path.
  *
  *     connect 93.184.215.14 7 "hello"
  */

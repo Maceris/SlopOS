@@ -548,9 +548,8 @@ converted :: fn(
     }
     /*
      * ToDecimalString: an integer's digits, a buffer's bytes' separated by commas, at most DECIMAL_STRING_BYTES.
-     * Written
-     * in the evaluation's arena, not on the stack: this is reached from nested terms, many levels deep, and a buffer
-     * this size in each level's frame ran the stack out
+     * Written in the evaluation's arena, not on the stack: this is reached from nested terms, many levels deep, and a
+     * buffer this size in each level's frame ran the stack out
      */
     most :: match value {
         case Integer(_) => cast[usize](20)

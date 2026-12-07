@@ -11,8 +11,7 @@ import kernel_entry from "../../kernel/entry"
 
 /*
  * Interrupts (decisions/0199, R4): the device tree's PLIC, or the AIA, an IMSIC with an interrupt file for each hart
- * and
- * an APLIC in MSI mode in front of the wired lines. The timer is Sstc's (timer.hsc).
+ * and an APLIC in MSI mode in front of the wired lines. The timer is Sstc's (timer.hsc).
  *
  * With the AIA every interrupt is a message: the kernel's device interrupt IDs are each hart's IMSIC identities, which
  * MSIs and the APLIC's lines name directly, and IPIs are identities written to the target's file. With the PLIC the IDs
@@ -22,8 +21,7 @@ import kernel_entry from "../../kernel/entry"
  * SPEC: RISC-V Platform-Level Interrupt Controller Specification 1.0.0 (priorities, enables, threshold, claim and
  * complete); The RISC-V Advanced Interrupt Architecture 1.0, chapters 3 (IMSIC: the interrupt files, eidelivery,
  * eithreshold, eie, stopei) and 4 (APLIC: domaincfg, sourcecfg, setipnum, setienum, clrienum, target in MSI mode);
- * RISC-V
- * Supervisor Binary Interface Specification 2.0, §5 (IPI); the Linux kernel's devicetree bindings for
+ * RISC-V Supervisor Binary Interface Specification 2.0, §5 (IPI); the Linux kernel's devicetree bindings for
  * sifive,plic-1.0.0, riscv,imsics and riscv,aplic.
  */
 
@@ -161,8 +159,7 @@ init_controller :: fn(system : ptr[mut ArchSystem], tree : ptr[devicetree.Tree])
 
 /**
  * Find the IMSIC with supervisor interrupt files, among the device tree's riscv,imsics nodes, and the APLIC sending to
- * it,
- * and map both.
+ * it, and map both.
  *
  * @param system The shared state, whose harts, imsic_ids, aplic and aplic_physical are set when this succeeds.
  * @param tree The device tree, open.
@@ -463,8 +460,7 @@ interrupt_source :: fn(cause : u64) -> kernel_entry.InterruptSource {
 
 /**
  * Take one of the IPIs the SBI raised on the calling hart: sip.SSIP cleared, the lowest kind of those waiting taken,
- * and
- * SSIP raised again if others still wait, so each comes as an interrupt of its own.
+ * and SSIP raised again if others still wait, so each comes as an interrupt of its own.
  *
  * @param cpu The calling hart's state, whose ipis are taken from.
  * @return The IPI's kind; Spurious if none was waiting.

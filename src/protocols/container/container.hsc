@@ -417,8 +417,8 @@ is_idempotent :: fn(request : ptr[Request]) -> bool {
  * Make a new connection to a container service: a channel for the protocol, one end sent to it in a Connect, as
  * entropy.connect does.
  *
- * It doesn't wait: the service takes the end when it next serves its listener, which the caller learns of only by
- * using it.
+ * It doesn't wait: the service takes the end when it next serves its listener, which the caller learns of only by using
+ * it.
  *
  * @param end The service's listener, or any connection to it, kept by the caller.
  * @param port A port bound to end, waited on while end's ring is full.

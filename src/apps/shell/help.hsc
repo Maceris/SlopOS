@@ -122,8 +122,8 @@ builtin_named :: fn(name : string) -> Builtin? {
 /**
  * List the names of the programs the shell can run, asking the session manager once, and keeping them after.
  *
- * @param shell The shell, whose programs connection is asked the first time, a name at a time, and whose names keep
- *     the answer.
+ * @param shell The shell, whose programs connection is asked the first time, a name at a time, and whose names keep the
+ *     answer.
  * @return The names, in the bundle store's boot root's order, the shell's own; empty without a programs connection,
  *     or if it couldn't be asked. One that couldn't be asked is asked again next time.
  */
@@ -358,8 +358,8 @@ help_script :: fn(shell : ptr[mut Shell], name : string, parameters : ptr[Node][
  * @param shell The shell, whose terminal it's written on.
  * @param name The name, written first.
  * @param text What it is, after it; nothing after the name for empty text.
- * @param column How wide the name's column is, in bytes; 0 for the text two spaces after the name. The line's cut at
- *     1 KiB.
+ * @param column How wide the name's column is, in bytes; 0 for the text two spaces after the name. The line's cut at 1
+ *     KiB.
  */
 say_described :: fn(shell : ptr[mut Shell], name : string, text : string, column : usize) {
     storage : u8[1024]

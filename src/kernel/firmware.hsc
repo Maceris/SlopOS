@@ -295,8 +295,7 @@ add_sdt :: fn(kernel : ptr[mut Kernel], found : ptr[mut FoundTables], physical :
 }
 
 /**
- * Add a table to those found, unless one at its address is there already; with no room left, it's logged and left
- * out.
+ * Add a table to those found, unless one at its address is there already; with no room left, it's logged and left out.
  *
  * @param found Where it's added.
  * @param signature The table's four-byte signature as its header holds it, or a made-up one ("RSDP", "DTB ") for those

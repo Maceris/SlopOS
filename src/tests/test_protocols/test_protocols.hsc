@@ -372,9 +372,8 @@ main :: fn(
 
 /**
  * A request that isn't the protocol ends its connection (decisions/0177): the process manager, given a message too
- * short
- * to have a tag on a connection of its own, closes it, so the client's wait for an answer ends with the peer closed
- * rather than going on for good; and it serves its other clients still.
+ * short to have a tag on a connection of its own, closes it, so the client's wait for an answer ends with the peer
+ * closed rather than going on for good; and it serves its other clients still.
  */
 a_broken_request_ends_its_connection #test :: fn(t : ptr[mut testing.T]) -> testing.Outcome {
     given :: test_kit.given(t, Given)?
@@ -525,8 +524,8 @@ refused :: fn(
 }
 
 /**
- * Send a Carry made by hand whose data is count u64s at start, with 64 bytes of room after its fixed part, and
- * receive it.
+ * Send a Carry made by hand whose data is count u64s at start, with 64 bytes of room after its fixed part, and receive
+ * it.
  *
  * @param end The Probe channel's end the message is sent on, kept open; it's sent with no handles.
  * @param sender_port A port end is bound to, which the send waits on if the ring is full.

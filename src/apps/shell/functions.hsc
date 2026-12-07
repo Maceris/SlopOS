@@ -11,8 +11,8 @@ import shell_language as language from "../../shell_language"
  * Shell functions, errors as values, and the shell's directory (decisions/0171). A function is local to the session:
  * its parameters are matched as a program's are, by position and --name, and a bare word is read by the parameter's
  * type; its body runs in a scope of its own, its last statement's value or a return's its result. An error a
- * statement of its body meets is fatal unless the statement has ?, which makes it the function's own, for its caller
- * to handle.
+ * statement of its body meets is fatal unless the statement has ?, which makes it the function's own, for its caller to
+ * handle.
  */
 
 /** How deep calls of shell functions go before the shell says so. */

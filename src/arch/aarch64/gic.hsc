@@ -188,8 +188,8 @@ wait_for_distributor :: fn(base : uintptr) {
  * Set up the calling CPU's GIC: its redistributor awake, with its SGIs and the timers' PPIs in group 1, enabled,
  * every other PPI disabled; then its CPU interface on, letting every interrupt's priority through.
  *
- * Without a redistributor for the CPU, only the CPU interface is set up. Waking the redistributor spins without
- * a timeout.
+ * Without a redistributor for the CPU, only the CPU interface is set up. Waking the redistributor spins without a
+ * timeout.
  *
  * @param system The shared state, with the redistributor region and the timers' interrupt IDs.
  * @param cpu The calling CPU's state, whose mpidr is set; its redistributor is set here, 0 if none was found.
@@ -637,8 +637,8 @@ test_device :: fn() -> arch_interface.TestDevice {
  * Start or stop the test device (arch_interface.test_device_interrupts).
  *
  * While it's on, its line is pended through the distributor about a thousand times a second, by the generic
- * timer's physical timer on the CPU that started it, which the kernel doesn't use otherwise (its own is the
- * virtual timer).
+ * timer's physical timer on the CPU that started it, which the kernel doesn't use otherwise (its own is the virtual
+ * timer).
  *
  * @param on True to start it, arming the calling CPU's physical timer; false to stop it, disarming the timer, so
  *     it should be called on the CPU that started it.

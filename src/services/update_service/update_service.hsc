@@ -74,8 +74,8 @@ Service :: struct {
  *
  * @param esp The ESP's root directory, whose boot directory only this service writes.
  * @param updates The system volume's updates directory, where an update is staged as pending.
- * @param store A connection to the bundle store, which a staged update's kernel and boot set, and substitutes, are
- *     read from.
+ * @param store A connection to the bundle store, which a staged update's kernel and boot set, and substitutes, are read
+ *     from.
  * @param clients The listener the supervisor's connection arrives on.
  * @return 99 without the memory for its state, 1 if its port couldn't be made, 2 if esp couldn't be connected to and
  *     opened as a directory, 3 if updates couldn't be opened as one, 4 if a port for store couldn't be made, and 5 if

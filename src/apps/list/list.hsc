@@ -54,8 +54,7 @@ ListError :: union {
  * @param path The directory to list, beneath here; without it, here itself.
  * @param all Whether to list the entries whose names start with a dot too, which are left out without it.
  * @param output Where the entries go: the shell, to show them, or what comes after it in a pipeline. Without it,
- *     they're
- *     only counted.
+ *     they're only counted.
  * @return How many entries it listed.
  * @error NotFound There's nothing at that path; list a directory that's there.
  * @error NotADirectory That's a file; list the directory it's in.

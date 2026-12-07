@@ -183,8 +183,7 @@ structure_regions :: fn(volume : ptr[fat.Volume]) -> u64[8] {
  * @param t The test's state, which a failure is recorded in.
  * @param image The stand-in disk, formatted; its undoing is set during the rounds and cleared after.
  * @param device The device over the image.
- * @return Ok once the rounds have run; Error(Failed), the failure recorded, if the volume to damage couldn't be set
- *     up.
+ * @return Ok once the rounds have run; Error(Failed), the failure recorded, if the volume to damage couldn't be set up.
  */
 check_fuzz :: fn(t : ptr[mut testing.T], image : ptr[mut Image], device : fat.Device) -> testing.Outcome {
     mounting :: fat.mount(device)

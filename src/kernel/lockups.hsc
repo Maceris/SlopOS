@@ -17,9 +17,8 @@ import runtime from "base:runtime"
  * Lockup detection (decisions/0183, 12a, design/lessons.md §6.2): each CPU's tick notes when it ticked, and checks
  * every other CPU did within LOCKUP_SECONDS, but those idle without ticking. One that didn't is stuck, as with
  * interrupts off in a loop: it's sent an NMI (x86-64's, or AArch64's pseudo-NMI through the GIC's priorities,
- * decisions/
- * 0185), which notes where it was, its registers, and its stack as its frame pointers chain it; and the kernel stops
- * with Lockup, the report logged as fatal, which the panic record keeps for the next boot.
+ * decisions/0185), which notes where it was, its registers, and its stack as its frame pointers chain it; and the
+ * kernel stops with Lockup, the report logged as fatal, which the panic record keeps for the next boot.
  */
 
 /** How long a CPU may go without ticking, while it isn't idle, before it's taken as stuck. */

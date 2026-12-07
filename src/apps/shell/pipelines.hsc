@@ -128,8 +128,8 @@ run_programs :: fn(shell : ptr[mut Shell], trees : ptr[Node][], given #escaping 
  * Start programs together, each one's output to the next one's input, and write what's given for the first.
  *
  * Each is prepared, and their inputs and outputs checked, before any starts; then they're started in order, each
- * watched under keys of their own, from the shell's next_key, and what's given is written, without waiting for it to
- * be read.
+ * watched under keys of their own, from the shell's next_key, and what's given is written, without waiting for it to be
+ * read.
  *
  * It fails, giving back what it made and waiting for any that started, if there are more than MAX_PROGRAMS, a program
  * can't be prepared or started, one reads from a pipeline and has nothing before it or takes nothing and has, one
@@ -492,8 +492,8 @@ same_hash :: fn(a : u8[32], b : u8[32]) -> bool {
  * Every item is encoded before anything's written; then the writer is opened on the Running's into, without waiting
  * for the program's answer, the records put, and the stream ended without waiting.
  *
- * It fails if the program has no input, an item can't be written as its input's type, or the stream can't be opened
- * or written.
+ * It fails if the program has no input, an item can't be written as its input's type, or the stream can't be opened or
+ * written.
  *
  * @param running The programs, whose into the writer is opened on and kept in writer, for end_running to close.
  * @param call The first program's call, started.
@@ -753,8 +753,8 @@ items_of :: fn(given #escaping : Value) -> ptr[mut ValueList] {
 }
 
 /**
- * Evaluate an expression for one item, in a scope of its own: a record's fields bound as names, and the item itself
- * as it.
+ * Evaluate an expression for one item, in a scope of its own: a record's fields bound as names, and the item itself as
+ * it.
  *
  * @param shell The shell, whose scope the item's is in while it's evaluated, and is again after.
  * @param item The item, kept by the scope.

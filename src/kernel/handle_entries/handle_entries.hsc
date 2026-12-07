@@ -1,7 +1,7 @@
 /*
  * A handle table's entry and its tag (decisions/0008, 0010, 0187): what the kernel's handle tables (handles.hsc) hold,
- * and how an entry is filled, read and emptied. A package of its own, so a hosted test checks its reads under the
- * model checker.
+ * and how an entry is filled, read and emptied. A package of its own, so a hosted test checks its reads under the model
+ * checker.
  *
  * An entry is filled and emptied by whoever holds its table's lock, and read without it: a read takes the tag, then the
  * entry's fields, then the tag again, and goes again if the tag changed, so what it gives belongs together. The fields

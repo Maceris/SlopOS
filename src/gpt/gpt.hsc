@@ -401,8 +401,7 @@ NewPartition :: struct {
     /** The partition's own GUID. */
     unique_guid : Guid,
     /**
-     * The name, ASCII: each byte becomes one UTF-16 unit, so other UTF-8 is mangled. Bytes past NAME_UNITS are
-     * dropped.
+     * The name, ASCII: each byte becomes one UTF-16 unit, so other UTF-8 is mangled. Bytes past NAME_UNITS are dropped.
      */
     name : string,
 }

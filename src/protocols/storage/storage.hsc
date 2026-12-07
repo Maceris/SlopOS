@@ -176,8 +176,8 @@ Request :: union {
     /**
      * Give an encrypted volume being served a new volume key, wrapped by a new passphrase (decisions/0181's F5): the
      * old passphrase opens it no more, and what was written before is sealed again in the background. Answered with
-     * Rotated and the new generation, NotEncrypted, NoVolume for one not being served, Locked before it's unlocked,
-     * or Failed.
+     * Rotated and the new generation, NotEncrypted, NoVolume for one not being served, Locked before it's unlocked, or
+     * Failed.
      */
     Rekey(VolumeRekeyed),
     /**
@@ -231,15 +231,13 @@ Response :: union {
     /** OpenFiles', OpenVolume's or CreateVolume's answer: a connection to the root, which moves to the client. */
     OpenedFiles(os.Channel[dir.Dir]),
     /**
-     * OpenVolume's answer for a snapshot (roadmap 8e): a connection to its root, read only, which moves to the
-     * client.
+     * OpenVolume's answer for a snapshot (roadmap 8e): a connection to its root, read only, which moves to the client.
      */
     OpenedReadOnlyFiles(os.Channel[read_only_dir.ReadOnlyDir]),
     /** The answer when there's no partition at the index given, or none of the kind asked about there. */
     NoPartition,
     /**
-     * OpenFiles' answer when the partition isn't one of a kind that holds files, or its FAT server couldn't be
-     * started.
+     * OpenFiles' answer when the partition isn't one of a kind that holds files, or its FAT server couldn't be started.
      */
     NoFiles,
     /** The answer when there's no volume of that name, or, for Rotate, it isn't being served. */

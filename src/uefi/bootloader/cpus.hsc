@@ -419,8 +419,8 @@ import boot_protocol from "../../boot_protocol"
      * AArch64's: the CPUs from the device tree's cpu nodes, each started by PSCI's CPU_ON, through the conduit its psci
      * node names, at the trampoline, its mailbox's address in x0, at EL1 with its MMU off. The trampoline loads the
      * boot CPU's memory attributes, translation control, tables and system control, turning its MMU on, takes its
-     * stack, and waits on its mailbox as x86-64's does. Its words are its instructions, then the registers' values
-     * from DATA_AT.
+     * stack, and waits on its mailbox as x86-64's does. Its words are its instructions, then the registers' values from
+     * DATA_AT.
      */
 
     /**

@@ -555,8 +555,7 @@ use_tls :: fn(
 
 /**
  * Reach the TLS peer by each of its names: the RSA and P-256 ones reached, what's written echoed; the rest refused,
- * each
- * for its reason.
+ * each for its reason.
  *
  * @param service The connection to the network service, narrowed to QEMU's ranges.
  * @param anchors The trust anchors.

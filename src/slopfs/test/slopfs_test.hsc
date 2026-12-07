@@ -225,8 +225,7 @@ new_device :: fn() -> slopfs.Device? {
  * Make a disk of zeroed blocks in memory, as a device.
  *
  * @param blocks Its size in blocks.
- * @return The device, its context a Disk, the caller's to free with free_device; null without the memory for its
- *     bytes.
+ * @return The device, its context a Disk, the caller's to free with free_device; null without the memory for its bytes.
  */
 new_device_of :: fn(blocks : u64) -> slopfs.Device? {
     bytes, error :: runtime.new_array(u8, cast[usize](blocks * slopfs.BLOCK_BYTES))

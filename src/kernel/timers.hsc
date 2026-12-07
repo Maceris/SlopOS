@@ -18,8 +18,7 @@ import concurrency from "std:concurrency"
  * Timers (roadmap M5, knowledge/design/kernel.md §2, ipc.md §3): deadlines on each CPU, in a binary
  * min-heap of entries the things that time out keep themselves (a port's timer binding, a waiting
  * thread), so arming one allocates only when a heap grows. The CPU's timer is programmed for its next
- * tick or its earliest deadline, whichever comes first, so a deadline fires on time rather than at a
- * tick.
+ * tick or its earliest deadline, whichever comes first, so a deadline fires on time rather than at a tick.
  *
  * An entry is armed on the CPU that arms it, and can be cancelled from any CPU. Firing takes it off the
  * heap under the heap's lock, then acts on what it was for without the lock; whatever it was for may
@@ -301,8 +300,8 @@ sift_up :: fn(heap : ptr[mut TimerHeap], start : usize) {
 }
 
 /**
- * Move an entry away from the heap's root while a child's deadline is earlier than its own, updating each moved
- * entry's index.
+ * Move an entry away from the heap's root while a child's deadline is earlier than its own, updating each moved entry's
+ * index.
  *
  * @param heap The heap, whose lock the caller holds.
  * @param start The entry's index, below the heap's count.

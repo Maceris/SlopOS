@@ -515,8 +515,8 @@ types_match :: fn(implementation : type, interface : type) -> bool {
 }
 
 /**
- * Tell whether a type is an architecture's own: an empty struct, which arch_interface declares for each architecture
- * to define.
+ * Tell whether a type is an architecture's own: an empty struct, which arch_interface declares for each architecture to
+ * define.
  *
  * @param declared A type an interface package declares, as its PackageInfo's types list it.
  * @return True for a struct without members.
@@ -1103,8 +1103,7 @@ HARDWARE_FOLDERS :: string.[
 
 /**
  * Check that hardware structs have their layouts checked (decisions/0029, 0100): a #packed struct in a hardware
- * package is hardware's, and its package asserts its size, an #assert with size_of(Name) on a line of one of its
- * files.
+ * package is hardware's, and its package asserts its size, an #assert with size_of(Name) on a line of one of its files.
  *
  * Its files are read whole; one that can't be read is passed over.
  *

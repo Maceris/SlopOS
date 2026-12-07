@@ -802,9 +802,8 @@ say_location :: fn(
  * Say where a DWARF expression puts a value, as one word: "m:<register>:<offset>" in memory at a register's value plus
  * an offset ("m:f:<offset>" from the function's frame base), "r:<register>" in a register, "a:<address>" at an address
  * in the image, "c:<value>" a constant, or "n" where it isn't kept, or is kept in a way not read here. A value in
- * pieces
- * is "p:" and its pieces, "<bytes>=<where>" each, joined by commas, like "p:8=m:f:-88,8=n". Registers are DWARF's
- * numbers, and numbers are in decimal.
+ * pieces is "p:" and its pieces, "<bytes>=<where>" each, joined by commas, like "p:8=m:f:-88,8=n". Registers are
+ * DWARF's numbers, and numbers are in decimal.
  *
  * @param file The file.
  * @param at Where the expression starts.

@@ -1,20 +1,17 @@
 /**
  * The network service (decisions/0188): the system's network stack, over the first NIC's driver, through the net
  * protocol. It takes the interface, as 13a built, and runs the network layer (src/net_stack) on it, 13b: an IPv4
- * address
- * by DHCP, IPv6 addresses by SLAAC, each logged as it's had. Frames received go to the stack, and each slot is given
- * back; frames the stack queues go out through the send slots free, the rest waiting in the stack until one is; its
- * timers are one port timer, at its next deadline.
+ * address by DHCP, IPv6 addresses by SLAAC, each logged as it's had. Frames received go to the stack, and each slot is
+ * given back; frames the stack queues go out through the send slots free, the rest waiting in the stack until one is;
+ * its timers are one port timer, at its next deadline.
  *
  * Programs reach the network through it, 13c: its listener's connections speak the network protocol (std/os/slop_os's
  * network), whose Open, Listen and Udp give channels of their own (tcp_stream, tcp_listener, datagrams). A connection
  * made through the listener allows everything, as its holder, the session manager or a test, is given it to narrow;
  * Narrow makes one allowing less, and every Open, Listen, Udp and datagram is checked against its connection's policy.
- * A connection's
- * data is in the program's memory, which isn't mapped here but copied to and from through the kernel (memory_read and
- * memory_write), as the program owns it: a program that destroys it, closing it while data's still to send, ends its
- * own
- * connection rather than faulting the service (13f).
+ * A connection's data is in the program's memory, which isn't mapped here but copied to and from through the kernel
+ * (memory_read and memory_write), as the program owns it: a program that destroys it, closing it while data's still to
+ * send, ends its own connection rather than faulting the service (13f).
  *
  * Names are resolved by the stack's resolver, 13e (names.hsc): Resolve gives a name's addresses, and OpenName connects
  * to them as Happy Eyeballs does. Its DNS servers are DHCP's and routers', or dns=<address>:<port> on the kernel's

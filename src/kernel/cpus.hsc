@@ -137,8 +137,8 @@ cpu_started :: fn() #never_returns {
 }
 
 /**
- * Make a CPU's PerCpu and stacks, from the frame allocator, with its context and its carrier block pointing back at
- * the PerCpu.
+ * Make a CPU's PerCpu and stacks, from the frame allocator, with its context and its carrier block pointing back at the
+ * PerCpu.
  *
  * The PerCpu is recorded in kernel.per_cpus at index, with start_state CPU_WAITING. Its context has the kernel's
  * logger, heap allocator and clock. The carrier block's stack_limit is set once the CPU is on the stack it starts on.

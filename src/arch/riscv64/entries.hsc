@@ -73,8 +73,8 @@ trap_entry #calling_convention(.entry) :: fn(frame : ptr[mut riscv64.RegisterFra
  * Svvptc's bounded time has passed; or the leaf is a user page whose accessed bit take_accessed cleared, which Svade
  * faults on, and which is set again here. The kernel never touches user pages, nor user mode the kernel's.
  *
- * Runs in the trap entry, before there's a context, on whatever stack the kernel was on, so it calls nothing that
- * needs one.
+ * Runs in the trap entry, before there's a context, on whatever stack the kernel was on, so it calls nothing that needs
+ * one.
  *
  * @param cpu The calling hart's state, for the direct map's offset.
  * @param cause scause at the trap.

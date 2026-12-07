@@ -18,8 +18,7 @@ import slop_os from "std:os/slop_os"
 /*
  * The dispatcher (roadmap M4, knowledge/design/scheduling.md §2, decisions/0037, 0050): each CPU runs
  * the highest-priority ready thread whose budget has time left, round robin within a priority, and
- * threads whose budget is spent, or that have none, round robin in the background band below every
- * priority.
+ * threads whose budget is spent, or that have none, round robin in the background band below every priority.
  *
  * Each CPU has its own run queue: a list per level, the background band at level 0 and priority p at
  * p + 1, and a bit per level that has threads. A CPU with nothing to run takes a thread from another's
@@ -87,8 +86,8 @@ level_of :: fn(thread : ptr[Thread], now : u64) -> u32 {
  * what runs there now, tell that CPU at once with a reschedule IPI.
  *
  * If it's queued behind what runs there, a CPU idle without ticking, if there is one, gets the IPI instead, so it
- * can steal it. Takes the target's run-queue lock, at rank RunQueue, so it's called with no lock held of that rank
- * or above.
+ * can steal it. Takes the target's run-queue lock, at rank RunQueue, so it's called with no lock held of that rank or
+ * above.
  *
  * @param kernel The kernel: kernel.per_cpus and kernel.cpus find the target and its interrupt ID, and the target's
  *     run-queue lock is taken, at rank RunQueue.

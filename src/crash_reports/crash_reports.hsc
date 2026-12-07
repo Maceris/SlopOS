@@ -247,8 +247,8 @@ log :: fn(report : CrashReport) {
  * names.
  *
  * @param report The report.
- * @param into Where the text's added, at the end: lines separated by newlines, none after the last; cut off where
- *     it's full.
+ * @param into Where the text's added, at the end: lines separated by newlines, none after the last; cut off where it's
+ *     full.
  * @param frames Whether its frames are written, a line each; otherwise only the program, the fault and the thread.
  */
 describe :: fn(report : ptr[CrashReport], into : ptr[mut text_buffer.TextBuffer], frames : bool = true) {

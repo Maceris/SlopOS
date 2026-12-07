@@ -301,8 +301,8 @@ RESTARTS : u32 : 3
 RESTART_WINDOW : u64 : 60_000_000_000
 
 /**
- * The root task's state, made on the heap by main and kept for good; the connector thread reaches it through
- * context's extensions.
+ * The root task's state, made on the heap by main and kept for good; the connector thread reaches it through context's
+ * extensions.
  */
 Root :: struct {
     /** The root task's startup block, for its budget, its space and its grants. */
@@ -1918,8 +1918,8 @@ module_copy :: fn(root : ptr[Root], name : string, rights : slop_os.Rights) -> s
  * The entry takes root.launched_budget and root.launched_ring, which are left NO_HANDLE. A new service past
  * MAX_STARTED isn't remembered, and isn't watched.
  *
- * @param root The root task's state: started gains or updates the entry, and launched_budget and launched_ring move
- *     to it.
+ * @param root The root task's state: started gains or updates the entry, and launched_budget and launched_ring move to
+ *     it.
  * @param name The service's name, kept for good, so a constant's or the configuration's.
  * @param process Its process, which moves to the entry.
  */
@@ -2030,8 +2030,7 @@ tracing_log :: fn(root : ptr[mut Root]) -> slop_os.DebugLog? {
 /**
  * Kill a service the root task started, for test_outlive_manager.
  *
- * Its end comes to the root task's port as any service's would, so the four it serves connectors to are started
- * again.
+ * Its end comes to the root task's port as any service's would, so the four it serves connectors to are started again.
  *
  * @param root The root task's state, whose started entries are searched; only read, the restarts coming later through
  *     its port.

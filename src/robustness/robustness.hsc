@@ -83,8 +83,8 @@ Faults :: struct {
 /**
  * Parse the fail= word's value, after "fail=".
  *
- * @param text The value: count, any:<n> or <point>:<n>, point one of NAMES and n a decimal number from 1, of at most
- *     19 digits.
+ * @param text The value: count, any:<n> or <point>:<n>, point one of NAMES and n a decimal number from 1, of at most 19
+ *     digits.
  * @return What it asks for, or null if it isn't one of those, its point isn't a name NAMES has, or n isn't a number
  *     from 1.
  */

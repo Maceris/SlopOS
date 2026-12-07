@@ -1,8 +1,7 @@
 /**
  * What the file tools share (decisions/0179): list, copy, move, remove and recover, programs each, which take the
  * shell's directory as here. Snapshots asked for on a dir connection, and a tree copied, from a directory or from one
- * as
- * a snapshot has it, into a directory, its files' bytes read and written through std/os's files.
+ * as a snapshot has it, into a directory, its files' bytes read and written through std/os's files.
  */
 package file_tools
 

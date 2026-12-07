@@ -1,9 +1,8 @@
 /**
  * The VT adapter's tests, a test program (tools/unit_tests.py, decisions/0175). Styles, moves, scrolling and links
  * become the sequences xterm reads; typed bytes become keys with their modifiers, a bracketed paste one Paste, Ctrl-C
- * an
- * Interrupt, and a sequence cut between two reads is finished by the next. Hemera's strings have no escapes for ESC or
- * other bytes, so here ` stands for ESC and ^ before a letter for that letter's control code (^? for DEL).
+ * an Interrupt, and a sequence cut between two reads is finished by the next. Hemera's strings have no escapes for ESC
+ * or other bytes, so here ` stands for ESC and ^ before a letter for that letter's control code (^? for DEL).
  */
 package vt_test
 

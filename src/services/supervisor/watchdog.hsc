@@ -10,8 +10,7 @@ import watchdog from "../../protocols/watchdog"
  * The hardware watchdog (decisions/0182, P5, design/lessons.md §6.2): armed once the supervisor's start is done, and
  * reset a few times each timeout from its steady loop, but only while every service it started answers a Ping on its
  * lifecycle channel; a hung supervisor, or a service that stops answering, lets the watchdog reset the machine, and
- * boot
- * counting does the rest. A shutdown disarms it first.
+ * boot counting does the rest. A shutdown disarms it first.
  */
 
 /** How many times each timeout the watchdog's reset: a service that misses one Ping doesn't reset the machine. */

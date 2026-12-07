@@ -600,8 +600,7 @@ let_go :: fn(kernel : ptr[mut Kernel], thread : ptr[mut Thread], action : slop_o
 }
 
 /**
- * Take a thread being destroyed off the list of the intercept that stopped it, if one did. Takes that intercept's
- * lock.
+ * Take a thread being destroyed off the list of the intercept that stopped it, if one did. Takes that intercept's lock.
  *
  * @param thread The thread being destroyed.
  */

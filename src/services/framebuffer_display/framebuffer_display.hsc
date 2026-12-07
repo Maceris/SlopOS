@@ -71,9 +71,8 @@ Display :: struct {
  * @param clients The listener the compositor's Connect arrives on.
  * @param lenders Its end of the terminal service's connection, which lends it the framebuffer.
  * @return It doesn't return while it serves; 0 once it's asked to stop. 99 if its state couldn't be had
- *     (decisions/0104),
- *     2 if the layout couldn't be read or isn't 32 bits a pixel, 3 if no port could be made, 4 if its buffers couldn't
- *     be made or mapped, 5 if a listener couldn't be bound.
+ *     (decisions/0104), 2 if the layout couldn't be read or isn't 32 bits a pixel, 3 if no port could be made, 4 if its
+ *     buffers couldn't be made or mapped, 5 if a listener couldn't be bound.
  */
 main :: fn(
     log : slop_os.DebugLog?,

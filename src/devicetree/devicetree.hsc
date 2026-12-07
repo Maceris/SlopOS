@@ -229,8 +229,7 @@ parent_reg_of :: fn(tree : ptr[Tree], phandle : u32) -> u64? {
 /**
  * Find the node with a phandle, as another node's property refers to it (like iommu-map's).
  *
- * @param tree The tree, from open; only read, its blob walked from the structure block's start unless phandle
- *     is 0.
+ * @param tree The tree, from open; only read, its blob walked from the structure block's start unless phandle is 0.
  * @param phandle The phandle; 0 is never a node's.
  * @return The node, or null when phandle is 0, no node has it, or the node with it is disabled.
  */

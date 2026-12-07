@@ -38,8 +38,8 @@ Written :: struct {
  * Make a stand-in disk and write PARTITIONS' table on it, for a test that reads it.
  *
  * @param t The test's state, which a failure is recorded in.
- * @return The disk, which the caller frees with free_written; Error if it couldn't be allocated or written, the
- *     failure recorded.
+ * @return The disk, which the caller frees with free_written; Error if it couldn't be allocated or written, the failure
+ *     recorded.
  */
 written :: fn(t : ptr[mut testing.T]) -> Result[Written, testing.Stopped] {
     bytes, error :: runtime.new_array(u8, cast[usize](BLOCKS * gpt.BLOCK_BYTES))

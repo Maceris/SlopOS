@@ -68,8 +68,8 @@ Limits :: struct {
     nesting : u32 = 256,
     /**
      * The most bytes of its own stack an evaluation's nested terms use, measured as they're entered; past it, Depth.
-     * Some terms take far more stack than others, so nesting alone doesn't bound it: a program's stack on SlopOS is
-     * 256 KiB.
+     * Some terms take far more stack than others, so nesting alone doesn't bound it: a program's stack on SlopOS is 256
+     * KiB.
      */
     stack_bytes : u64 = 96 * 1024,
     /** The most bytes one evaluation makes along the way, in its arena; past it, Memory. */

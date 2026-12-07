@@ -240,9 +240,9 @@ IA32_S_CET : u32 : 0x6a2
 
 /**
  * Turn on CR4.CET on the calling CPU where it has CET's shadow stacks or indirect branch tracking, with CR0.WP, which
- * it
- * needs, and note which, for load_user_control_flow. With indirect branch tracking, the kernel's own is turned on too
- * (IA32_S_CET), as every indirect branch in it lands on endbr64 (decisions/0186, Hd). Called by init_cpu, on each CPU.
+ * it needs, and note which, for load_user_control_flow. With indirect branch tracking, the kernel's own is turned on
+ * too (IA32_S_CET), as every indirect branch in it lands on endbr64 (decisions/0186, Hd). Called by init_cpu, on each
+ * CPU.
  *
  * @param cpu The CPU's state, whose shadow_stacks and indirect_branch_tracking are set.
  * @param features The CPU's features.

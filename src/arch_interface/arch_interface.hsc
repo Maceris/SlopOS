@@ -31,8 +31,7 @@ PhysicalAddress :: boot_info.PhysicalAddress
 VirtualAddress :: boot_info.VirtualAddress
 
 /**
- * User-mode registers saved at kernel entry: general registers, instruction and stack
- * pointers, flags.
+ * User-mode registers saved at kernel entry: general registers, instruction and stack pointers, flags.
  */
 UserRegisters :: struct {}
 
@@ -288,8 +287,7 @@ kernel_half_frames : fn() -> u32 : ---
  *
  * @param table The page table to set up, in L2's memory.
  * @param root The physical address of a zeroed 4 KiB frame for the top-level table.
- * @param half The physical address of the first of kernel_half_frames() contiguous zeroed frames; unused when that's
- *     0.
+ * @param half The physical address of the first of kernel_half_frames() contiguous zeroed frames; unused when that's 0.
  * @param tag The address-space tag for the kernel's own table.
  * @param direct_map_offset The virtual address of physical 0 in the direct map, through which every table is reached.
  */
@@ -711,8 +709,7 @@ mask_wired : fn(controller : ptr[mut InterruptController], line : u32) : ---
  *
  * @param controller The controller from init_interrupt_controller (an I/O APIC, or a GIC distributor), its
  *     registers written; the rest of the line's routing is kept.
- * @param line The line, from 0, below the controller's count of lines and routed by route_wired; neither is
- *     checked.
+ * @param line The line, from 0, below the controller's count of lines and routed by route_wired; neither is checked.
  */
 unmask_wired : fn(controller : ptr[mut InterruptController], line : u32) : ---
 
@@ -1199,9 +1196,8 @@ read_user_shadow_stack : fn() -> u64 : ---
 
 /**
  * Tell whether the kernel's own code runs on shadow stacks on the calling CPU's kind (decisions/0186, Hd): AArch64's
- * GCS
- * at EL1, x86-64's supervisor shadow stacks. Where it does, L2 gives each CPU one (set_kernel_shadow_stack) before it
- * first goes idle; called after the CPU has switched to the kernel's own tables (activate).
+ * GCS at EL1, x86-64's supervisor shadow stacks. Where it does, L2 gives each CPU one (set_kernel_shadow_stack) before
+ * it first goes idle; called after the CPU has switched to the kernel's own tables (activate).
  *
  * @return True if a CPU's kernel stack has a shadow stack.
  */
