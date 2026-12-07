@@ -106,7 +106,12 @@ send :: fn(world : ptr[mut World], bytes : u8[], to : u32) {
     for copy in 0..<copies {
         for &slot in world.flying {
             if slot.length == 0 {
-                delay :: if world.faults.most_delay == 0 { cast[u64](0) } else { random.generator_below(&world.random, world.faults.most_delay) }
+                delay :: if world.faults.most_delay == 0 {
+                    cast[u64](0)
+                }
+                else {
+                    random.generator_below(&world.random, world.faults.most_delay)
+                }
                 slot.length = bytes.count
                 slot.to = to
                 slot.arrives = world.now + delay

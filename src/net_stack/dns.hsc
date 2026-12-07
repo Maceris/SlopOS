@@ -7,10 +7,10 @@ import slices from "std:slices"
  * with a cache. resolve starts a lookup of a name's IPv4 or IPv6 addresses or both; each kind is a query of its own,
  * from a UDP socket of the resolver's on a random port, with a random ID kept for all its tries, and an answer counts
  * only if it's from the server asked, with the query's ID and question: so an answer to an earlier try, late as the
- * server had to find the resolver's MAC address first, still counts. A query not answered within DNS_TIMEOUT is asked again, of the next
- * server, its wait doubling, up to DNS_TRIES times; a server failing or refusing is passed over at once. Answers are
- * followed through CNAMEs. When every query's done the lookup's done, and a Resolved event says so; take_resolution
- * gives its addresses, IPv6 and IPv4 interleaved, as RFC 8305 orders them for connecting.
+ * server had to find the resolver's MAC address first, still counts. A query not answered within DNS_TIMEOUT is asked
+ * again, of the next server, its wait doubling, up to DNS_TRIES times; a server failing or refusing is passed over at
+ * once. Answers are followed through CNAMEs. When every query's done the lookup's done, and a Resolved event says so;
+ * take_resolution gives its addresses, IPv6 and IPv4 interleaved, as RFC 8305 orders them for connecting.
  *
  * The servers are configured ones (set_dns_server), or else those DHCP and routers' RDNSS options give. Answers are
  * cached for their TTL, at most CACHE_LONGEST; a name that doesn't exist, or has no address of a kind, for
