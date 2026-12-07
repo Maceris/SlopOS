@@ -5,8 +5,9 @@ import slices from "std:slices"
 /*
  * The resolver (decisions/0188, 13e): a stub resolver (RFC 1035, AAAA in RFC 3596) asking recursive servers over UDP,
  * with a cache. resolve starts a lookup of a name's IPv4 or IPv6 addresses or both; each kind is a query of its own,
- * from a UDP socket of the resolver's on a random port, with a random ID, and an answer counts only if it's from the
- * server asked, with the query's ID and question. A query not answered within DNS_TIMEOUT is asked again, of the next
+ * from a UDP socket of the resolver's on a random port, with a random ID kept for all its tries, and an answer counts
+ * only if it's from the server asked, with the query's ID and question: so an answer to an earlier try, late as the
+ * server had to find the resolver's MAC address first, still counts. A query not answered within DNS_TIMEOUT is asked again, of the next
  * server, its wait doubling, up to DNS_TRIES times; a server failing or refusing is passed over at once. Answers are
  * followed through CNAMEs. When every query's done the lookup's done, and a Resolved event says so; take_resolution
  * gives its addresses, IPv6 and IPv4 interleaved, as RFC 8305 orders them for connecting.
@@ -115,6 +116,7 @@ Query :: struct {
     state : QueryState,
     /** Its socket, while Asking. */
     socket : u32,
+    /** Its ID, random, the same for each of its tries. */
     id : u16,
     /** How many times it's been sent. */
     tries : u32,
@@ -517,7 +519,7 @@ start_query :: fn(stack : ptr[mut Stack], lookup : ptr[Lookup], query : ptr[mut 
     send_query(stack, lookup, query, v6)
 }
 
-/** Send a query's next try, of its server, with a new ID, and set when it's next due. */
+/** Send a query's next try, of its server, with its ID (a new one on its first try), and set when it's next due. */
 send_query :: fn(stack : ptr[mut Stack], lookup : ptr[Lookup], query : ptr[mut Query], v6 : bool) {
     server :: match server_at(stack, query.server) {
         case Some(found) => found
@@ -528,7 +530,9 @@ send_query :: fn(stack : ptr[mut Stack], lookup : ptr[Lookup], query : ptr[mut Q
             return void
         }
     }
-    query.id = cast[u16](next_random(stack))
+    if query.tries == 0 {
+        query.id = cast[u16](next_random(stack))
+    }
     message : u8[MAX_NAME + 2 + 12 + 4]
     length :: build_query(
         view_of(&message[0], message.count),

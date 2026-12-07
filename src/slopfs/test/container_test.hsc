@@ -38,10 +38,9 @@ Data :: struct {
  * @param seed The seed, any value; the same seed makes the same bytes.
  */
 pattern :: fn(into : mut u8[], seed : u64) {
-    state := seed * 0x9e3779b97f4a7c15 + 1
-    for i in 0..<into.count {
-        state = state * 6364136223846793005 + 1442695040888963407
-        into[i] = cast[u8](state >> 56)
+    generator := random.seeded(seed)
+    for &byte in into {
+        byte^ = cast[u8](random.generator_u64(&generator) >> 56)
     }
 }
 

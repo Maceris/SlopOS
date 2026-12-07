@@ -49,6 +49,11 @@ EVENTS :: 128
 ARP_ENTRIES :: 16
 /** How many IPv6 neighbours it knows at once. */
 NEIGHBOURS :: 16
+/**
+ * How many IP packets wait for their next hop's MAC address at once, for any neighbours: 8. Past them, the oldest
+ * is dropped for the newest.
+ */
+HELD :: 8
 /** How many global IPv6 addresses it keeps at once, from routers' prefixes. */
 GLOBAL_ADDRESSES :: 4
 /** How many IPv6 routers it keeps at once. */
@@ -64,7 +69,7 @@ SECOND : u64 : 1_000_000_000
 NEIGHBOUR_LIFE : u64 : 60 * SECOND
 /** How long between asks for a neighbour not yet resolved: 1 s (RFC 4861's RETRANS_TIMER). */
 RESOLVE_INTERVAL : u64 : SECOND
-/** How many asks for a neighbour before it's given up, and the frame waiting for it dropped: 3. */
+/** How many asks for a neighbour before it's given up, and the packets waiting for it dropped: 3. */
 RESOLVE_TRIES :: 3
 /** How long a ping waits for its answer before it's forgotten: 10 s. */
 PING_LIFE : u64 : 10 * SECOND
@@ -202,7 +207,22 @@ NeighbourState :: enum {
     Resolved,
 }
 
-/** A neighbour, IPv4 or IPv6: its address, its MAC address once known, and a frame waiting for it. */
+/**
+ * An IP packet waiting for its next hop's MAC address (send_to_hop), from its IP header; length 0 when the slot's
+ * free.
+ */
+Held :: struct {
+    bytes : u8[MAX_FRAME],
+    length : usize,
+    /** True for IPv4 and ARP's table, false for IPv6's. */
+    v4 : bool,
+    /** The hop: an IPv4 address in the first four bytes, for ARP's table. */
+    hop : Ipv6,
+    /** When it was held, against the others: they go in this order, and the lowest is dropped for a new one. */
+    order : u64,
+}
+
+/** A neighbour, IPv4 or IPv6: its address, and its MAC address once known. */
 Neighbour :: struct {
     state : NeighbourState,
     /** Its address: an IPv4 address in the first four bytes, for ARP's table. */
@@ -212,9 +232,6 @@ Neighbour :: struct {
     deadline : u64,
     /** How many times it's been asked for. */
     tries : u32,
-    /** An IP packet waiting for its MAC address, without its Ethernet header; length 0 for none. */
-    waiting : u8[MAX_FRAME],
-    waiting_length : usize,
 }
 
 /** Where DHCP is (RFC 2131 §4.4). */
@@ -338,6 +355,10 @@ Stack :: struct {
     hop_limit         : u8,
     solicitations     : u32,
     next_solicitation : u64,
+
+    /** Packets waiting for their next hops' MAC addresses, and the order the next one held takes. */
+    held : Held[HELD],
+    held_order : u64,
 
     pings : Ping[PINGS],
     ping_sequence : u16,
@@ -900,8 +921,8 @@ is_router :: fn(stack : ptr[Stack], v4 : bool, address : Ipv6) -> bool {
 }
 
 /**
- * Learn a neighbour's MAC address, as an answer, or a frame from it, says it: its entry is resolved, and a frame
- * waiting for it is sent.
+ * Learn a neighbour's MAC address, as an answer, or a frame from it, says it: its entry is resolved, and the packets
+ * waiting for it are sent, in the order they were held.
  *
  * @param stack The stack.
  * @param v4 True for ARP's table, false for IPv6's.
@@ -922,6 +943,12 @@ learn_neighbour :: fn(stack : ptr[mut Stack], v4 : bool, address : Ipv6, mac : M
             return void
         }
         index = free_neighbour(stack, table, v4)
+        match index {
+            case Some(made) => if made < table.count && table[made].state != .Free {
+                drop_held(stack, v4, table[made].address)
+            }
+            case None => {}
+        }
     }
     at :: index or_return void
     if at >= table.count {
@@ -933,16 +960,20 @@ learn_neighbour :: fn(stack : ptr[mut Stack], v4 : bool, address : Ipv6, mac : M
     entry.state = .Resolved
     entry.deadline = stack.now + NEIGHBOUR_LIFE
     entry.tries = 0
-    if entry.waiting_length > 0 {
-        length :: entry.waiting_length
-        entry.waiting_length = 0
-        queue_frame(stack, mac, if v4 { ETHER_IPV4 } else { ETHER_IPV6 }, view_of(&entry.waiting[0], length))
+    loop {
+        next :: oldest_held(stack, v4, address) or_break
+        if next >= stack.held.count {
+            break
+        }
+        packet :: &stack.held[next]
+        queue_frame(stack, mac, if v4 { ETHER_IPV4 } else { ETHER_IPV6 }, view_of(&packet.bytes[0], packet.length))
+        packet.length = 0
     }
 }
 
 /**
- * Send an IP packet to its next hop, resolving the hop's MAC address first if it isn't known: the packet waits in the
- * hop's entry meanwhile, replacing any waiting before it.
+ * Send an IP packet to its next hop, resolving the hop's MAC address first if it isn't known: the packet is held
+ * meanwhile, with any others for the hop, so a burst to a hop not yet resolved isn't cut to its last packet.
  *
  * @param stack The stack.
  * @param v4 True for an IPv4 packet and hop, false for IPv6.
@@ -970,6 +1001,9 @@ send_to_hop :: fn(stack : ptr[mut Stack], v4 : bool, hop : Ipv6, packet : u8[]) 
         index = free_neighbour(stack, table, v4)
         match index {
             case Some(made) => if made < table.count {
+                if table[made].state != .Free {
+                    drop_held(stack, v4, table[made].address)
+                }
                 table[made] = Neighbour.{state = .Resolving, address = hop, deadline = stack.now}
             }
             case None => {}
@@ -980,15 +1014,7 @@ send_to_hop :: fn(stack : ptr[mut Stack], v4 : bool, hop : Ipv6, packet : u8[]) 
         return false
     }
     entry :: &table[at]
-    length := cast[usize](0)
-    for byte in packet {
-        if length >= entry.waiting.count {
-            break
-        }
-        entry.waiting[length] = byte
-        length += 1
-    }
-    entry.waiting_length = length
+    hold(stack, v4, hop, packet)
     if entry.state == .Resolving && entry.tries == 0 {
         ask_neighbour(stack, v4, entry)
     }
@@ -1031,10 +1057,79 @@ tick_neighbours :: fn(stack : ptr[mut Stack], v4 : bool) {
             continue
         }
         if entry.state == .Resolved || entry.tries >= RESOLVE_TRIES {
+            drop_held(stack, v4, entry.address)
             entry^ = Neighbour.{}
             continue
         }
         ask_neighbour(stack, v4, entry)
+    }
+}
+
+/**
+ * Hold a packet for its next hop's MAC address, in a free slot, or in place of the oldest held if none is free.
+ *
+ * @param stack The stack.
+ * @param v4 True for an IPv4 packet and hop, false for IPv6.
+ * @param hop The hop.
+ * @param packet The packet, from its IP header; past MAX_FRAME bytes, it's cut off.
+ */
+hold :: fn(stack : ptr[mut Stack], v4 : bool, hop : Ipv6, packet : u8[]) {
+    slot := cast[usize](0)
+    for each, i in stack.held {
+        if each.length == 0 {
+            slot = i
+            break
+        }
+        if each.order < stack.held[slot].order {
+            slot = i
+        }
+    }
+    held :: &stack.held[slot]
+    length :: min(packet.count, held.bytes.count)
+    put_bytes(view_of(&held.bytes[0], held.bytes.count), 0, part(packet, 0, length))
+    held.length = length
+    held.v4 = v4
+    held.hop = hop
+    held.order = stack.held_order
+    stack.held_order += 1
+}
+
+/**
+ * Find the packet held longest for a hop.
+ *
+ * @param stack The stack.
+ * @param v4 True for ARP's table, false for IPv6's.
+ * @param hop The hop.
+ * @return Its index in stack.held; null if none is held for it.
+ */
+oldest_held :: fn(stack : ptr[Stack], v4 : bool, hop : Ipv6) -> usize? {
+    found : usize? = null
+    for each, i in stack.held {
+        if each.length == 0 || each.v4 != v4 || !same_ipv6(each.hop, hop) {
+            continue
+        }
+        match found {
+            case Some(at) => if at < stack.held.count && each.order < stack.held[at].order {
+                found = i
+            }
+            case None => found = i
+        }
+    }
+    return found
+}
+
+/**
+ * Drop the packets held for a hop, as it's given up or its entry goes to another.
+ *
+ * @param stack The stack.
+ * @param v4 True for ARP's table, false for IPv6's.
+ * @param hop The hop.
+ */
+drop_held :: fn(stack : ptr[mut Stack], v4 : bool, hop : Ipv6) {
+    for &each in stack.held {
+        if each.length > 0 && each.v4 == v4 && same_ipv6(each.hop, hop) {
+            each.length = 0
+        }
     }
 }
 

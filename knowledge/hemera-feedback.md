@@ -308,10 +308,17 @@ now in their place: `min`, `max`, `clamp`, `align_up`, `string_of_bytes`, `to_lo
 keys; and `std:unicode`'s `decode` and `encode` in the console, psf2, slopfs and fat and gpt's names. Kept where they
 differ: NUL-terminated and ranged `text_of`s, fat's case-blind `same_name`, `bundle.from_hex` (lowercase only), libc's
 base-36 `digit_value`, fat's `utf8_of_units` (stops at a 0 unit, `?` for a lone surrogate), elf_loader's `page_up`
-(an optional on overflow), CRC-32, net_stack's ChaCha and the bootloader's KASLR generators, and net_stack's tests'
-xorshift draws: with std's generator in their place, `exchanges_bytes_on_a_lossy_link` timed out at seed 7 and
-`resolves_over_a_lossy_link` failed at seed 3, both passing with the old draws (a `TODO` in `net_stack_test.hsc`
-says to find out which side is wrong). `runtime.log_info` in the apps stayed: it's the log the boot tests read, not
+(an optional on overflow), CRC-32, and net_stack's ChaCha and the bootloader's KASLR generators. net_stack's tests'
+xorshift draws were kept at first, as with std's generator `exchanges_bytes_on_a_lossy_link` timed out at seed 7 and
+`resolves_over_a_lossy_link` failed at seed 3; traced, neither was the generator (2026-12-06). Seed 7 found a TCP bug:
+after a timeout `snd_nxt` goes back to `snd_una`, and bare ACKs were sent from it, below the peer's `rcv_nxt`, so with
+both sides timing out at once neither's ACKs were taken (sent from `snd_max` now, as BSD does). Seed 3 found two in the
+stack: a neighbour entry kept one packet waiting for its MAC address, so a DNS lookup's A query was pushed out by its
+AAAA query (a pool of `HELD` packets now), and a query's retry took a new ID, refusing a late answer to the try before
+(the ID's kept now). What was left was loss: at 20% each way a lookup's four tries all fail about one time in 30, so
+the DNS test runs at 10% with its seeds pinned and why written there. The tests draw from `random.seeded` now, and
+slopfs's container test's byte pattern too, in place of an LCG; the libc's C `rand` keeps its own. `runtime.log_info`
+in the apps stayed: it's the log the boot tests read, not
 output for a person.
 Two things the migration raised turned out to be as documented or now are. The console's unqualified `decode_utf8`
 reaching `psf2`'s is how imports work: `docs/packages.md` (Name Collision) makes an import's prefix optional when no
@@ -399,6 +406,17 @@ broken (vt's `ss3_key`, xhci's speed field), and a comment line past 120 columns
 like ` * is` before the paragraph's next line. A chain now breaks as a whole, and a comment's overflow joins the rest of
 its paragraph. SlopOS was then formatted with it (154 files): lines past 120 broken, runs of declarations aligned at
 their `:`, imports sorted, and lines that fit since the cast and min/max cleanups joined.
+Hemera 8565b85b (2026-12-06): `std:random`'s Generator has PCG64 (XSL RR 128/64) beside xoshiro256**, the default,
+by `random.seeded_pcg64(seed)` or `random.pcg64_of(state, stream)`, drawn from as xoshiro256** is; SlopOS's tests
+use the default, needing no second stream. hemera-format keeps a comment between empty brackets there
+(`f(/* none */)`), and one after a `|>` stage or a union variant after it, and breaks a `|>` chain that doesn't fit
+before every `|>`; the lone-word comment lines the old reflow left aren't rejoined by it. Linux's fault reports
+(segfault, bus error, division, illegal instruction, trap) cover AArch64 and RISC-V too. And an unknown name for a
+target flag (`--arch`, `--subarchitecture`, `--vendor`, `--os`, `--environment`, `--obj`) or a second stage flag
+(`-S`, `-c`, `--check`) stops the build with exit code 1, where it used to be printed and ignored; SlopOS passes only
+`--os=none` (boot.py; the `--arch` in its scripts is their own option). A friction: `hemera --list=arch` and
+`--list=obj` answer "Nothing to list", as `--list` takes only the long names `architecture` and `object-format`, not
+the flags' own short ones.
 
 ## 4. Features That Look Like a Strong Fit
 

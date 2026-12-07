@@ -1223,13 +1223,16 @@ send_data :: fn(stack : ptr[mut Stack], tcb : ptr[mut Tcb], seq : u32, length : 
 }
 
 /**
- * Send a bare acknowledgement.
+ * Send a bare acknowledgement, at snd_max rather than snd_nxt: after a timeout snd_nxt goes back to snd_una to send
+ * again, and an acknowledgement from there falls below the peer's rcv_nxt, which takes it as old and drops it. With
+ * both sides going back at once, neither's acknowledgements would be taken, until both timed out (as BSD's tcp_output
+ * does).
  *
  * @param stack The stack.
  * @param tcb The connection.
  */
 send_ack :: fn(stack : ptr[mut Stack], tcb : ptr[mut Tcb]) {
-    send_segment(stack, tcb, tcb.snd_nxt, TCP_ACK, nothing(), advertise(tcb))
+    send_segment(stack, tcb, tcb.snd_max, TCP_ACK, nothing(), advertise(tcb))
     tcb.ack_deadline = 0
     tcb.ack_now = false
     tcb.unacknowledged_segments = 0

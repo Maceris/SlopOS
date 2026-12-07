@@ -6,6 +6,7 @@ package net_stack_test
  */
 
 import runtime from "base:runtime"
+import random from "std:random"
 import testing from "std:testing"
 import net_stack from ".."
 
@@ -51,7 +52,7 @@ Pair :: struct {
     apps     : App[2],
     flying   : Flying[IN_FLIGHT],
     now      : u64,
-    random   : u64,
+    random   : random.Generator,
     faults   : Faults,
     listener : u32,
     /** The one frame from the first stack to drop, by its number, from 1; 0 for none. */
@@ -103,7 +104,7 @@ rings_of :: fn(app : ptr[mut App]) -> net_stack.TcpRings {
  */
 make_pair :: fn(seed : u64, faults : Faults) -> ptr[mut Pair] {
     pair :: runtime.new(Pair)
-    pair.random = seed | 1
+    pair.random = random.seeded(seed)
     pair.faults = faults
     net_stack.start(&pair.a, net_stack.Setup.{mac = FIRST_MAC, key = key_of(seed * 3 + 1), dhcp = false}, 0)
     net_stack.start(&pair.b, net_stack.Setup.{mac = SECOND_MAC, key = key_of(seed * 5 + 2), dhcp = false}, 0)
@@ -116,27 +117,6 @@ make_pair :: fn(seed : u64, faults : Faults) -> ptr[mut Pair] {
         app.expects_seed = cast[u64](1 - i) + seed * 10
     }
     return pair
-}
-
-/*
- * TODO(claude): drawn from std's random.Generator instead (seeded the same), exchanges_bytes_on_a_lossy_link's seed 7
- * ends TimedOut after 78 KB at 5% loss, and dns_test's resolves_over_a_lossy_link fails at seed 3. That looks like a
- * loss pattern these seeds never made, not the generator: find out why, then draw from std's.
- */
-
-/**
- * Draw a number from the pair's generator.
- *
- * @param pair The pair.
- * @return The number.
- */
-draw_pair :: fn(pair : ptr[mut Pair]) -> u64 {
-    x := pair.random
-    x = x ~ (x >> 12)
-    x = x ~ (x << 25)
-    x = x ~ (x >> 27)
-    pair.random = x
-    return x * 0x2545f4914f6cdd1d
 }
 
 /**
@@ -153,10 +133,10 @@ send_pair :: fn(pair : ptr[mut Pair], bytes : u8[], to : u32) {
             return void
         }
     }
-    if draw_pair(pair) % 100 < pair.faults.drop {
+    if random.generator_below(&pair.random, 100) < pair.faults.drop {
         return void
     }
-    copies :: if draw_pair(pair) % 100 < pair.faults.duplicate { 2 } else { 1 }
+    copies :: if random.generator_below(&pair.random, 100) < pair.faults.duplicate { 2 } else { 1 }
     for copy in 0..<copies {
         for &slot in pair.flying {
             if slot.length == 0 {
@@ -164,7 +144,7 @@ send_pair :: fn(pair : ptr[mut Pair], bytes : u8[], to : u32) {
                     cast[u64](0)
                 }
                 else {
-                    draw_pair(pair) % pair.faults.most_delay
+                    random.generator_below(&pair.random, pair.faults.most_delay)
                 }
                 slot.length = bytes.count
                 slot.to = to
@@ -523,6 +503,34 @@ exchanges_datagrams #test :: fn(t : ptr[mut testing.T]) -> testing.Outcome {
             or_else net_stack.DatagramFrom.{}
         testing.expect_eq(t, string_of(&into[0], answer.length), "an answer", "the answer arrives")
     }
+    return .Ok
+}
+
+/**
+ * Datagrams sent in a burst to a neighbour whose MAC address isn't known yet all wait for it, and all go once it's
+ * found, in order; past HELD of them, the oldest are dropped.
+ */
+holds_a_burst_for_an_unresolved_neighbour #test :: fn(t : ptr[mut testing.T]) -> testing.Outcome {
+    pair :: make_pair(9, Faults.{})
+    defer runtime.free(pair)
+    server :: net_stack.udp_open(&pair.b, 9000) or_else 0
+    client :: net_stack.udp_open(&pair.a, 0) or_else 0
+    testing.require(t, server != 0 && client != 0, "the sockets open")?
+    // Before anything's run, the first stack has no ARP entry for the second
+    sent :: net_stack.HELD + 2
+    for i in 0..<sent {
+        byte :: u8.[cast[u8](i)]
+        testing.expect(t, net_stack.udp_send(&pair.a, client, .V4(SECOND_V4), 9000, byte[0..<1]), "sent")
+    }
+    run_pair(pair, 2 * net_stack.SECOND, false)
+    into : u8[net_stack.MAX_DATAGRAM]
+    next := cast[u8](sent - net_stack.HELD)
+    loop {
+        got :: net_stack.take_datagram(&pair.b, server, view_of(&into[0], into.count)) or_break
+        testing.expect(t, got.length == 1 && into[0] == next, "the newest HELD arrive, in the order sent")
+        next += 1
+    }
+    testing.expect_eq(t, next, cast[u8](sent), "all of the newest HELD arrive")
     return .Ok
 }
 

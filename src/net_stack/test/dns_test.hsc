@@ -301,9 +301,17 @@ learns_servers_from_dhcp_and_routers #test :: fn(t : ptr[mut testing.T]) -> test
     return .Ok
 }
 
+/*
+ * Its seeds are pinned, as a lookup can genuinely fail: a query has DNS_TRIES tries, and at 10% loss each way all four
+ * are lost about once in 400 lookups (4 of seeds 1 to 1000 fail, the first 59). At the 20% it had, that was 1 in 30,
+ * so whether it passed was down to the seed. A seed that starts failing after a change has to be traced to four lost
+ * tries before it's swapped for another: two failures that looked like loss were the stack's own, a query waiting for
+ * the router's MAC address pushed out by the next (net_stack.hold) and a late answer to an earlier try refused for its
+ * ID (dns.hsc).
+ */
 resolves_over_a_lossy_link #test :: fn(t : ptr[mut testing.T]) -> testing.Outcome {
     for seed in cast[u64](1)..<11 {
-        world :: dns_world(seed, Faults.{drop = 20, duplicate = 10, most_delay = 50 * MILLISECOND})
+        world :: dns_world(seed, Faults.{drop = 10, duplicate = 10, most_delay = 50 * MILLISECOND})
         peer := look_up(world, "peer.example.test", true, true)
         check(t, peer.outcome == .Found && peer.count == 2, "both addresses, past lost and repeated datagrams", seed)
         runtime.free(world)
