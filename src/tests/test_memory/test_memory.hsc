@@ -191,6 +191,41 @@ a_child_budget_pays_only_within_its_limit #test :: fn(t : ptr[mut testing.T]) ->
 }
 
 /**
+ * Check that a budget's limit can't be so near 2^64 that adding its slot wraps: the parent would be charged a few bytes
+ * for it, and closing it, which takes its limit off the parent's charges, would wrap those (the system call fuzzer found
+ * it, the process's own budget left with no room). Each such limit is refused, and the parent is charged nothing.
+ *
+ * @param t The test's state.
+ * @return Ok once it's run; Error if the test budget couldn't be made.
+ */
+a_limit_that_wraps_with_its_slot_is_refused #test :: fn(t : ptr[mut testing.T]) -> testing.Outcome {
+    block :: slop_os.startup_block()
+    budget :: testing.require_ok(
+        t,
+        slop_os.memory_budget_create(block.budget, TEST_LIMIT),
+        "a test budget split off the process's"
+    )?
+    defer slop_os.handle_close(cast[slop_os.Handle](budget))
+    // Up to a page below 2^64, more than a budget's slot takes
+    for below in u64.[1, 64, 256, 4096] {
+        match slop_os.memory_budget_create(budget, 0 - below) {
+            case Ok(child) => {
+                testing.fail(t, "a limit within a page of 2^64 made a budget")
+                _ = slop_os.handle_close(cast[slop_os.Handle](child))
+            }
+            case Error(error) => testing.expect_eq(t, error, slop_os.HandleError.BudgetExceeded, "it's refused")
+        }
+    }
+    testing.expect_eq(
+        t,
+        (slop_os.memory_budget_info(budget) or_else slop_os.BudgetInfo.{used = 1}).used,
+        0,
+        "the test budget is charged nothing for them"
+    )
+    return .Ok
+}
+
+/**
  * Check memory objects, A being this thread and B a writer: memory maps read/write, but not over itself, past its end,
  * or writable and executable; each page reads as zeros, then holds what A wrote; mapped again read-only, the same
  * frames show it; the second mapping

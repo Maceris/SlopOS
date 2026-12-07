@@ -327,11 +327,14 @@ log_objects_left :: fn(kernel : ptr[mut Kernel]) {
  * @param kernel The kernel, whose pools and frames it comes from.
  * @param kind The kind of object, which says its pool and its size.
  * @param budget The MemoryBudget it's charged to, as an address, or 0 for the kernel's own, which charges nothing.
- * @param extra Bytes charged beyond its slot, for what it holds, as a thread's vector state; 0 for none.
+ * @param extra Bytes charged beyond its slot, for what it holds, as a thread's vector state or a child budget's limit;
+ *     0 for none. Any u64, but one that with the slot's bytes comes to more than a u64 holds is refused: the charge
+ *     would wrap to a few bytes, and an object charged less than it holds, like a child budget whose limit was, leaves
+ *     its budget's counts wrong when it goes.
  * @return Its address in the direct map, its header's kind set and the rest zeroed but its generation.
  * @error OutOfMemory Its pool couldn't get frames for a slot.
- * @error BudgetExceeded The budget is closed, can't take its slot and extra bytes, or fault injection failed it; the
- *     slot went back to its pool.
+ * @error BudgetExceeded The budget is closed, can't take its slot and extra bytes, extra and the slot's bytes come to
+ *     more than a u64 holds, or fault injection failed it; the slot went back to its pool, or wasn't taken.
  */
 new_object :: fn(
     kernel : ptr[mut Kernel],
@@ -340,6 +343,9 @@ new_object :: fn(
     extra : u64
 ) -> Result[u64, ObjectError] {
     pool :: pool_of(kernel, kind)
+    if extra > ~cast[u64](0) - pool.object_size {
+        return .Error(.BudgetExceeded)
+    }
     address :: slab.allocate(pool, &kernel.frames) or_return .Error(.OutOfMemory)
     header :: cast[ptr[mut ObjectHeader]](address)
     zero_but_generation(address, pool.object_size, cast[u64](offset_of(ObjectHeader, generation)))

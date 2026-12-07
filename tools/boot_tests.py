@@ -2026,7 +2026,7 @@ TESTS = [
     program_test("waits on ports, wakes them and sets their timers, and refuses a wait with no room", "test_ports", 4),
     program_test("passes handles and messages over channels", "test_channels", 3),
     # And counts who holds a memory object, and says when no one does (decisions/0178)
-    program_test("maps memory objects, paid for by budgets, and counts who holds them", "test_memory", 8),
+    program_test("maps memory objects, paid for by budgets, and counts who holds them", "test_memory", 9),
     program_test("splits, sets and destroys CPU budgets", "test_cpu_budgets", 2),
     # 17a (decisions/0196): a thread on a 2 ms high-priority budget wakes for its deadlines, idle and with every CPU busy
     program_test("wakes a high-priority thread for its deadlines, with the CPUs idle and with every one busy", "test_latency", 2),
@@ -2356,7 +2356,7 @@ def build_programs(output: Path, architecture: str = "x86_64", robustness: bool 
     """
     Builds SlopOS's programs through the build package, for an architecture, into the folder output; the system call
     fuzzer runs for SLOPOS_FUZZ_SECONDS, if it's set (fuzz_seconds), from the seed SLOPOS_FUZZ_SEED, if it's set
-    (fuzz_seed; otherwise one from the clock).
+    (fuzz_seed; otherwise one drawn from the process's random seed).
     """
     output.mkdir(parents=True, exist_ok=True)
     setting = ",robustness=on" if robustness else ""

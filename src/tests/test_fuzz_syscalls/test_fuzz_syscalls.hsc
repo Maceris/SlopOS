@@ -15,6 +15,9 @@
  * itself, never a pooled one with another generation, which may be the next handle the runtime takes; and the handles
  * a call reads from a slice (channel_send_handles, process_give_handles) are drawn into a page of their own, never read
  * from the scratch memory, where calls write numbers that may name any of its handles.
+ *
+ * The handles a channel_take_handles call takes are closed at once (close_taken): what they own is charged to the
+ * fuzzer's own budget from then on, which the runtime's memory comes from too.
  */
 package test_fuzz_syscalls
 
@@ -34,7 +37,8 @@ NAME :: "test_fuzz_syscalls"
 /** How long it fuzzes, in seconds, unless the build's fuzz_seconds setting says. */
 FUZZ_SECONDS : u64 : #run setting_number("fuzz_seconds", 20)
 /**
- * The seed its random generator starts from: the build's fuzz_seed setting, or 0 for one from the clock, which it logs.
+ * The seed its random generator starts from: the build's fuzz_seed setting, or 0 for one drawn (drawn_seed), which it
+ * logs.
  */
 FUZZ_SEED : u64 : #run setting_number("fuzz_seed", 0)
 /** The most calls an input makes. */
@@ -113,6 +117,11 @@ Shape :: struct {
     handles : u64,
     /** Whether it's never made. */
     left_out : bool,
+    /**
+     * For channel_take_handles, which writes the handles it takes into the caller's table, one more than the index of
+     * the word with their slice's data address, its count the word after; 0 for any other call.
+     */
+    taken : u64,
 }
 
 /** An input: bytes the calls and their arguments are drawn from. */
@@ -210,6 +219,11 @@ shape_code :: fn() -> compiler.Code {
                     data = #code(Kind.HandleSliceData)
                     kind = #code(Kind.HandleSliceCount)
                 }
+                else if member.name == "channel_take_handles" && is_handle_slice(input.type) {
+                    runtime.array_add(&stores, #code {
+                        shape.taken = #insert index + 1
+                    })
+                }
                 runtime.array_add(&stores, #code {
                     shape.kinds[#insert index] = #insert data
                 })
@@ -283,6 +297,17 @@ is_read_handle_slice :: fn(type : ptr[compiler.TypeInfo]) -> bool {
 }
 
 /**
+ * Tell whether a slice parameter is of handles, mut or not, at compile time.
+ *
+ * @param type A slice type, as slop_os.is_slice tells.
+ * @return True for a one-dimensional slice of handles of any kind; false for a slice of anything else.
+ */
+is_handle_slice :: fn(type : ptr[compiler.TypeInfo]) -> bool {
+    array :: cast[ptr[compiler.TypeInfoArray]](slop_os.underlying(type))
+    return array.dimensions.count == 1 && os.is_handle(array.base_type)
+}
+
+/**
  * Give the slop_os.ObjectKind a handle type names, at compile time: a handle type's name is its kind's, like Memory or
  * Port; Handle names none.
  *
@@ -325,7 +350,7 @@ shape_of :: fn(number : u64) -> Shape {
 survives_calls_drawn_from_the_abi_table #test :: fn(t : ptr[mut testing.T]) -> testing.Outcome {
     block :: slop_os.startup_block()
     given :: test_kit.given(t, Given)?
-    seed :: if FUZZ_SEED != 0 { FUZZ_SEED } else { 0x9e3779b97f4a7c15 ~ (slop_os.clock_monotonic() or_else 1) }
+    seed :: if FUZZ_SEED != 0 { FUZZ_SEED } else { drawn_seed() }
     log_line.write(given.log, "%: seed % (fuzz_seed=% replays it)", NAME, seed, seed)
     fuzzer := Fuzzer.{log = given.log, generator = random.seeded(seed)}
     defer {
@@ -468,6 +493,22 @@ survives_calls_drawn_from_the_abi_table #test :: fn(t : ptr[mut testing.T]) -> t
 }
 
 /**
+ * Draw a seed for a run the build gave none: from context.random, which the process's startup block seeds, and the
+ * root task draws each process's from the boot's entropy, so every run's differs. Not from the clock, which can still
+ * read 0 this soon after boot and gave the same seed every time then.
+ *
+ * @return The seed, never 0, as fuzz_seed=0 asks for a drawn one rather than replaying it.
+ */
+drawn_seed :: fn() -> u64 {
+    loop {
+        seed :: random.next_u64()
+        if seed != 0 {
+            return seed
+        }
+    }
+}
+
+/**
  * Add a handle to those calls are given, if there's room.
  *
  * @param fuzzer The fuzzer.
@@ -607,9 +648,38 @@ run_input :: fn(fuzzer : ptr[mut Fuzzer], input : ptr[Input]) {
             if shape.handles >= 2 {
                 add_handle(fuzzer, cast[slop_os.Handle](cast[u32](answer.second)))
             }
+            if shape.taken != 0 && shape.taken < MOST_WORDS {
+                close_taken(words[shape.taken - 1], words[shape.taken], answer.first)
+            }
         }
     }
     fuzzer.totals.inputs += 1
+}
+
+/**
+ * Close the handles a channel_take_handles call took. Taking an owning handle moves its object's charge to the taker's
+ * budget, the process's own (decisions/0011), which the runtime's memory comes from too; kept, the objects the fuzzer
+ * made from its pool, sent down a pooled channel and took back would fill it, past the pool's limit, as each move gives
+ * the pool its room back, until the runtime's next allocation failed with out of memory. Closed, they're destroyed and
+ * their charges given back.
+ *
+ * @param data The address the call wrote the handles at: memory it could write, so the scratch memory, as it succeeded.
+ * @param room How many handles there's room for there, as the call was given.
+ * @param took How many it took, as it gave back; at most room, and MAX_HANDLES_PER_BATCH, are closed.
+ */
+close_taken :: fn(data : u64, room : u64, took : u64) {
+    count :: min(min(took, room), cast[u64](HANDLE_SLOTS))
+    bytes :: test_kit.bytes_at(data, cast[usize](count * 4))
+    for slot in cast[usize](0)..<cast[usize](count) {
+        word := cast[u32](0)
+        for i in cast[usize](0)..<4 {
+            at :: slot * 4 + i
+            if at < bytes.count {
+                word = word | (cast[u32](bytes[at]) << cast[u32](8 * i))
+            }
+        }
+        _ = slop_os.handle_close(cast[slop_os.Handle](word))
+    }
 }
 
 /**

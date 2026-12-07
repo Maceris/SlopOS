@@ -132,11 +132,96 @@ run :: fn[G](log : slop_os.DebugLog, name : string, tests : testing.Test[], stat
     defer runtime.free(held)
     held^ = state
     node := runtime.extension_node(held)
+    // Where a failed assertion is reported: a copy on the heap, as a context value can't point into the stack
+    aborting :: runtime.new(AbortLog)
+    defer runtime.free(aborting)
+    aborting.log = log
+    for byte, i in name {
+        if i < aborting.name.count {
+            aborting.name[i] = cast[u8](byte)
+            aborting.name_count = i + 1
+        }
+    }
     failed : usize = 0
     push_context with_given (extensions = &node) {
-        failed = testing.run(tests, reporter)
+        abort_node := runtime.extension_node(aborting)
+        push_context with_abort_log (extensions = &abort_node, assertion_handler = logging_assertion_handler) {
+            failed = testing.run(tests, reporter)
+        }
     }
     return cast[int](failed)
+}
+
+/** Where logging_assertion_handler reports, found as a context extension run pushes. */
+AbortLog :: struct {
+    /** The debug log, which needs RIGHT_DEBUG_LOG_WRITE. */
+    log : slop_os.DebugLog,
+    /** The program's name, which starts each line: copied, as a context value can't point into the stack. */
+    name : u8[64],
+    name_count #at_most(name.count) : usize,
+}
+
+/** The exit code a failed assertion ends a test program with: the runtime's ASSERTION_EXIT_CODE, 134, as SIGABRT's. */
+ASSERTION_EXIT : u32 : 134
+
+/** The most return addresses logging_assertion_handler logs. */
+MOST_FRAMES :: 24
+
+/**
+ * Report a failed assertion in the debug log, then end the process with ASSERTION_EXIT: the assertion handler run
+ * pushes. The runtime's own, printing_assertion_handler, writes to standard error, which a SlopOS program doesn't
+ * have, so a failed assertion would end the program with 134 and nothing said.
+ *
+ *     test_fuzz_syscalls: assertion failed: out of memory
+ *     test_fuzz_syscalls:     at test_fuzz_syscalls.hsc:821:25, in keep
+ *     test_fuzz_syscalls:     0x0000000000026825
+ *     test_fuzz_syscalls:     0x0000000000017d16
+ *
+ * The frames are return addresses, innermost first, as offsets in the program's image, which `hemera --symbolize`
+ * turns into files and lines (hemera --symbolize=test_fuzz_syscalls.elf 0x26825 0x17d16); with debug info, each is
+ * followed by the function it's in. At most MOST_FRAMES are logged. Without an AbortLog in the context, nothing is
+ * logged.
+ *
+ * @param location Where the assertion is.
+ * @param message What failed.
+ */
+logging_assertion_handler : runtime.AssertionHandler : fn(
+    location : runtime.SourceCodeLocation,
+    message : string
+) #never_returns {
+    match runtime.get_extension(AbortLog) {
+        case Some(found) => {
+            name :: string_of_bytes(found.name[0..<found.name_count])
+            log_line.write(found.log, "%: assertion failed: %", name, message)
+            log_line.write(
+                found.log,
+                "%:     at %:%:%, in %",
+                name,
+                location.file_path,
+                location.line,
+                location.column,
+                location.function
+            )
+            addresses : rawptr[MOST_FRAMES]
+            count :: intrinsics.capture_stack_trace(addresses)
+            for address, index in addresses {
+                if index >= count {
+                    break
+                }
+                // A return address, looked up a byte back, as it may be just past a call that ends its function
+                function, offset :: runtime.function_at(cast[rawptr](cast[usize](address) - 1))
+                image :: cast[rawptr](runtime.image_offset(address))
+                if function.count > 0 {
+                    log_line.write(found.log, "%:     %  %+%", name, image, function, offset + 1)
+                }
+                else {
+                    log_line.write(found.log, "%:     %", name, image)
+                }
+            }
+        }
+        case None => {}
+    }
+    slop_os.process_exit(ASSERTION_EXIT)
 }
 
 /**
