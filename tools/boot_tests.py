@@ -2355,7 +2355,8 @@ def build_tools(output: Path) -> bool:
 def build_programs(output: Path, architecture: str = "x86_64", robustness: bool = False, test_kdf: bool = False) -> bool:
     """
     Builds SlopOS's programs through the build package, for an architecture, into the folder output; the system call
-    fuzzer runs for SLOPOS_FUZZ_SECONDS, if it's set (fuzz_seconds).
+    fuzzer runs for SLOPOS_FUZZ_SECONDS, if it's set (fuzz_seconds), from the seed SLOPOS_FUZZ_SEED, if it's set
+    (fuzz_seed; otherwise one from the clock).
     """
     output.mkdir(parents=True, exist_ok=True)
     setting = ",robustness=on" if robustness else ""
@@ -2363,6 +2364,9 @@ def build_programs(output: Path, architecture: str = "x86_64", robustness: bool 
     setting += ",test_kdf=on" if test_kdf else ""
     if os.environ.get("SLOPOS_FUZZ_SECONDS"):
         setting += f",fuzz_seconds={int(os.environ['SLOPOS_FUZZ_SECONDS'])}"
+    # The seed a failed run logged ("fuzz_seed=N replays it"), to draw the same calls again
+    if os.environ.get("SLOPOS_FUZZ_SEED"):
+        setting += f",fuzz_seed={int(os.environ['SLOPOS_FUZZ_SEED'])}"
     # Their C libraries first (tools/c_libraries.py), which the programs link
     if subprocess.run([sys.executable, "-I", str(ROOT / "tools" / "c_libraries.py"), str(output), architecture]).returncode != 0:
         return False
