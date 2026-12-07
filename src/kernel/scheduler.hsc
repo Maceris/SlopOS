@@ -245,7 +245,7 @@ schedule :: fn(tick : bool) #never_returns {
             unlock_at(&cpu.run_queue.lock, .RunQueue)
             cpu.current = 0
         }
-        run(kernel, cpu, cast[ptr[mut Thread]](next), now)
+        run(kernel, cpu, cast[ptr[mut Thread]](next))
     }
 }
 
@@ -290,6 +290,9 @@ account :: fn(cpu : ptr[mut PerCpu], thread : ptr[mut Thread], now : u64) {
  * A woken thread finishes its port wait first, and may stop at its call's exit; a held one is parked. This is a
  * quiescent point (pass_quiescent), passed only once the thread is known not to be dying.
  *
+ * The thread is charged from when it starts running, after the quiescent point: freeing what's past its grace period
+ * there isn't its work, and could take more than a short budget has, which would demote it before it ran at all.
+ *
  * It returns only when the thread doesn't run after all: it or its address space is dying, its wait blocked it again,
  * it stopped, or it was parked. The caller then looks for another.
  *
@@ -298,11 +301,11 @@ account :: fn(cpu : ptr[mut PerCpu], thread : ptr[mut Thread], now : u64) {
  *
  * @param kernel The kernel, whose epoch is read for the quiescent point, and whose objects past their grace period
  *     this CPU frees there.
- * @param cpu The calling CPU's PerCpu, which has no current thread.
+ * @param cpu The calling CPU's PerCpu, which has no current thread; its run_start becomes the counter's value once the
+ *     quiescent point is passed.
  * @param thread The thread, off every run queue.
- * @param now The counter's value now, in ticks, from which its running is charged.
  */
-run :: fn(kernel : ptr[mut Kernel], cpu : ptr[mut PerCpu], thread : ptr[mut Thread], now : u64) {
+run :: fn(kernel : ptr[mut Kernel], cpu : ptr[mut PerCpu], thread : ptr[mut Thread]) {
     epoch :: intrinsics.atomic_load_u64(&kernel.epoch)
     // A space that's dying destroys its threads, so one found here goes with it
     if is_dying(cast[u64](thread)) || is_dying(cast[u64](thread.space)) {
@@ -331,7 +334,7 @@ run :: fn(kernel : ptr[mut Kernel], cpu : ptr[mut PerCpu], thread : ptr[mut Thre
     intrinsics.atomic_store_u32_release(&thread.cpu, cpu.index)
     cpu.current = cast[u64](thread)
     intrinsics.atomic_store_u32_release(&cpu.current_level, thread.level)
-    cpu.run_start = now
+    cpu.run_start = arch.counter()
     arch.restore_vector_state(cast[ptr[arch.VectorState]](thread.vector))
     prepare_return(thread)
     arch.return_to_user(&thread.registers)
@@ -341,10 +344,13 @@ run :: fn(kernel : ptr[mut Kernel], cpu : ptr[mut PerCpu], thread : ptr[mut Thre
  * Go back to the current thread, whose registers, vector state and address space are all still its own: a
  * quiescent point (pass_quiescent).
  *
+ * As in run, what the quiescent point frees isn't charged to the thread: it's charged again from once that's done.
+ *
  * It returns only if the thread turns out to be dying; the caller then looks for another.
  *
  * @param kernel The kernel, whose epoch is read for the quiescent point.
- * @param cpu The calling CPU's PerCpu.
+ * @param cpu The calling CPU's PerCpu, charged to the thread up to now already (account); its run_start becomes the
+ *     counter's value once the quiescent point is passed.
  * @param thread The CPU's current thread.
  * @param level The level it runs at now, which current_level becomes.
  */
@@ -354,6 +360,7 @@ go_on :: fn(kernel : ptr[mut Kernel], cpu : ptr[mut PerCpu], thread : ptr[mut Th
         return void
     }
     pass_quiescent(kernel, cpu, epoch)
+    cpu.run_start = arch.counter()
     thread.level = level
     intrinsics.atomic_store_u32_release(&cpu.current_level, level)
     prepare_return(thread)

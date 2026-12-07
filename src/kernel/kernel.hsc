@@ -299,7 +299,10 @@ PerCpu :: struct #align(64) {
     current_level : u32,
     /** The address space active on it, as an address, 0 for the kernel's own. */
     space : u64,
-    /** When the current thread last started running, or was last charged, in counter ticks. */
+    /**
+     * When the current thread last started running, or was last charged, in counter ticks; from after the quiescent
+     * point its switch passes, so what that frees isn't charged to it (scheduler.hsc, run).
+     */
     run_start : u64,
     /** The objects this CPU destroyed, waiting for a grace period: a list through ObjectHeader.limbo_next, or 0. */
     limbo : u64,
