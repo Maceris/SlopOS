@@ -2519,12 +2519,12 @@ def start_nts_server() -> None:
     home = "$HOME/slopos-nts"
     files = {"nts.crt": (TLS_PEERS / "nts.crt").read_text(), "nts.key": (TLS_PEERS / "nts.key").read_text(),
              "chrony.conf": CHRONY_CONF.format(home=f"/home/{NTS_HOST.partition('@')[0]}/slopos-nts")}
-    script = [f"set -e; mkdir -p {home}; cd {home}"]
+    # The lock is taken before the .new files are written: taken after, a second boot's files could be moved into place
+    # by the first, leaving it none to compare or move, which set -e made a failure
+    script = [f"set -e; mkdir -p {home}; cd {home}", "exec 9>lock", "flock 9"]
     for name, text in files.items():
         script.append(f"cat > {name}.new <<'SLOPOS_EOF'\n{text}SLOPOS_EOF")
     script.append("""chmod 600 nts.key.new
-exec 9>lock
-flock 9
 if [ -f chronyd.pid ] && kill -0 "$(cat chronyd.pid)" 2>/dev/null; then
     if cmp -s nts.crt.new nts.crt && cmp -s chrony.conf.new chrony.conf; then exit 0; fi
     kill "$(cat chronyd.pid)"; sleep 1
