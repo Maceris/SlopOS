@@ -203,15 +203,24 @@ fire_timers :: fn(kernel : ptr[mut Kernel], now : u64) {
 }
 
 /**
- * Program a CPU's timer for its next tick or its earliest deadline, whichever comes first.
+ * Program a CPU's timer for its next tick, its earliest deadline, or the first refill its background band's threads
+ * wait for (its run queue's refill_due, decisions/0204), whichever comes first.
  *
- * While the CPU idles without ticking, its next tick doesn't count: only its earliest deadline, or none. Takes the
- * heap's lock, at LockRank Timers.
+ * While the CPU idles without ticking, its next tick doesn't count, nor its run queue, which is empty then: only its
+ * earliest deadline, or none. Takes the heap's lock, at LockRank Timers.
  *
- * @param cpu The calling CPU's PerCpu: the timer programmed is the one of the CPU this runs on.
+ * @param cpu The calling CPU's PerCpu: the timer programmed is the one of the CPU this runs on, and its armed_deadline
+ *     becomes what it's programmed for.
  */
 program_deadline :: fn(cpu : ptr[mut PerCpu]) {
-    deadline := if intrinsics.atomic_load_u32_acquire(&cpu.tickless) == 1 { ~cast[u64](0) } else { cpu.next_tick }
+    deadline := ~cast[u64](0)
+    if intrinsics.atomic_load_u32_acquire(&cpu.tickless) == 0 {
+        deadline = cpu.next_tick
+        refill :: intrinsics.atomic_load_u64(&cpu.run_queue.refill_due)
+        if refill != 0 {
+            deadline = min(refill, deadline)
+        }
+    }
     heap :: &cpu.timers
     lock_at(&heap.lock, .Timers)
     entries :: heap.entries
@@ -220,6 +229,7 @@ program_deadline :: fn(cpu : ptr[mut PerCpu]) {
         deadline = min(earliest, deadline)
     }
     unlock_at(&heap.lock, .Timers)
+    cpu.armed_deadline = deadline
     arch.set_deadline(deadline)
 }
 

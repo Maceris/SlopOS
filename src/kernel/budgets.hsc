@@ -126,6 +126,51 @@ has_time :: fn(budget : ptr[mut CpuTime], now : u64) -> bool {
     return budget.available > 0
 }
 
+/** What time_back gives for a budget no refill to come gives time: one of no time at all, or whose time is all owed. */
+NEVER_BACK : u64 : 0xffffffffffffffff
+
+/**
+ * Tell when a budget has time again, replenishing it first with what's come back by now: when the refills to come,
+ * oldest first, have paid its debt and given back a tick more.
+ *
+ * As replenish takes refills in turn, stopping at the first not due, a refill comes back no earlier than every one
+ * before it. What's charged later only puts the time back off, by more debt, or by a later refill the last one merges
+ * with; so the time given is never later than when the budget really has time, short of its parameters being set anew
+ * (cpu_budgets.hsc), and a timer armed for it is at worst early. Takes the budget's lock, at LockRank CpuTime, unless
+ * it's unlimited.
+ *
+ * @param budget The CPU budget; unless it's unlimited, its lock is taken, at LockRank CpuTime, so the caller mustn't
+ *     hold it, and the refills due by now are applied to it.
+ * @param now The counter's value now, in ticks.
+ * @return now if it's unlimited or has time available now; otherwise the counter's value, in ticks and after now, of
+ *     the refill that gives it time again; NEVER_BACK if none of the refills to come does.
+ */
+time_back :: fn(budget : ptr[mut CpuTime], now : u64) -> u64 {
+    if budget.unlimited {
+        return now
+    }
+    lock_at(&budget.lock, .CpuTime)
+    defer unlock_at(&budget.lock, .CpuTime)
+    replenish(budget, now)
+    if budget.available > 0 {
+        return now
+    }
+    if budget.budget == 0 {
+        return NEVER_BACK
+    }
+    owed := budget.debt
+    at := now
+    for i in 0..<budget.count {
+        refill :: budget.refills[(budget.first + i) % MAX_REFILLS]
+        at = max(at, refill.at)
+        if refill.amount > owed {
+            return at
+        }
+        owed -= refill.amount
+    }
+    return NEVER_BACK
+}
+
 /**
  * Charge time used to a budget, which comes back one period after it started.
  *

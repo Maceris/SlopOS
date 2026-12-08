@@ -27,9 +27,13 @@ import slop_os from "std:os/slop_os"
  * there at once.
  *
  * A thread's level is worked out when it's queued. One whose budget comes back while it waits in the background
- * band is moved up at the next tick (relevel): without that, a thread queued there while its budget was spent would
- * wait behind every thread running at its budget's priority, which could be for good, as a budget shared by threads
- * that keep its CPUs busy never runs out again.
+ * band is moved up (relevel): without that, a thread queued there while its budget was spent would wait behind every
+ * thread running at its budget's priority, which could be for good, as a budget shared by threads that keep its CPUs
+ * busy never runs out again. It's moved up when its budget's refill comes, not at the next tick (decisions/0204): a
+ * queue keeps when the first of its background band's threads has time again (refill_due), its CPU's timer is armed
+ * for that as for its timers, and a relevel runs then as at a tick, so a thread back above what its CPU runs preempts
+ * it. A thread queued in the band of another CPU whose refill_due it brings forward gets that CPU a reschedule IPI, so
+ * it arms its timer anew; one whose budget is shared with other CPUs' threads is waited for on each of those CPUs.
  *
  * A thread runs only on its budget's CPUs (decisions/0099): it's made ready on one of them, a CPU steals only threads
  * that may run on it, and one found on a CPU it may no longer run on, as its budget's CPUs changed, is moved.
@@ -60,6 +64,14 @@ RunQueue :: struct {
     nonempty : u64[5],
     /** How many threads are queued; written with a release store under the lock, read without it as a hint. */
     count : u32,
+    /**
+     * When the first of the background band's threads to have time again does, by its budget's refills (time_back), in
+     * counter ticks; 0 while none of them has a refill coming that gives it time, or the band is empty. Never later
+     * than the earliest such refill, but may be earlier, once that thread's gone or its budget's debt has grown, which
+     * a relevel then finds. Its CPU's timer is armed for it too (program_deadline). Written atomically under the lock,
+     * read by its CPU without it.
+     */
+    refill_due : u64,
 }
 
 /**
@@ -89,7 +101,8 @@ level_of :: fn(thread : ptr[Thread], now : u64) -> u32 {
  * can steal it. Takes the target's run-queue lock, at rank RunQueue, so it's called with no lock held of that rank or
  * above.
  *
- * A thread being destroyed, by another CPU meanwhile, isn't queued (queue_unless_dying).
+ * A thread being destroyed, by another CPU meanwhile, isn't queued (queue_unless_dying). One queued in another CPU's
+ * background band that brings its refill_due forward gets it the IPI too, so its timer is armed for the refill.
  *
  * @param kernel The kernel: kernel.per_cpus and kernel.cpus find the target and its interrupt ID, and the target's
  *     run-queue lock is taken, at rank RunQueue.
@@ -107,18 +120,23 @@ make_ready :: fn(kernel : ptr[mut Kernel], thread : ptr[mut Thread], asked : u32
     trace_event(kernel, .Wake, thread.id, cast[u64](cpu_index))
     lock_at(&target.run_queue.lock, .RunQueue)
     intrinsics.atomic_store_u32_release(&thread.cpu, cpu_index)
+    due_before :: target.run_queue.refill_due
     queued :: queue_unless_dying(&target.run_queue, thread, level)
+    // Its timer isn't armed for the refill this one waits for: the IPI has it armed anew (schedule, arm_for_refills)
+    sooner :: target.run_queue.refill_due != due_before
     unlock_at(&target.run_queue.lock, .RunQueue)
     if !queued {
         return void
     }
     running :: intrinsics.atomic_load_u32_acquire(&target.current_level)
-    if target != per_cpu() && (running == IDLE_LEVEL || level > running) {
+    elsewhere :: target != per_cpu()
+    preempts :: elsewhere && (running == IDLE_LEVEL || level > running)
+    if preempts || (elsewhere && sooner) {
         cpus :: kernel.cpus
         runtime.assert(cast[usize](cpu_index) < cpus.count, "every online CPU is in kernel.cpus")
         arch.send_ipi(cpus[cpu_index].hardware_id, .Reschedule)
     }
-    else if running != IDLE_LEVEL {
+    if !preempts && running != IDLE_LEVEL {
         // Queued behind what runs there: an idle CPU that isn't ticking wouldn't look to steal it, so it's woken to
         idle :: tickless_cpu(kernel, cpu_index)
         cpus :: kernel.cpus
@@ -176,8 +194,10 @@ cpu_for :: fn(kernel : ptr[Kernel], thread : ptr[Thread], cpu_index : u32) -> u3
  * this CPU is made ready on one it may. Called on the CPU's kernel stack, with interrupts off and no lock held; it
  * leaves through return_to_user or idle.
  *
- * @param tick Whether this entry is a timer tick: threads of the current one's level get their turn, and threads in
- *     the background band whose budget has time again move up (relevel).
+ * Threads in the background band whose budget has time again move up (relevel) at a tick, and at any entry once the
+ * queue's refill_due has come; the CPU's timer is armed anew before it leaves if that's moved (arm_for_refills).
+ *
+ * @param tick Whether this entry is a timer tick: threads of the current one's level get their turn.
  */
 schedule :: fn(tick : bool) #never_returns {
     cpu :: per_cpu()
@@ -212,7 +232,9 @@ schedule :: fn(tick : bool) #never_returns {
         }
         next := cast[u64](0)
         lock_at(&cpu.run_queue.lock, .RunQueue)
-        if tick {
+        // At a tick, and once a background thread's refill has come (decisions/0204)
+        due :: cpu.run_queue.refill_due
+        if tick || (due != 0 && due <= now) {
             relevel(&cpu.run_queue, now)
         }
         next = pick(&cpu.run_queue, now, current, current_level, tick)
@@ -226,9 +248,11 @@ schedule :: fn(tick : bool) #never_returns {
             next = steal(kernel, cpu)
         }
         if next == 0 && current == 0 {
+            arm_for_refills(cpu, now)
             go_idle(kernel, cpu)
         }
         if next == 0 {
+            arm_for_refills(cpu, now)
             go_on(kernel, cpu, cast[ptr[mut Thread]](current), current_level)
             continue
         }
@@ -245,7 +269,25 @@ schedule :: fn(tick : bool) #never_returns {
             unlock_at(&cpu.run_queue.lock, .RunQueue)
             cpu.current = 0
         }
+        arm_for_refills(cpu, now)
         run(kernel, cpu, cast[ptr[mut Thread]](next))
+    }
+}
+
+/**
+ * Arm the calling CPU's timer anew if it isn't armed for its run queue's refill_due: one brought forward since it was
+ * armed, here or by another CPU's make_ready, or one past already, which the relevel this entry ran has moved on.
+ *
+ * Takes the CPU's timer heap's lock, at LockRank Timers, if it arms it, so it's called with no lock held of that rank
+ * or above.
+ *
+ * @param cpu The calling CPU's PerCpu, whose armed_deadline is what its timer was last armed for.
+ * @param now The counter's value, in ticks, at this entry's relevel or after.
+ */
+arm_for_refills :: fn(cpu : ptr[mut PerCpu], now : u64) {
+    due :: intrinsics.atomic_load_u64(&cpu.run_queue.refill_due)
+    if (due != 0 && due < cpu.armed_deadline) || cpu.armed_deadline <= now {
+        program_deadline(cpu)
     }
 }
 
@@ -516,12 +558,22 @@ highest_bit :: fn(value : u64) -> u32 {
 /**
  * Append a thread to a level's list. Takes the lock as held.
  *
- * @param queue The run queue, whose lock the caller holds; its count is published with a release store.
+ * A thread put in the background band with a budget brings the queue's refill_due forward to when its budget has time
+ * again, if that's sooner (time_back, which takes the budget's lock, at rank CpuTime).
+ *
+ * @param queue The run queue, whose lock the caller holds, at rank RunQueue; its count is published with a release
+ *     store.
  * @param thread The thread, on no run queue; its level becomes level.
  * @param level The level, below LEVELS; a larger one is taken modulo LEVELS.
  */
 enqueue :: fn(queue : ptr[mut RunQueue], thread : ptr[mut Thread], level : u32) {
     index :: cast[usize](level) % LEVELS
+    if index == cast[usize](BACKGROUND_LEVEL) && thread.budget != 0 {
+        back :: time_back(cast[ptr[mut CpuTime]](thread.budget), arch.counter())
+        if back != NEVER_BACK {
+            due_sooner(queue, back)
+        }
+    }
     thread.level = cast[u32](index)
     thread.next = 0
     thread.previous = queue.last[index]
@@ -562,13 +614,27 @@ queue_unless_dying :: fn(queue : ptr[mut RunQueue], thread : ptr[mut Thread], le
 }
 
 /**
+ * Bring a queue's refill_due forward to a time, unless it's due sooner already. Takes the lock as held.
+ *
+ * @param queue The run queue, whose lock the caller holds.
+ * @param back When a thread in its background band has time again, in counter ticks: not 0, nor NEVER_BACK.
+ */
+due_sooner :: fn(queue : ptr[mut RunQueue], back : u64) {
+    if queue.refill_due == 0 || back < queue.refill_due {
+        intrinsics.atomic_store_u64(&queue.refill_due, back)
+    }
+}
+
+/**
  * Move every thread in the background band whose budget has time again up to its budget's level, behind what's
- * there. Takes the lock as held, and each budget's lock in turn.
+ * there, and set the queue's refill_due to when the first of those left has time again. Takes the lock as held, and
+ * each budget's lock in turn.
  *
  * @param queue The run queue, whose lock the caller holds, at rank RunQueue, so each budget's lock can be taken.
  * @param now The counter's value now, in ticks.
  */
 relevel :: fn(queue : ptr[mut RunQueue], now : u64) {
+    due := cast[u64](0)
     at := queue.first[BACKGROUND_LEVEL]
     loop {
         if at == 0 {
@@ -576,12 +642,20 @@ relevel :: fn(queue : ptr[mut RunQueue], now : u64) {
         }
         thread :: cast[ptr[mut Thread]](at)
         at = thread.next
-        level :: level_of(thread, now)
-        if level != BACKGROUND_LEVEL {
+        if thread.budget == 0 {
+            continue
+        }
+        budget :: cast[ptr[mut CpuTime]](thread.budget)
+        back :: time_back(budget, now)
+        if back <= now {
             unlink(queue, thread)
-            enqueue(queue, thread, level)
+            enqueue(queue, thread, cast[u32](budget.priority) + 1)
+        }
+        else if back != NEVER_BACK && (due == 0 || back < due) {
+            due = back
         }
     }
+    intrinsics.atomic_store_u64(&queue.refill_due, due)
 }
 
 /**
@@ -681,6 +755,10 @@ unlink :: fn(queue : ptr[mut RunQueue], thread : ptr[mut Thread]) {
     }
     if queue.first[index] == 0 {
         queue.nonempty[index / 64 % 5] &= ~(cast[u64](1) << cast[u64](index % 64))
+        // Nothing left in the band to wait for
+        if index == cast[usize](BACKGROUND_LEVEL) {
+            intrinsics.atomic_store_u64(&queue.refill_due, 0)
+        }
     }
     thread.next = 0
     thread.previous = 0

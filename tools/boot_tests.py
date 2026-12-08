@@ -63,8 +63,9 @@ WITH_IMAGE_BUILDER = "<image builder>"
 JOBS = 1
 # Each test's time the last run, slowest first next time; kept outside the repository
 TIMINGS_FILE = Path(tempfile.gettempdir()) / "slopos_boot_test_timings.json"
-# What a serial line has in it that a passing test shows, as it's measured: the input-to-photon latency (test_gui)
-MEASURES = ("input to photon: ",)
+# What a serial line has in it that a passing test shows, as it's measured: the input-to-photon latency (test_gui), and
+# test_latency's lateness
+MEASURES = ("input to photon: ", " us, median ")
 # Tests booted again alone that passed then
 FLAKY: list[str] = []
 # One test's lines printed at a time
@@ -2029,7 +2030,7 @@ TESTS = [
     program_test("maps memory objects, paid for by budgets, and counts who holds them", "test_memory", 9),
     program_test("splits, sets and destroys CPU budgets", "test_cpu_budgets", 2),
     # 17a (decisions/0196): a thread on a 2 ms high-priority budget wakes for its deadlines, idle and with every CPU busy
-    program_test("wakes a high-priority thread for its deadlines, with the CPUs idle and with every one busy", "test_latency", 2),
+    program_test("wakes a high-priority thread for its deadlines, with the CPUs idle and with every one busy, and when its time comes back", "test_latency", 3),
     program_test("reads I/O ports through a range of them", "test_io_ports", 1),
     program_test("ends a program missing a grant, or told an earlier ABI version, as its starter sees", "test_exits", 3),
     program_test("gives an entry's parameters that aren't handles as values", "test_values", 1),
@@ -2278,7 +2279,7 @@ KVM_TESTS = [
     # A tampered return refused by the shadow stack (decisions/0186); a branch to no landing pad is skipped, with no IBT
     program_test("KVM: refuses a tampered return through the shadow stack", "test_control", "8 tests: 6 passed, 0 failed, 2 skipped"),
     # The latency test where the guest's CPUs keep the host's pace and its timer is the hardware's (decisions/0196, 17a)
-    program_test("KVM: wakes a high-priority thread for its deadlines, with the CPUs idle and with every one busy", "test_latency", 2),
+    program_test("KVM: wakes a high-priority thread for its deadlines, with the CPUs idle and with every one busy, and when its time comes back", "test_latency", 3),
     # The soft real-time goal where the guest's CPUs keep the host's pace (decisions/0196, 17e): with test_spinner's
     # spinners keeping every CPU busy in the background band, every period mixed in time, and the device never running
     # out, as QEMU's none backend takes what it's given at the right pace. Its QEMU runs on the KVM host, out of

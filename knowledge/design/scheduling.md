@@ -90,6 +90,9 @@ Glitch-free audio depends more on the kernel's worst-case latency than on the po
   On the same CPU, the wake preempts on return from the kernel.
 - **Timers:** deadline packets with zero slack fire on time. Slack is only for coalescing
   work that tolerates it.
+- **Refills:** a thread waiting in the background band for its budget's time runs when its
+  refill comes, not at the next tick: each CPU's timer is armed for the earliest refill its
+  background band waits for (`../decisions/0204`).
 - **IRQ path:** IRQ → port packet → driver thread at the driver's budget priority, with no
   deferred kernel work in between.
 - **Measured, not assumed:** a latency test (in the spirit of Linux's `cyclictest`) runs in

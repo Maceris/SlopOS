@@ -316,6 +316,12 @@ PerCpu :: struct #align(64) {
     /** When its next tick is due, in counter ticks (timer.hsc). */
     next_tick : u64,
     /**
+     * What its timer was last programmed for, in counter ticks: the earliest of its next tick, its timers and its run
+     * queue's refill_due then; ~0 for nothing, 0 until it's first programmed (timers.hsc, program_deadline). Only this
+     * CPU reads and writes it.
+     */
+    armed_deadline : u64,
+    /**
      * 1 while it's idle without ticking, which only an interrupt ends (decisions/0128), 0 otherwise; read by other CPUs
      * atomically.
      */
