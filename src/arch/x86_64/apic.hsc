@@ -82,6 +82,11 @@ PIT_GATE_PORT : u16 : 0x61
 PIT_CHANNEL_2_MODE_0 : u8 : 0xb0
 /** How long calibration measures, in parts of a second: 100, so 10 ms. */
 CALIBRATION_DIVISOR : u64 : 100
+/**
+ * How many times calibration measures, keeping the lowest: 5. A measurement can only come out too high, when the CPU
+ * is held up (an SMI, or a virtual CPU the host deschedules) after the reference interval ends and before it sees that.
+ */
+CALIBRATION_ROUNDS : u64 : 5
 
 /*
  * TODO(claude): xAPIC through its memory-mapped registers when there's no x2APIC: the kernel window can map them, but
@@ -285,9 +290,10 @@ msi_doorbell :: fn() -> arch_interface.MsiDoorbell? {
  * Calibrate the calling CPU's counter and set up its timer, disarmed.
  *
  * The counter is the TSC. Its frequency is hint if the bootloader measured it, otherwise from CPUID leaf 0x15,
- * otherwise measured against the PIT, which busy-waits 10 ms. Deadlines use TSC-deadline mode where the CPU has it,
- * otherwise the local APIC timer counting down at the bus clock, whose frequency is measured against the TSC, another
- * 10 ms. The choice is kept in the CPU's TimerState, so it's called on each CPU, after init_cpu.
+ * otherwise measured against the PIT, which busy-waits 5 rounds of 10 ms. Deadlines use TSC-deadline mode where the
+ * CPU has it, otherwise the local APIC timer counting down at the bus clock, whose frequency is measured against the
+ * TSC, another 5 rounds of 10 ms. The choice is kept in the CPU's TimerState, so it's called on each CPU, after
+ * init_cpu.
  *
  * @param hint The TSC's frequency in Hz as the bootloader measured it (BootInfo.counter_frequency_hint), or null if it
  *     didn't.
@@ -391,15 +397,24 @@ tsc_frequency_from_cpuid :: fn() -> u64? {
 }
 
 /**
- * Measure the TSC's frequency by counting its ticks while PIT channel 2 counts down 10 ms.
+ * Measure the TSC's frequency by counting its ticks while PIT channel 2 counts down 10 ms, CALIBRATION_ROUNDS times.
  *
- * It busy-waits those 10 ms, and an interrupt or SMI in between makes the result too high.
+ * It busy-waits those rounds. A round the CPU is held up in, by an interrupt, an SMI or a host descheduling a virtual
+ * CPU, counts too many ticks, so the fewest of them are kept: one measured too high made the kernel's clock run
+ * several times too slow. The result is still too high if every round is held up.
  *
- * @return The frequency in Hz, to within the PIT's and the TSC's resolution over 10 ms.
+ * @return The frequency in Hz, to within the PIT's and the TSC's resolution over 10 ms; not 0, as the TSC counts while
+ *     the PIT does.
  */
 measure_tsc_frequency :: fn() -> u64 {
-    start, end :: time_pit_interval()
-    return (end - start) * CALIBRATION_DIVISOR
+    fewest := cast[u64](0xffffffffffffffff)
+    for round in 0..<CALIBRATION_ROUNDS {
+        start, end :: time_pit_interval()
+        if end - start < fewest {
+            fewest = end - start
+        }
+    }
+    return fewest * CALIBRATION_DIVISOR
 }
 
 /**
@@ -427,23 +442,32 @@ time_pit_interval :: fn() -> (u64, u64) {
 }
 
 /**
- * Measure the calling CPU's local APIC timer frequency by letting it count down for 10 ms of TSC time.
+ * Measure the calling CPU's local APIC timer frequency by letting it count down for 10 ms of TSC time,
+ * CALIBRATION_ROUNDS times.
  *
- * The timer's LVT entry is left masked and the timer stopped, with whatever divide configuration was set before,
- * which the result is for.
+ * A round the CPU is held up in overruns its 10 ms and counts too many ticks, so the fewest of them are kept. The
+ * timer's LVT entry is left masked and the timer stopped, with whatever divide configuration was set before, which the
+ * result is for.
  *
  * @param tsc_frequency The TSC's frequency in Hz, at least 100 for the wait to be more than nothing.
- * @return The timer's frequency in ticks per second, at the divide configuration it had.
+ * @return The timer's frequency in ticks per second, at the divide configuration it had; too high only if every round
+ *     was held up.
  */
 measure_apic_timer_frequency :: fn(tsc_frequency : u64) -> u64 {
     x86_64.wrmsr(X2APIC_LVT_TIMER, LVT_MASKED | cast[u64](TIMER_VECTOR))
-    x86_64.wrmsr(X2APIC_TIMER_INITIAL_COUNT, 0xffffffff)
-    start :: x86_64.rdtsc()
-    loop {
-        x86_64.pause()
+    fewest := cast[u64](0xffffffff)
+    for round in 0..<CALIBRATION_ROUNDS {
+        x86_64.wrmsr(X2APIC_TIMER_INITIAL_COUNT, 0xffffffff)
+        start :: x86_64.rdtsc()
+        loop {
+            x86_64.pause()
+        }
+        while x86_64.rdtsc() - start < tsc_frequency / CALIBRATION_DIVISOR
+        remaining :: x86_64.rdmsr(X2APIC_TIMER_CURRENT_COUNT)
+        if 0xffffffff - remaining < fewest {
+            fewest = 0xffffffff - remaining
+        }
     }
-    while x86_64.rdtsc() - start < tsc_frequency / CALIBRATION_DIVISOR
-    remaining :: x86_64.rdmsr(X2APIC_TIMER_CURRENT_COUNT)
     x86_64.wrmsr(X2APIC_TIMER_INITIAL_COUNT, 0)
-    return (0xffffffff - remaining) * CALIBRATION_DIVISOR
+    return fewest * CALIBRATION_DIVISOR
 }
