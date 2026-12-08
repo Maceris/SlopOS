@@ -32,6 +32,14 @@ Known limits, each an error rather than wrong code. Severity: nice.
   constant, and the bound against it loosens by one each time around until it's dropped (widening without
   thresholds). `docs/types.md` says one "kept below a count keeps that". Found in Before M19's N2, where the powerbox
   needed an `if` it can't reach. Severity: friction (2026-11-23).
+- **A build that wasn't reproducible** (2026-12-07, Hemera f4f7c234, Release on Windows, the host heavily loaded): of two
+  RISC-V programs builds of the same SlopOS source (`targets=programs,arch=riscv64`), the first's `test_gui.elf`
+  differed from the second's in 32 bytes only, at offset 223080: `8cb0239a…e895` where the rebuild, `service_kit.library`
+  and every other program have `bac25707…c659`. The bad binary ended with 1 before its window (6 boots of 6), the
+  runtime's code for a library it can't bind; the rebuild passed 6 of 6. So a library's 32-byte hash or identity, as a
+  program embeds it, came out different once for the same input: perhaps an uninitialized buffer, an unordered map, a
+  race in parallel code generation, or a stale cache. Not reproduced since, and the binaries weren't kept. Severity:
+  bug, to look into.
 
 
 ### Targets and runtime
