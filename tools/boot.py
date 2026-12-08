@@ -579,13 +579,22 @@ class Keyboard:
     """
     A virtio keyboard, or with --input-bus=usb a USB one, typed into through QEMU's machine protocol (QMP), which QEMU
     serves on a loopback socket: each line, a key down and up at a time, with shift held where it's needed, and Enter at
-    the end.
+    the end. A virtio device's events are each sent once its event queue has room for them (wait_for_room).
     """
+
+    # The buffers an event of QEMU's machine protocol takes in a virtio input device's event queue: a key's or a
+    # button's, and the SYN QEMU writes after each input-send-event
+    KEY_BUFFERS = 2
+    # How long an event waits for room in a virtio input device's event queue, in seconds, before it's sent anyway
+    ROOM_SECONDS = 60
 
     def __init__(self):
         self.port = free_port()
         self.connection = None
         self.replies = b""
+        # By device id, how many buffers its event queue had at least, the last time it was looked at, less those
+        # taken since; None for a device whose queue can't be looked at (a USB one)
+        self.room: dict[str, int | None] = {}
 
     def qemu_arguments(self) -> list[str]:
         keyboard = ["-device", "qemu-xhci,id=usb", "-device", "usb-kbd,bus=usb.0,id=keyboard"] if INPUT_BUS == "usb" \
@@ -624,7 +633,46 @@ class Keyboard:
         self.command("qmp_capabilities")
         return True
 
+    def queue_room(self, device: str) -> int | None:
+        """
+        How many buffers a virtio input device's event queue has for QEMU to write events into: those the driver's
+        offered, its ring's index read afresh from the guest's memory (x-query-virtio-queue-element), less those QEMU's
+        taken (x-query-virtio-queue-status's last-avail-idx); 0 while the driver hasn't set the queue up, when QEMU
+        refuses to read its ring. None for a device that isn't a virtio one, as a USB keyboard, or a QEMU that can't say.
+        """
+        where = {"path": f"/machine/peripheral/{device}/virtio-backend", "queue": 0}
+        taken = self.command("x-query-virtio-queue-status", where)
+        if "return" not in taken:
+            return None
+        offered = self.command("x-query-virtio-queue-element", where)
+        if "return" not in offered:
+            return 0
+        return (offered["return"]["avail"]["idx"] - taken["return"]["last-avail-idx"]) % 0x10000
+
+    def wait_for_room(self, device: str, buffers: int) -> None:
+        """
+        Wait until a virtio input device's event queue has room for an event of buffers, up to ROOM_SECONDS, and count
+        them taken. QEMU drops events it has no buffers for, and the driver offers them again only when it runs, which
+        a loaded host can hold off for longer than a line takes to type at QMP's pace, the keys in the middle lost. Only
+        the driver adds buffers, so a count from the last look, less those taken since, is never more than there are:
+        the queue's looked at again only when that count's too low. Nothing's waited for on a device whose queue can't
+        be looked at; a USB keyboard's typed at a person's pace instead (key).
+        """
+        known = self.room.get(device, 0)
+        if known is not None and known < buffers:
+            deadline = time.monotonic() + self.ROOM_SECONDS
+            while True:
+                known = self.queue_room(device)
+                if known is None or known >= buffers:
+                    break
+                if time.monotonic() > deadline:
+                    print(f"boot.py: {device}'s event queue had no room for {self.ROOM_SECONDS} s", flush=True)
+                    break
+                time.sleep(0.01)
+        self.room[device] = None if known is None else max(0, known - buffers)
+
     def key(self, qcode: str, down: bool) -> None:
+        self.wait_for_room("keyboard", self.KEY_BUFFERS)
         self.command("input-send-event", {"events": [
             {"type": "key", "data": {"down": down, "key": {"type": "qcode", "data": qcode}}}]})
         # QEMU's usb-kbd holds only 16 key events until the driver's next report, as a real keyboard's poll rate
@@ -1285,11 +1333,14 @@ class CompositorTest(DisplayTest):
         return pixel * 32767 // size
 
     def point(self, x: int, y: int) -> None:
+        # Both axes and the SYN after them
+        self.wait_for_room("tablet", 3)
         self.command("input-send-event", {"events": [
             {"type": "abs", "data": {"axis": "x", "value": self.tablet_value(x, 1280)}},
             {"type": "abs", "data": {"axis": "y", "value": self.tablet_value(y, 800)}}]})
 
     def button(self, down: bool) -> None:
+        self.wait_for_room("tablet", self.KEY_BUFFERS)
         self.command("input-send-event", {"events": [{"type": "btn", "data": {"down": down, "button": "left"}}]})
 
     # How long one step may take, under emulation and among other tests, before the test gives up on it
