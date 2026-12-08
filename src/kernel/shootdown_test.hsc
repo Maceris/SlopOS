@@ -66,9 +66,10 @@ test_shootdown :: fn(kernel : ptr[mut Kernel]) {
  * Check TLB shootdown: every other CPU reads a page in the kernel window, the page is pointed at another frame with a
  * shootdown, and every CPU then has to read the new frame.
  *
- * Runs on the boot CPU, with 2 to SHOOTDOWN_TEST_CPUS CPUs online. On a failure, what it allocated and mapped is left
- * as it is, and once the page is mapped, kernel.shootdown_test stays set; only a pass gives the frames and mapping
- * back. Its ShootdownTest is never freed.
+ * Runs on the boot CPU, with 2 to SHOOTDOWN_TEST_CPUS CPUs online. kernel.shootdown_test is set only while the other
+ * CPUs are asked to read (every_cpu_reads), so a reschedule IPI sent for anything else, such as leave_boot_stacks's,
+ * can't have one read the page while it's unmapped, between the two. On a failure, what it allocated and mapped is
+ * left as it is; only a pass gives the frames and mapping back. Its ShootdownTest is never freed.
  *
  * @param t The test's state.
  * @return Ok once it's run; Error if the CPUs online are too few or too many, there was no memory or window for the
@@ -93,7 +94,6 @@ every_cpu_reads_the_new_page_after_a_shootdown #test :: fn(t : ptr[mut testing.T
     cast[ptr[mut u64]](frames.virtual_of(&kernel.frames, new))^ = NEW_PAGE_VALUE
     mapped :: map_in_window(kernel, cast[u64](old), frames.FRAME_SIZE, TEST_PAGE_MAPPING)
     test.address = testing.require_ok(t, mapped, "the kernel window has room for a page at boot")?
-    intrinsics.atomic_store_u64_release(&kernel.shootdown_test, cast[u64](test))
     every_cpu_reads(t, kernel, test, OLD_PAGE_VALUE)?
 
     // The same address, another frame
@@ -116,7 +116,6 @@ every_cpu_reads_the_new_page_after_a_shootdown #test :: fn(t : ptr[mut testing.T
     give_back_tables(kernel, &mapper.tables)
     every_cpu_reads(t, kernel, test, NEW_PAGE_VALUE)?
 
-    intrinsics.atomic_store_u64_release(&kernel.shootdown_test, 0)
     unmap_from_window(kernel, test.address, frames.FRAME_SIZE)
     frames.free(&kernel.frames, old, 0)
     frames.free(&kernel.frames, new, 0)
@@ -127,10 +126,11 @@ every_cpu_reads_the_new_page_after_a_shootdown #test :: fn(t : ptr[mut testing.T
  * Ask every other online CPU to read the test's page, with a Reschedule IPI each, and check they all read a value.
  *
  * Each CPU's own reading is waited for, up to SHOOTDOWN_TEST_TIMEOUT_MS, not a count of answers: a CPU another
- * reschedule IPI wakes reads twice, which a count would take for two CPUs.
+ * reschedule IPI wakes reads twice, which a count would take for two CPUs. kernel.shootdown_test points at the test
+ * from before the IPIs until the wait ends, and is 0 again then, so a later reschedule IPI reads nothing.
  *
  * @param t The test's state, which a failure is recorded in for each CPU that didn't read value, naming it.
- * @param kernel The kernel, whose online CPUs are asked.
+ * @param kernel The kernel, whose online CPUs are asked, and whose shootdown_test is set while they are.
  * @param test The test's state, whose seen is cleared first.
  * @param value What every CPU should read.
  * @param location Where the test asked, which a failure is recorded at: the caller's own.
@@ -138,7 +138,7 @@ every_cpu_reads_the_new_page_after_a_shootdown #test :: fn(t : ptr[mut testing.T
  */
 every_cpu_reads :: fn(
     t : ptr[mut testing.T],
-    kernel : ptr[Kernel],
+    kernel : ptr[mut Kernel],
     test : ptr[mut ShootdownTest],
     value : u64,
     location := #caller_location
@@ -147,6 +147,7 @@ every_cpu_reads :: fn(
         intrinsics.volatile_store_u64(&test.seen[index], 0)
     }
     intrinsics.atomic_store_u32_release(&test.answered, 0)
+    intrinsics.atomic_store_u64_release(&kernel.shootdown_test, cast[u64](test))
     cpus :: kernel.cpus
     for cpu, index in cpus {
         if index > 0 && index < cast[usize](kernel.online_cpus) {
@@ -158,6 +159,7 @@ every_cpu_reads :: fn(
         arch.spin_hint()
     }
     while !all_read(kernel, test, value) && arch.counter() < deadline
+    intrinsics.atomic_store_u64_release(&kernel.shootdown_test, 0)
     all := true
     for index in 1..<cast[usize](kernel.online_cpus) {
         if index < SHOOTDOWN_TEST_CPUS {
