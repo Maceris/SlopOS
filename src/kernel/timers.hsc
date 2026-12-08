@@ -207,7 +207,11 @@ fire_timers :: fn(kernel : ptr[mut Kernel], now : u64) {
  * wait for (its run queue's refill_due, decisions/0204), whichever comes first.
  *
  * While the CPU idles without ticking, its next tick doesn't count, nor its run queue, which is empty then: only its
- * earliest deadline, or none. Takes the heap's lock, at LockRank Timers.
+ * earliest deadline, or none. A refill_due already past doesn't count either: the scheduler, entered after this at an
+ * interrupt or a system call, relevels for it and arms the timer for the next (arm_for_refills); counted, it would
+ * arm the timer for a time past and interrupt again at once, as that refill's own interrupt would. One that came in
+ * the moment between that relevel and this waits for the next tick, as every refill did before. Takes the heap's
+ * lock, at LockRank Timers.
  *
  * @param cpu The calling CPU's PerCpu: the timer programmed is the one of the CPU this runs on, and its armed_deadline
  *     becomes what it's programmed for.
@@ -217,7 +221,7 @@ program_deadline :: fn(cpu : ptr[mut PerCpu]) {
     if intrinsics.atomic_load_u32_acquire(&cpu.tickless) == 0 {
         deadline = cpu.next_tick
         refill :: intrinsics.atomic_load_u64(&cpu.run_queue.refill_due)
-        if refill != 0 {
+        if refill != 0 && refill > arch.counter() {
             deadline = min(refill, deadline)
         }
     }

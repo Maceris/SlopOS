@@ -107,13 +107,20 @@ interrupt #never_returns :: fn(from : Interrupted, source : InterruptSource) {
     }
     match source {
         case Timer => {
-            // A tick in a sampled thread's user code (decisions/0183)
-            if from_user {
-                kernel.take_sample(kernel.per_cpu().kernel)
+            /*
+             * Ticks alone are sampled, not a deadline's or a refill's interrupts (decisions/0204), which come at
+             * times tied to what threads do, such as a system call's, and would skew a profile toward them.
+             */
+            tick :: kernel.handle_timer()
+            if tick {
+                // A tick in a sampled thread's user code (decisions/0183)
+                if from_user {
+                    kernel.take_sample(kernel.per_cpu().kernel)
+                }
+                // Any tick, user code or idle, with profile_boot (decisions/0194)
+                kernel.take_boot_sample(kernel.per_cpu().kernel, from_user)
             }
-            // Any tick, user code or idle, with profile_boot (decisions/0194)
-            kernel.take_boot_sample(kernel.per_cpu().kernel, from_user)
-            kernel.schedule(kernel.handle_timer())
+            kernel.schedule(tick)
         }
         case Ipi(kind) => {
             if kind == .Stop {

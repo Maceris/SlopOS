@@ -248,11 +248,11 @@ schedule :: fn(tick : bool) #never_returns {
             next = steal(kernel, cpu)
         }
         if next == 0 && current == 0 {
-            arm_for_refills(cpu, now)
+            arm_for_refills(cpu)
             go_idle(kernel, cpu)
         }
         if next == 0 {
-            arm_for_refills(cpu, now)
+            arm_for_refills(cpu)
             go_on(kernel, cpu, cast[ptr[mut Thread]](current), current_level)
             continue
         }
@@ -269,24 +269,29 @@ schedule :: fn(tick : bool) #never_returns {
             unlock_at(&cpu.run_queue.lock, .RunQueue)
             cpu.current = 0
         }
-        arm_for_refills(cpu, now)
+        arm_for_refills(cpu)
         run(kernel, cpu, cast[ptr[mut Thread]](next))
     }
 }
 
 /**
- * Arm the calling CPU's timer anew if it isn't armed for its run queue's refill_due: one brought forward since it was
- * armed, here or by another CPU's make_ready, or one past already, which the relevel this entry ran has moved on.
+ * Arm the calling CPU's timer anew if its run queue's refill_due comes before what it's armed for: brought forward
+ * since it was armed, here or by another CPU's make_ready.
+ *
+ * A timer whose deadline has passed is left alone: its interrupt is on its way, and arms it anew (handle_timer). Armed
+ * again for a time past, it would interrupt at once instead, as this entry returns; under emulation, where a timer's
+ * interrupt comes a millisecond or more after its deadline, that pulled ticks onto system calls' returns, which then
+ * took a profile's samples (decisions/0204).
  *
  * Takes the CPU's timer heap's lock, at LockRank Timers, if it arms it, so it's called with no lock held of that rank
  * or above.
  *
  * @param cpu The calling CPU's PerCpu, whose armed_deadline is what its timer was last armed for.
- * @param now The counter's value, in ticks, at this entry's relevel or after.
  */
-arm_for_refills :: fn(cpu : ptr[mut PerCpu], now : u64) {
+arm_for_refills :: fn(cpu : ptr[mut PerCpu]) {
+    armed :: cpu.armed_deadline
     due :: intrinsics.atomic_load_u64(&cpu.run_queue.refill_due)
-    if (due != 0 && due < cpu.armed_deadline) || cpu.armed_deadline <= now {
+    if due != 0 && due < armed && armed > arch.counter() {
         program_deadline(cpu)
     }
 }

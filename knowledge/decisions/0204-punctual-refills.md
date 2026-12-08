@@ -25,7 +25,13 @@ before it ran, and it still depended on where its refills fell against the ticks
 - **The timer**: `program_deadline` arms the CPU for the earliest of its next tick, its timers and `refill_due`, and
   remembers what it armed (`armed_deadline`). At any entry, once `refill_due` has come, `schedule` relevels as at a tick,
   and a thread moved above what the CPU runs preempts it. Before leaving, `schedule` arms the timer anew if `refill_due`
-  is now sooner than what's armed, or what's armed has passed.
+  is now sooner than what's armed (`arm_for_refills`).
+- **A timer whose deadline has passed is never armed again for a time past**: its interrupt is on its way, and
+  `handle_timer` arms it anew. `arm_for_refills` leaves it alone, and `program_deadline` leaves out a `refill_due` already
+  past, which the scheduler's relevel, right after, deals with. Under emulation a timer's interrupt comes a millisecond
+  or more after its deadline. A system call in that gap that rearmed the timer for the past took the interrupt as it
+  returned, and so did the tick: the RISC-V profile test found half its samples in `slop_os.system_call`, against none
+  before.
 - **Other CPUs**: `make_ready` that brings another CPU's `refill_due` forward sends it a reschedule IPI, so it arms its
   timer anew. A budget shared by threads waiting on several CPUs is waited for on each, by each one's own `refill_due`.
 - **Tickless CPUs** have an empty queue, so nothing to wait for: `program_deadline` leaves `refill_due` out while a CPU
@@ -46,3 +52,6 @@ before it ran, and it still depended on where its refills fell against the ticks
   and a register write); a remote wake of a spent thread may cost an IPI.
 - A budget whose parameters are set anew (`cpu_budget_set`) can have time sooner than `refill_due` says: its threads
   move up at the next tick, as before.
+- Profiles (decisions/0183, 0194) sample ticks alone, not every timer interrupt as before, as their documents said:
+  a refill comes a period after its time began to be spent, often at a system call, so refills' interrupts aren't a
+  fair sample of where a thread spends its time.
