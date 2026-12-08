@@ -1,5 +1,6 @@
 package arch_x86_64
 
+import intrinsics from "base:intrinsics"
 import x86_64 from "base:intrinsics/x86_64"
 import runtime from "base:runtime"
 import arch_interface from "../../arch_interface"
@@ -292,8 +293,9 @@ msi_doorbell :: fn() -> arch_interface.MsiDoorbell? {
  * The counter is the TSC. Its frequency is hint if the bootloader measured it, otherwise from CPUID leaf 0x15,
  * otherwise measured against the PIT, which busy-waits 5 rounds of 10 ms. Deadlines use TSC-deadline mode where the
  * CPU has it, otherwise the local APIC timer counting down at the bus clock, whose frequency is measured against the
- * TSC, another 5 rounds of 10 ms. The choice is kept in the CPU's TimerState, so it's called on each CPU, after
- * init_cpu.
+ * TSC, another 5 rounds of 10 ms, by the first CPU that needs it only: the others take it from the ArchSystem, so they
+ * start at once rather than each busy-waiting 50 ms, which outlasted a kernel stopping after its first ticks. The
+ * choice is kept in the CPU's TimerState, so it's called on each CPU, after init_cpu.
  *
  * @param hint The TSC's frequency in Hz as the bootloader measured it (BootInfo.counter_frequency_hint), or null if it
  *     didn't.
@@ -311,7 +313,14 @@ init_timer :: fn(hint : u64?) -> u64 {
     }
     else {
         x86_64.wrmsr(X2APIC_TIMER_DIVIDE, TIMER_DIVIDE_BY_1)
-        timer.apic_frequency = measure_apic_timer_frequency(timer.tsc_frequency)
+        // Two CPUs measuring at once both store what they measured, much the same
+        system :: current_system()
+        measured := intrinsics.atomic_load_u64(&system.apic_timer_frequency)
+        if measured == 0 {
+            measured = measure_apic_timer_frequency(timer.tsc_frequency)
+            intrinsics.atomic_store_u64(&system.apic_timer_frequency, measured)
+        }
+        timer.apic_frequency = measured
         x86_64.wrmsr(X2APIC_LVT_TIMER, LVT_TIMER_ONE_SHOT | cast[u64](TIMER_VECTOR))
     }
     return timer.tsc_frequency

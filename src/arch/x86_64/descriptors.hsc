@@ -146,7 +146,7 @@ init_system :: fn(system : ptr[mut ArchSystem], firmware : ptr[boot_info.Firmwar
  * its local APIC in x2APIC mode. It runs once on
  * each CPU, at ring 0 with interrupts disabled, after init_system.
  *
- * @param system The shared state init_system set up, whose IDT this CPU loads.
+ * @param system The shared state init_system set up, whose IDT this CPU loads; kept, for current_system.
  * @param cpu This CPU's state, which mustn't move afterwards: the GDT, TSS and gs base point into it.
  * @param hardware_id Unused: the CPU reads its own.
  * @param carrier The CPU's carrier block, which entries load; kept, so it has to outlive the CPU's running.
@@ -163,6 +163,7 @@ init_cpu :: fn(
 ) {
     cpu.carrier = carrier
     cpu.context = context
+    cpu.system = cast[u64](system)
     record_stacks(cpu, stacks)
     load_descriptor_tables(system, cpu)
     enable_cpu_features()

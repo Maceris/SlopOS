@@ -122,6 +122,8 @@ ArchCpu :: struct #align(64) {
     critical_stack_limits : rawptr[3],
     /** How this CPU's timer is driven, set by init_timer. */
     timer : TimerState,
+    /** The ArchSystem init_cpu was given, as an address: it outlives every CPU (current_system). */
+    system : u64,
     /** Whether init_cpu turned PCIDs on, so address-space tags are used. */
     pcid : bool,
     /** Still on the bootloader's page tables, until the first activate, which then flushes the whole TLB. */
@@ -146,10 +148,19 @@ ArchCpu :: struct #align(64) {
     counter_trapped : bool,
 }
 
-/** State shared by every CPU (arch_interface.ArchSystem): the IDT. Must not move after init_system. */
+/**
+ * State shared by every CPU (arch_interface.ArchSystem): the IDT, and the local APIC timer's frequency once measured.
+ * Must not move after init_system.
+ */
 ArchSystem :: struct #align(16) {
     /** The IDT, which every CPU loads, one entry for each of the 256 vectors. */
     idt : IdtEntry[256],
+    /**
+     * The local APIC timer's ticks per second at divide-by-1, as the first CPU to count down with it measured them,
+     * which every other CPU's timer then uses, the bus clock being every CPU's; 0 until one has. Read and written
+     * atomically (init_timer).
+     */
+    apic_timer_frequency : u64,
 }
 
 /** User-mode registers saved at kernel entry (arch_interface.UserRegisters): what entry functions save. */
@@ -178,6 +189,15 @@ TimerState :: struct {
  */
 current_cpu :: fn() -> ptr[mut ArchCpu] {
     return cast[ptr[mut ArchCpu]](x86_64.read_gs_base())
+}
+
+/**
+ * Find the ArchSystem every CPU shares, through the calling CPU's ArchCpu.
+ *
+ * @return The ArchSystem init_cpu recorded. Only valid after init_cpu, as current_cpu is.
+ */
+current_system :: fn() -> ptr[mut ArchSystem] {
+    return cast[ptr[mut ArchSystem]](current_cpu().system)
 }
 
 /**
